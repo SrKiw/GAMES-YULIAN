@@ -67,7 +67,7 @@ const TONOS_GLSL = `
     if (k == 3) return mix(vec3(.84, .78, .74), hsv(h, .88, 1.), s);
     return mix(vec3(1., .955, .85), hsv(gira(h, .13, .3 - .26 * smoothstep(.3, .46, h) * (1. - smoothstep(.72, .86, h))), .45, 1.), s); }`;
 const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
-  uniform sampler2D tex, dep, glow; uniform vec3 filo[8], suyo, T, R, U, F, hero;
+  uniform sampler2D tex, dep, glow; uniform vec3 filo[8], orilla[16], suyo, T, R, U, F, hero;
   uniform vec2 ext, off, res; uniform ivec2 raya; uniform float time, dith, expo, viveza, aoK, fogK, bloomK, dawn, pain;
   float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
   float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
@@ -95,6 +95,10 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
     if (tinta >= 0) { gl_FragColor = vec4(tinta == 8 ? suyo : filo[tinta], 1.); return; }
     if (yo >= 0) { // a body brings its tone, hue and saturation ready made, so no light moves it to another family
       if (mia == 15) { gl_FragColor = vec4(raw.rgb / max(1., max(raw.r, max(raw.g, raw.b))), 1.); return; } // a flame, an eye
+      // a hard light from behind, on the right: it runs along the edge of every limb, in the colour of his flare or his gang
+      int w = (raya.x + 1) / 2; bool luz = false;
+      for (int i = 1; i <= w && !luz; i++) for (int j = 0; j < 2; j++) { ivec2 p = clamp(at + ivec2(i, j * i), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, p, 0).a); float dz = hondo(p) - z0; if (el != yo && (el < 0 || (el >> 3 & 15) != 15) && (el < 0 || (el >> 3) != (yo >> 3)) && dz > (el < 0 || (el >> 7) != (yo >> 7) ? .12 : .3)) luz = true; }
+      int bajo = marca(texelFetch(tex, max(at - ivec2(0, 2), ivec2(0)), 0).a); if (luz && bajo >= 0 && (bajo >> 7) == (yo >> 7)) { /* never under a sole */ vec3 o = (yo & 7) >= 6 ? orilla[yo >> 7 & 15] : mix(filo[yo & 7], vec3(1., .93, .8), .3); gl_FragColor = vec4(o, 1.); return; }
       float k = floor(raw.r * 5. + .001); gl_FragColor = vec4(tono(raw.g, min(raw.b * viveza, 1.), int(k)) * (.84 + .32 * (raw.r * 5. - k)), 1.); return; }
 
     vec3 P = wpos(vUv);
@@ -125,7 +129,7 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
     gl_FragColor = vec4(tono(h, min(s, 1.), int(clamp(floor(v * 4. + m), 0., 4.))), 1.);
   }`, {
   tex: { value: rtScene.texture }, dep: { value: rtScene.depthTexture }, glow: { value: rtA.texture },
-  filo: { value: FILOS.map(hex3) }, suyo: { value: new V3() }, raya: { value: new THREE.Vector2(2, 1) }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
+  filo: { value: FILOS.map(hex3) }, orilla: { value: Array.from({ length: 16 }, () => new V3(1, 1, 1)) }, suyo: { value: new V3() }, raya: { value: new THREE.Vector2(2, 1) }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
   ext: { value: new THREE.Vector2() }, off: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2() },
   time: { value: 0 }, dith: { value: 1 }, expo: { value: 1 }, viveza: { value: 1 }, aoK: { value: 1 }, fogK: { value: 1 }, bloomK: { value: 1 }, dawn: { value: 0 }, pain: { value: 0 },
 });
