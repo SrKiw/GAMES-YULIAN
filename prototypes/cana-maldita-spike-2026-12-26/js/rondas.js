@@ -15,18 +15,18 @@ const DIFICULTADES = [
 // One row a round, twelve in all. grupos: how many come; juntos: how many at a time, each from its own side; cada: seconds between arrivals,
 // half of it for whoever clears them quickly; the rest multiplies the shift's own. The second half climbs hard: by then he carries ten cards.
 const CURVA = [
-  { grupos: 9, juntos: 1, cada: 8, gente: 0.75, vida: 1, dano: 0.8, vel: 0.95 },
-  { grupos: 10, juntos: 1, cada: 7.5, gente: 0.85, vida: 1.1, dano: 0.9, vel: 1 },
-  { grupos: 12, juntos: 2, cada: 12, gente: 0.95, vida: 1.25, dano: 1, vel: 1 },
-  { grupos: 12, juntos: 2, cada: 12, gente: 1.05, vida: 1.45, dano: 1.05, vel: 1.02 },
-  { grupos: 12, juntos: 2, cada: 12, gente: 1.1, vida: 1.7, dano: 1.15, vel: 1.02 },
-  { grupos: 14, juntos: 2, cada: 11.5, gente: 1.15, vida: 2, dano: 1.25, vel: 1.04 },
-  { grupos: 14, juntos: 2, cada: 11, gente: 1.2, vida: 2.4, dano: 1.35, vel: 1.05 },
-  { grupos: 15, juntos: 3, cada: 15, gente: 1.25, vida: 2.9, dano: 1.45, vel: 1.06 },
-  { grupos: 15, juntos: 3, cada: 15, gente: 1.25, vida: 3.5, dano: 1.55, vel: 1.07 },
-  { grupos: 16, juntos: 3, cada: 15, gente: 1.3, vida: 4.2, dano: 1.65, vel: 1.08 },
-  { grupos: 18, juntos: 3, cada: 14, gente: 1.3, vida: 5, dano: 1.75, vel: 1.1 },
-  { grupos: 18, juntos: 3, cada: 14, gente: 1.4, vida: 6, dano: 1.9, vel: 1.12 },
+  { grupos: 10, juntos: 2, cada: 12, gente: 0.85, vida: 1, dano: 1, vel: 1.02 },
+  { grupos: 12, juntos: 2, cada: 11, gente: 0.95, vida: 1.1, dano: 1.1, vel: 1.05 },
+  { grupos: 13, juntos: 2, cada: 10.5, gente: 1, vida: 1.25, dano: 1.2, vel: 1.06 },
+  { grupos: 13, juntos: 2, cada: 10, gente: 1.05, vida: 1.4, dano: 1.25, vel: 1.07 },
+  { grupos: 14, juntos: 2, cada: 10, gente: 1.1, vida: 1.65, dano: 1.3, vel: 1.08 },
+  { grupos: 14, juntos: 2, cada: 9.5, gente: 1.15, vida: 1.9, dano: 1.35, vel: 1.09 },
+  { grupos: 15, juntos: 3, cada: 13.5, gente: 1.15, vida: 2.2, dano: 1.4, vel: 1.1 },
+  { grupos: 15, juntos: 3, cada: 13.5, gente: 1.2, vida: 2.5, dano: 1.45, vel: 1.1 },
+  { grupos: 15, juntos: 3, cada: 13.5, gente: 1.2, vida: 2.8, dano: 1.48, vel: 1.1 },
+  { grupos: 16, juntos: 3, cada: 13.5, gente: 1.2, vida: 3.1, dano: 1.5, vel: 1.11 },
+  { grupos: 16, juntos: 3, cada: 13, gente: 1.25, vida: 3.5, dano: 1.55, vel: 1.12 },
+  { grupos: 17, juntos: 3, cada: 13, gente: 1.3, vida: 4, dano: 1.6, vel: 1.12 },
 ];
 // The levels. gente: who walks in one group, a list of four being one for each round; ciguapas and bacas, for the whole round.
 const NIVELES = [
@@ -99,7 +99,7 @@ rondaStep = function (dt) {
   R.pausa = R.n === 4 ? 3.5 : RESPIRO; sfx.limpia();
 };
 bajarNivel = function () { // half way through the curtain
-  const n = nivelActual.n + 1, L = NIVELES[n - 1]; foes = []; tiros = []; if (typeof tirosEnemigos !== 'undefined') tirosEnemigos.length = 0; if (typeof grupos !== 'undefined') grupos.length = 0; campos = []; growCane();
+  const n = nivelActual.n + 1, L = NIVELES[n - 1]; foes = []; tiros = []; if (typeof tirosEnemigos !== 'undefined') tirosEnemigos.length = 0; if (typeof grupos !== 'undefined') grupos.length = 0; campos = []; if (typeof charcos !== 'undefined') charcos.length = 0; growCane();
   Object.assign(me, { x: L.x, z: L.z, px: L.x, pz: L.z, kx: 0, kz: 0, order: null, dash: 0, wind: 0 }); state.hp = Math.min(maxVida(), state.hp + maxVida() * CURA_BAJADA); entraNivel(n); solid(me, 0.4); me.px = me.x; me.pz = me.z;
 };
 
