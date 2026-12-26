@@ -13,6 +13,7 @@ const pulsa = (...codes) => codes.some(pressed);
 function boton(b, letra, s, fuerte) { // b: [x, y, w, h]
   const [x, y, w, h] = b, on = encima(...b), c = fuerte ? ORO : LILA; plate(x, y, w, h, 0.95, on ? CREMA : c); if (fuerte || on) { g2(0.16, () => caja(x + 6, y + 6, w - 12, h - 12, c)); } const k = tecla(letra, x + 18, y + h / 2, 18, on ? CREMA : c); letrero(s, x + k + 34, y + h / 2 + 1, fuerte ? 17 : 15, w - k - 52, { align: 'left', c: on ? '#ffffff' : fuerte ? CREMA : LILA });
 }
+const ajustado = (s, w, z) => { while (z > 14 && renglones(s, w, z, 'bold').length > 1) z -= 0.5; return z; };
 const g2 = (a, f) => { const old = ctx.globalAlpha; ctx.globalAlpha = old * a; f(); ctx.globalAlpha = old; };
 
 // The low lens: on the title and the select screen the camera comes down and looks the squad in the face.
@@ -46,18 +47,18 @@ function stageTitle() {
 function llamar(i) { i = (i + HEROES.length) % HEROES.length; el.i = i; el.t = 0; elegida = HEROES[i]; sfx.elige(i); }
 function entraElegir() { despeja(false); reset(); foes = []; despeja(true); el.i = Math.max(0, HEROES.indexOf(elegida)); el.t = 0; if (scene !== 'title') { el.cam = 1; el.foco = HEROES.map((_, i) => +(i === el.i)); } hudReset(); banner = null; scene = 'elegir'; }
 Object.assign(sfx, { elige(i) { tone([98, 131, 82, 110][i % 4], 0.3, 'sine', 0.5, 55); hiss(0.06, 'highpass', 4200, 6000, 0.08); }, baja() { [196, 147, 98].forEach((f, i) => tone(f, 0.5, 'triangle', 0.3, f * 0.7, i * 0.09)); tone(65, 0.9, 'sine', 0.6, 32, 0.1); } });
-const BAJAR = [772, 646, 368, 58];
+const BAJAR = [772, 646, 368, 58], TURNO = i => [640 + i * 157, 74, 151, 34]; // the button, and the four shifts
+function turno(i) { i = clamp(i, 0, 3); if (jornada === DIFICULTADES[i]) return; jornada = DIFICULTADES[i]; tone(150 + i * 40, 0.15, 'triangle', 0.3, 120); }
 function baja() { // he goes down; the first time, the Government has something to say
   try { localStorage.setItem('cana-maldita-clase', elegida); } catch { /* no storage here: he is remembered until the page closes */ }
-  sfx.baja(); if (!el.contada && !quieto) { el.contada = true; cadena.entra(); } else empieza(true);
+  try { localStorage.setItem('cana-maldita-jornada', jornada.id); } catch { /* same */ } sfx.baja(); if (!el.contada && !quieto) { el.contada = true; cadena.entra(); } else empieza(true);
 }
 function empieza(desde) { // a night begins; `desde`: from where he stood in the row
   despeja(false); reset(); if (desde && el.donde[el.i]) { const p = el.donde[el.i]; Object.assign(me, { x: p.x, z: p.z, px: p.x, pz: p.z, yaw: FRENTE }); el.sale = 1; } preparar(); scene = 'play';
-  say('AGUANTA HASTA QUE CANTE EL GALLO', 'Baja y averigua qué le pasa al mundo.', 3.6);
 }
-function preparar() { hudReset(); teleDi('', 0); horde.did.oye = true; GANCHOS.golpe.push(d => { horde.did[d.tipo === 'tiro' ? 'tiro' : d.tipo === 'melee' ? 'cut' : 'otro'] = true; }); }
+function preparar() { empezarRondas(); hudReset(); teleDi('', 0); horde.did.oye = true; GANCHOS.golpe.push(d => { horde.did[d.tipo === 'tiro' ? 'tiro' : d.tipo === 'melee' ? 'cut' : 'otro'] = true; }); }
 function finish(to) {
-  state.gained = to === 'results' ? `Aguantaste la noche y devolviste ${state.kills} almas a la tierra` : `Devolviste ${state.kills} almas en ${mmss(state.t)}`;
+  state.gained = to === 'results' ? `Limpiaste los tres niveles en ${jornada.nombre.toLowerCase()}` : `Caíste en ${nivelActual.nombre.toLowerCase()}, ronda ${ronda.n} de 4`;
   scene = to; horde.wait = 0.7; horde.entra = 0; teleDi(uno(vocero(to === 'results' ? 'victoria' : 'derrota')));
 }
 
@@ -81,7 +82,7 @@ function parte(big, small, marca, malo) {
   text('La Encomienda · parte de la noche', x + 36, 72, 15, '#6b4f3a', 'left', false, 'bold', "'Courier New', Courier, monospace"); letrero(big, x + 34, 108, 30, 424, { align: 'left', c: malo ? '#a80f24' : SEPIA, c2: malo ? '#6e0a20' : '#8f5200', edge: 0 }); bloque(small, x + 36, 144, 420, 18, 2, { weight: 'italic' });
   estampita(me.cls, x + 474, 62); bloque(`${f.nombre}, ${f.apodo}`, x + 36, 198, 420, 19, 1, { weight: 'bold' }); text(`${f.clase} · promesa: ${f.promesa}`, x + 36, 222, 15, d, 'left', false, 'italic');
   [['nivel', me.nivel || 1], ['almas', state.kills], ['mejor racha', `×${state.best}`], [malo ? 'aguantó' : 'la noche', mmss(state.t)]].forEach(([k, v], i) => { const cx = x + 36 + i * 134; caja(cx, 250, 126, 78, '#eed7a4'); caja(cx, 326, 126, 2, d); letrero(String(v), cx + 63, 280, 30, 116, { c: SEPIA, c2: d, edge: 0 }); text(k, cx + 63, 313, 15, '#6b4f3a', 'center', false); });
-  text('Llevaba encima', x + 36, 352, 16, SEPIA, 'left', false); text(`Puntos ${state.score}`, x + 564, 352, 16, SEPIA, 'right', false); caja(x + 34, 366, 532, 150, TINTA); if (objetos()) { ctx.save(); dibujarObjetos(x + 48, 384, 504); ctx.restore(); } else text('Nada más que la promesa.', x + 300, 440, 18, LILA, 'center', false, 'italic');
+  text('Llevaba encima', x + 36, 352, 16, SEPIA, 'left', false); text(`${jornada.nombre} · ${state.score} puntos`, x + 564, 352, 16, SEPIA, 'right', false); caja(x + 34, 366, 532, 150, TINTA); if (objetos()) { ctx.save(); dibujarObjetos(x + 48, 384, 504); ctx.restore(); } else text('Nada más que la promesa.', x + 300, 440, 18, LILA, 'center', false, 'italic');
   sello(marca, x + 432, 544, 13, malo ? '#a80f24' : '#8f5200', -0.05); text(state.gained, x + 36, 544, 15, '#6b4f3a', 'left', false, 'italic'); boton(OTRA, 'R', 'Otra noche', true); boton(CAMBIA, 'C', 'Que baje otro', false); ctx.restore(); recuadro('', 0);
 }
 
@@ -100,6 +101,7 @@ const cadena = {
 };
 
 const NORMAS = ['[Clic derecho]  camina, o ataca a quien señales', '[A] y clic  avanza pegando      [S]  para', '[Q] [W] [E] [R]  lo de cada uno, hacia el ratón', '[D]  esquiva      [F]  cura', '[H]  aros de daño      [P]  pausa      [M]  sonido'];
+const LEVANTO = [404, 494, 262, 54], QUEDO = [680, 494, 200, 54];
 const all = {
   figures: { // every body side by side, for the outline check
     update(dt) { fxs.time += dt; state.t += dt; },
@@ -122,13 +124,16 @@ const all = {
     update(dt) {
       fxs.time += dt; el.t += dt; el.cam = Math.min(1, el.cam + dt / 0.7); el.foco = el.foco.map((v, i) => v + ((i === el.i) - v) * Math.min(1, dt * 11));
       if (pulsa('KeyD', 'ArrowRight')) llamar(el.i + 1); if (pulsa('KeyA', 'ArrowLeft')) llamar(el.i - 1); for (let i = 0; i < HEROES.length; i++) if (pulsa(`Digit${i + 1}`, `Numpad${i + 1}`)) llamar(i);
-      if (mouse.lhit) { if (encima(...BAJAR)) return baja(); const i = el.donde.findIndex(p => Math.abs(mouse.x - p.hx) < 62 && mouse.y > p.alto - 20 && mouse.y < p.pie + 60); if (i >= 0) llamar(i); }
+      const q = DIFICULTADES.indexOf(jornada); if (pulsa('KeyS', 'ArrowDown')) turno(q + 1); if (pulsa('KeyW', 'ArrowUp')) turno(q - 1);
+      if (mouse.lhit) { if (encima(...BAJAR)) return baja(); const t = DIFICULTADES.findIndex((_, i) => encima(...TURNO(i))); if (t >= 0) return turno(t); const i = el.donde.findIndex(p => Math.abs(mouse.x - p.hx) < 62 && mouse.y > p.alto - 20 && mouse.y < p.pie + 60); if (i >= 0) llamar(i); }
       if (pulsa('Enter', 'Space', 'NumpadEnter')) return baja(); if (pressed('Escape')) { stageTitle(); scene = 'title'; }
     },
     draw() {
       cursor('move'); colorea(tono(elegida)); const k = suaviza(el.cam), q = el.donde; fila(k); inclina(); ctx.clearRect(0, 0, W, H); penumbra(el.i, k * Math.min(1, el.t / 0.15));
       ctx.save(); ctx.globalAlpha = k; q.forEach((s, i) => { const on = i === el.i, c = tono(HEROES[i]), y = s.pie + 34; const w = tecla(String(i + 1), s.hx - 13, y, 16, on ? c : MALVA); letrero(FICHAS[HEROES[i]].clase, s.hx + (w - 26) / 2, y + 28, on ? 15 : 12, 150, { c: on ? c : LILA }); });
-      sombra(676, 22, 560, 92, 0.85, 120); rotulo('¿Quién baja esta noche?', 956, 50, 24, { c2: tono(elegida) }); boton(BAJAR, 'Enter', `Baja ${FICHAS[elegida].apodo.length < 18 ? FICHAS[elegida].apodo : FICHAS[elegida].nombre}`, true); keyLine('[A] [D], o clic en él: otro', 956, 94, 16, 'center', LILA); ctx.restore();
+      sombra(622, 8, 658, 166, 1, 50); rotulo('¿Quién baja esta noche?', 956, 38, 24, { c2: tono(elegida) });
+      DIFICULTADES.forEach((d, i) => { const [x, y, w, h] = TURNO(i), on = d === jornada, c = on ? ORO : encima(x, y, w, h) ? CREMA : MALVA; plate(x, y, w, h, 0.95, c); if (on) g2(0.25, () => caja(x + 5, y + 5, w - 10, h - 10, ORO)); letrero(d.nombre, x + w / 2, y + h / 2 + 1, 11, w - 26, { c: on ? '#ffffff' : LILA, edge: 0 }); if (i === 1) text('la usual', x + w / 2, y + h + 9, 14, on ? ORO : LILA); });
+      text(explica(jornada), 954, 138, ajustado(explica(jornada), 620, 17), CREMA); boton(BAJAR, 'Enter', `Baja ${FICHAS[elegida].apodo.length < 18 ? FICHAS[elegida].apodo : FICHAS[elegida].nombre}`, true); keyLine('[A] [D] quién baja      [W] [S] jornada', 954, 162, 15, 'center', LILA); ctx.restore();
       const dx = Math.max(0, 1 - el.t / 0.16); expediente(elegida, 20 - (1 - k) * 640 - dx * dx * 40, 18);
     },
   },
@@ -140,9 +145,9 @@ const all = {
       me.px = me.x; me.pz = me.z; for (const f of foes) { f.px = f.x; f.pz = f.z; }
       if (h.stop > 0) { h.stop -= dt; return; } // the blow lands: the world holds its breath
       if (h.dying || state.won) { cool(dt); me.wind = me.dash = me.mv = 0; me.aim = false; me.hover = 0; }
-      if (h.dying) { dt *= 0.4; h.dying += dt; me.down += dt; me.x += me.kx * dt; me.z += me.kz * dt; me.kx *= 0.9; me.kz *= 0.9; if (h.dying > 0.75) return finish('over'); }
+      if (h.dying) { dt *= 0.4; h.dying += dt; me.down += dt; me.x += me.kx * dt; me.z += me.kz * dt; me.kx *= 0.9; me.kz *= 0.9; if (h.dying > 0.75) { if (!puedeLevantarse()) return finish('over'); el.duda = 0; scene = 'levantar'; return; } }
       else if (state.won) { h.end += dt; if (h.end > 4.2) return finish('results'); }
-      else { state.t += dt; hordeStep(dt); heroStep(dt); }
+      else { state.t += dt; rondaStep(dt); if (scene !== 'play') return; heroStep(dt); }
       magicStep(dt); foesStep(dt); fxStep(dt);
       if (h.streakT > 0) { h.streakT -= dt; if (h.streakT <= 0) { state.streak = 0; h.said = 0; } }
       gancho('paso', dt); if (me.anim.t < me.anim.dur) me.anim.t += dt;
@@ -156,7 +161,7 @@ const all = {
   look: { // a staged fight for judging the picture: every light, every kind, every key at once; nobody dies in it
     update() {},
     draw() {
-      if (!this.done) { this.done = true; run = 0; reset(); preparar(); me.yaw = 0.6; horde.seen = { c: 1, b: 1, dawn: 1 }; horde.hint = params.get('pista') ? 0 : 99;
+      if (!this.done) { this.done = true; run = 0; reset(); preparar(); ronda.quieta = true; ronda.cola = []; me.yaw = 0.6; horde.seen = { c: 1, b: 1, dawn: 1 }; horde.hint = params.get('pista') ? 0 : 99;
         const put = (k, r, u, o = {}) => foe(k, me.x + CR.x * r + AWAY.x * u, me.z + CR.z * r + AWAY.z * u, { rise: 0, ...o });
         for (let i = 0; i < 46; i++) { const a = i * 2.39996, d = 3.2 + i * 0.2; put('z', Math.cos(a) * d * 1.2, Math.sin(a) * d * 0.95, { cuad: Math.floor((a % TAU) / TAU * 3) }); }
         put('b', -9.5, 3.4, { cd: 0 }); put('c', 7.5, -4.2, { cd: 0, hid: false, st: 'wind', t: 0.75 }); put('c', 10, 5, { hid: true }); for (const f of foes) { f.max = f.hp * 40; f.hp = f.max * (f.k === 'z' ? 1 : 0.7); }
@@ -179,8 +184,22 @@ const all = {
       boton([180, 604, 250, 54], 'P', 'Seguir', true); boton([446, 604, 290, 54], 'C', 'Que baje otro', false); keyLine(`[M] ${muted ? 'poner' : 'quitar'} el sonido`, 1098, 632, 17, 'right', LILA);
     },
   },
+  bajada: { // down one level: the cane closes over him and opens somewhere else
+    t: 0, hecho: false,
+    update(dt) { fxs.time += dt; this.t += dt; if (this.t > 0.7 && !this.hecho) { this.hecho = true; const v = state.hp; bajarNivel(); this.sana = Math.round(state.hp - v); banner = null; } if (this.t > 3 || (this.hecho && this.t > 1 && pulsa('Enter', 'Space'))) { this.t = 0; this.hecho = false; horde.stop = 0; const L = NIVELES[nivelActual.n - 1]; say(L.nombre.toUpperCase(), L.frase, 3.2); scene = 'play'; } },
+    draw() { all.play.draw(); const k = Math.min(1, this.t / 0.6, (3 - this.t) / 0.5); veil(Math.round(clamp(k, 0, 1) * 10) / 10); if (!this.hecho) return; const L = NIVELES[nivelActual.n - 1]; ctx.save(); ctx.globalAlpha = clamp(k, 0, 1); colorea(ORO); rotulo(`Nivel ${nivelActual.n}`, W / 2, 226, 24, { c: ORO }); rotulo(L.nombre, W / 2, 304, 64, { c2: tono(me.cls), edge: 2 }); text(L.frase, W / 2, 378, 22, CREMA); if (this.sana) text(`Bajando se te cierran heridas: +${this.sana} de vida`, W / 2, 424, 19, LILA); ctx.restore(); },
+  },
+  levantar: { // he owes a plate: the mill cannot have him yet
+    update(dt) { fxs.time += dt; el.duda += dt; if (el.duda < 0.45) return; if (pulsa('Enter', 'Space', 'KeyR', 'NumpadEnter') || (mouse.lhit && encima(...LEVANTO))) { levantarse(); scene = 'play'; } else if (pulsa('Escape', 'KeyN') || (mouse.lhit && encima(...QUEDO))) finish('over'); },
+    draw() {
+      cursor('move'); colorea(ORO); ctx.clearRect(0, 0, W, H); draw3D(); veil(0.6); const x = 380, y = 150, d = tono(me.cls, 1), n = state.levantadas; papel(x, y, 520, 420, [430, 330]); for (let i = 0; i < 9; i++) caja(x + 30, y + 150 + i * 26, 460, 1, '#d9bd86'); caja(x + 74, y + 18, 2, 384, '#c98a8a');
+      rotulo('Colmado Mechi · lo fiado', x + 90, y + 40, 14, { align: 'left', c: d, edge: 0 }); const [t1, t2] = voz('derrota')[0] || (typeof VOCES !== 'undefined' && VOCES.derrota && VOCES.derrota[me.cls]) || ['Tú no te me vas debiendo', 'Quien le debe un plato a la Sra. Mechi no puede entrar en la nómina.']; letrero(t1, x + 90, y + 78, 24, 400, { align: 'left', c: SEPIA, c2: d, edge: 0 }); bloque(t2, x + 90, y + 114, 396, 16, 2, { weight: 'italic' });
+      for (let i = 0; i < jornada.revivir; i++) { const v = y + 178 + i * 40, ya = i < n; icono('heavy', 'KeyF', x + 32, v - 18, 34, ya || i === n ? 1 : 0.35); text(ya ? `Un plato. ${FICHAS[me.cls].nombre} se levantó.` : i === n ? 'Un plato más, y te levantas ahora' : 'Otro plato, por si acaso', x + 90, v, 17, i === n ? d : SEPIA, 'left', false, i === n ? 'bold' : 'normal'); if (ya) caja(x + 86, v, 380, 2, SEPIA); }
+      text(`Vuelves aquí mismo, con el ${LEVANTA.vida * 100} % de la vida y ${String(LEVANTA.gracia).replace('.', ',')} s sin que te toquen.`, x + 262, y + 318, 15, '#6b4f3a', 'center', false, 'italic'); boton(LEVANTO, 'Enter', 'Levantarse', true); boton(QUEDO, 'Esc', 'Quedarse', false);
+    },
+  },
   over: { update: again, draw() { parte('Te suman a la plantilla', 'El turno empieza en cuanto se te enfríen los pies.', 'en plantilla', true); } },
-  results: { update: again, draw() { parte('Amaneció', 'El ingenio reclamará las horas perdidas.', 'salida', false); } },
+  results: { update: again, draw() { parte(...voz('amanecer', 'Amaneció', 'El ingenio reclamará las horas perdidas.'), 'salida', false); } },
 };
 all.title.entra = stageTitle; all.elegir.entra = entraElegir; all.play.entra = () => { despeja(false); reset(); preparar(); }; return all;
 })();
@@ -219,6 +238,7 @@ window.game = {
 
 addEventListener('resize', () => { fit(); drawFrame(); });
 fit();
+if (!params.get('dif')) try { jornada = DIFICULTADES.find(d => d.id === localStorage.getItem('cana-maldita-jornada')) || jornada; } catch { /* no storage: a whole day's work */ }
 if (!params.get('clase')) try { elegida = localStorage.getItem('cana-maldita-clase') || elegida; } catch { /* no storage: the sergeant */ }
 if (!CLASES[elegida] || !FICHAS[elegida]) elegida = 'sword';
 scene = params.get('scene') || 'title'; if (!scenes[scene]) scene = 'title';

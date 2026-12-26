@@ -73,11 +73,12 @@ function arc(o) { // { x, y, z, yaw, r, deg, inner, tint, life, spin, grow, vx, 
   const a = arcs.find(v => v.t <= 0) || arcs[0]; Object.assign(a, { y: 0.9, spin: 0, grow: 0, vx: 0, vz: 0, hold: 0, soft: 1 }, o); a.t = a.life;
   a.m.geometry = sectorGeo(o.deg, o.inner); a.m.material.color.setRGB(...o.tint); a.m.visible = true; return a;
 }
-const bladeMesh = instanced(geo([P('box', [0.14, 3.0, 0.62], [0, 1.9, 0], '#f6ecd0'), P('box', [0.14, 1.0, 0.86], [0, 0.55, 0.08], '#ffdf80', [0.22, 0, 0]), P('box', [0.22, 0.9, 0.3], [0, 3.8, 0], '#5a4028'), P('box', [0.26, 0.16, 0.7], [0, 3.36, 0], '#e0a020')]), lam, 30, true);
+const MACHETE = [P('box', [0.16, 3.0, 0.66], [0, 1.9, 0], '#f6f4e4'), P('box', [0.16, 1.0, 0.9], [0, 0.55, 0.08], '#ffdf80', [0.22, 0, 0]), P('box', [0.26, 0.9, 0.34], [0, 3.8, 0], '#7a4a2c'), P('box', [0.3, 0.2, 0.76], [0, 3.36, 0], '#ffb01c')];
+const bladeMesh = instanced(geo(MACHETE), lam, 30, true);
 scene3.add(bladeMesh);
 const pops = []; // the numbers that rise: an area hit adds into one
 function pop(x, y, z, v, tint = BONE, size = 22) { const p = { x, y, z, v, tint, size, t: 0 }; pops.push(p); if (pops.length > 40) pops.shift(); return p; }
-function feed(p, x, z, v, tint, size) { if (!p) return pop(x, 1.9, z, v, tint, size); p.v += v; p.t = 0; p.x = x; p.z = z; p.size = Math.min(44, size + p.v * 0.03); return p; }
+function feed(p, x, z, v, tint, size) { if (!p) return pop(x, 2.7, z, v, tint, size); p.v += v; p.t = 0; p.x = x; p.z = z; p.size = Math.min(44, size + p.v * 0.03); return p; }
 let banner = null; // { big, small, t }
 const say = (big, small, life = 3.4) => { banner = { big, small, t: 0, life }; };
 const fxs = { shake: 0, flash: 0, pain: 0, time: 0, gx: 0, gz: 0, gvx: 0, gvz: 0 }; // g: how far the picture has given, and how fast
@@ -90,11 +91,12 @@ function blastLight(x, z, power) { flash.position.set(x, 3, z); fxs.flash = Math
 // fog or glow touches, with a black line round it. Under a motor that does not read it, it does no harm.
 const PLANO = { transparent: true, blending: THREE.NoBlending, opacity: -121 };
 const NEGRO = [0.004, 0.002, 0.008], BORDE = 0.05; // the black edge under each stroke, in units; the motor's line adds to it
-const _liso = new Map([[NEGRO, [0.04, 0.024, 0.08]]]); // a flat dot is written as the screen shows it; the brightest tints keep a little glow
+const _liso = new Map([[NEGRO, [0.04, 0.024, 0.08]], [TINT.dust, [0.6, 0.46, 0.72]], [TINT.smoke, [0.42, 0.31, 0.6]], [TINT.gas, [0.84, 0.7, 1]], [TINT.cold, [0.66, 0.93, 1]]]); // a flat dot is written as the screen shows it; the brightest tints keep a little glow
 const liso = c => { let v = _liso.get(c); if (!v) { const m = Math.max(...c, 0.001), k = m >= 3 ? 1.3 : Math.min(1, m); v = c.map(q => Math.pow(q / m, 0.4545) * k); _liso.set(c, v); } return v; };
-const CLARO = { gold: [2.3, 1.6, 0.42], green: [0.85, 2.3, 0.6], violet: [1.9, 1.05, 2.9], blue: [0.6, 1.6, 2.9], white: [2.6, 2.5, 2.2], red: [2.6, 0.5, 0.3] };
+const CLARO = { gold: [2.3, 1.6, 0.42], green: [0.85, 2.3, 0.6], violet: [1.9, 1.05, 2.9], blue: [0.6, 1.6, 2.9], white: [2.6, 2.5, 2.2], red: [2.6, 0.035, 0.1] };
 const tintaHeroe = () => CLARO[FICHAS[me.cls].color], brilloHeroe = () => TINT[FICHAS[me.cls].color];
 const roto = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); }; // a fixed scribble for each number: strokes do not boil
+const _palido = new Map(), palido = c => { let v = _palido.get(c); if (!v) { v = liso(c).map(q => lerp(q, 1, 0.5)); _liso.set(v, v); _palido.set(c, v); } return v; };
 class Tinta {
   constructor(cap, order, o = {}) {
     this.n = 0; this.p = new Float32Array(cap * 3); this.c = new Float32Array(cap * 3); this.g = new THREE.BufferGeometry();
@@ -137,7 +139,7 @@ function nubarron(x, z, n, r, tinte, vida = 0.6, y = 0.8) { for (let i = 0; i < 
 // Links of light from one body to the next.
 const rayos = []; function eslabon(ax, ay, az, bx, by, bz, tinte = CLARO.blue, ancho = 0.17, vida = 0.24) { rayos.push({ a: [ax, ay, az], b: [bx, by, bz], tinte, ancho, t: vida, vida, id: ++estrellaI }); if (rayos.length > 40) rayos.shift(); }
 // The mouth of a gun.
-const bocas = []; function fogonazo(x, z, yaw, r, medio, tinte = CLARO.gold, vida = 0.09) { bocas.push({ x, z, yaw, r, medio, tinte, t: vida, vida, id: tickN }); if (bocas.length > 12) bocas.shift(); }
+const bocas = []; function fogonazo(x, z, yaw, r, medio, tinte = CLARO.gold, vida = 0.09, r0 = 0, y = 2) { bocas.push({ x, y, z, yaw, r, r0, medio, tinte, t: vida, vida, id: tickN }); if (bocas.length > 12) bocas.shift(); }
 
 function limpiarEfectos() {
   for (const s of sparks) s.t = 0; for (const p of prints) p.t = 0; for (const a of arcs) { a.t = 0; a.m.visible = false; } for (const e of estrellas) e.t = 0; for (const n of nubes) n.t = 0;
@@ -170,20 +172,20 @@ function barridoTinta(b, capa) { // its outer edge is exactly where the blade cu
 function tajoTinta(s, capa, a) { // San Miguel's wave: as wide as what it cuts
   const T = tintaEncima, w = s.ancho, R = w / 0.8829, h = 1.0821, x = lerp(s.px, s.x, a) - s.dx * (R - 0.75), z = lerp(s.pz, s.z, a) - s.dz * (R - 0.75), yaw = Math.atan2(s.dx, s.dz), fin = clamp((s.max - s.d) / 1.5, 0, 1) * clamp(s.d / 1.2, 0.2, 1);
   const gordo = (q, i) => (0.1 + 1.0 * Math.pow(Math.sin(q * Math.PI), 0.8)) * fin * (0.85 + roto(i + s.id) * 0.3);
-  if (!capa) return T.banda(x, 0.75, z, yaw - h, yaw + h, () => R, (q, i) => R - gordo(q, i) - BORDE, NEGRO);
-  T.banda(x, 0.75, z, yaw - h + 0.05, yaw + h - 0.05, () => R - BORDE, (q, i) => R - gordo(q, i) + BORDE * 0.4, CLARO.gold); T.banda(x, 0.75, z, yaw - h * 0.8, yaw + h * 0.8, () => R - BORDE, () => R - BORDE - 0.13 * fin, TINT.white);
-  for (let i = -1; i <= 1; i++) { const u = i * w * 0.55, l = 1.1 + roto(i + 4 + (s.id % 9)) * 1.4; T.cinta(s.x + s.dz * u - s.dx * 0.6, 0.75, s.z - s.dx * u - s.dz * 0.6, s.x + s.dz * u - s.dx * (0.6 + l * fin), 0.75, s.z - s.dx * u - s.dz * (0.6 + l * fin), 0.12, 0, CLARO.gold); }
+  if (!capa) return T.banda(x, 1, z, yaw - h, yaw + h, () => R, (q, i) => R - gordo(q, i) - BORDE, NEGRO);
+  T.banda(x, 1, z, yaw - h + 0.05, yaw + h - 0.05, () => R - BORDE, (q, i) => R - gordo(q, i) + BORDE * 0.4, CLARO.gold); T.banda(x, 1, z, yaw - h * 0.8, yaw + h * 0.8, () => R - BORDE, () => R - BORDE - 0.13 * fin, TINT.white);
+  for (let i = -1; i <= 1; i++) { const u = i * w * 0.55, l = 1.1 + roto(i + 4 + (s.id % 9)) * 1.4; T.cinta(s.x + s.dz * u - s.dx * 0.6, 1, s.z - s.dx * u - s.dz * 0.6, s.x + s.dz * u - s.dx * (0.6 + l * fin), 1, s.z - s.dx * u - s.dz * (0.6 + l * fin), 0.12, 0, CLARO.gold); }
 }
 function ondaTinta(w, capa) { // the front of a blast, at the very radius it has reached
-  const T = tintaEncima, r = w.r * w.k, g = (w.k < 1 ? lerp(1.5, 0.75, w.k) : 0.75 * Math.max(0, w.fin / FIN_TRAZO)) * w.gordo, todo = w.medio >= Math.PI, a0 = w.yaw - w.medio, a1 = w.yaw + w.medio; if (r < 0.2 || g < 0.05) return;
+  const T = tintaEncima, r = w.r * w.k, g = (w.k < 1 ? lerp(1.2, 0.6, w.k) : 0.6 * Math.max(0, w.fin / FIN_TRAZO)) * w.gordo, todo = w.medio >= Math.PI, a0 = w.yaw - w.medio, a1 = w.yaw + w.medio; if (r < 0.2 || g < 0.05) return;
   const gordo = i => g * (0.7 + roto(i * 5 + w.id) * 0.6), m = todo ? 0 : BORDE / r;
   if (!capa) return T.banda(w.x, 0.35, w.z, a0, a1, () => r, (s, i) => Math.max(0, r - gordo(todo && s === 1 ? 0 : i) - BORDE), NEGRO);
   T.banda(w.x, 0.35, w.z, a0 + m, a1 - m, () => Math.max(0, r - BORDE), (s, i) => Math.max(0, r - gordo(todo && s === 1 ? 0 : i)), w.tinte);
 }
 function bocaTinta(b, capa) { // a splash with as many points as pellets
-  const T = tintaEncima, k = b.t / b.vida, n = 11; let px = b.x, pz = b.z;
-  const r = i => b.r * (i % 2 ? 0.62 : 0.86 + roto(i + b.id) * 0.14) * (1.08 - k * 0.3) - (capa ? BORDE * 2.2 : 0), x0 = b.x + Math.sin(b.yaw) * 0.35, z0 = b.z + Math.cos(b.yaw) * 0.35, h = b.medio * (capa ? 0.9 : 1);
-  for (let i = 0; i <= n; i++) { const a = b.yaw - h + i / n * 2 * h, q = r(i) * (0.35 + 0.65 * k), x = b.x + Math.sin(a) * q, z = b.z + Math.cos(a) * q; if (i) T.tri(x0, 0.95, z0, px, 0.95, pz, x, 0.95, z, capa ? b.tinte : NEGRO); px = x; pz = z; }
+  const T = tintaEncima, k = b.t / b.vida, n = 13, h = b.medio * (capa ? 1 - 0.09 / b.r : 1), c = capa ? b.tinte : NEGRO; let p = null; // it starts at r0 and goes as far as the shot does
+  for (let i = 0; i <= n; i++) { const a = b.yaw - h + i / n * 2 * h, s = Math.sin(a), q = Math.cos(a), R = b.r0 + (b.r - b.r0) * (i % 2 ? 0.7 : 0.94 + roto(i + b.id) * 0.06) * (0.45 + 0.55 * k) - (capa ? BORDE * 3 : 0), w = [b.x + s * b.r0, b.z + q * b.r0, b.x + s * R, b.z + q * R];
+    if (p) { T.tri(p[0], b.y, p[1], p[2], b.y, p[3], w[2], b.y, w[3], c); T.tri(p[0], b.y, p[1], w[2], b.y, w[3], w[0], b.y, w[1], c); } p = w; }
 }
 function rayoTinta(r, capa) { // a chain: a crooked line with a bead at every link
   const T = tintaEncima, k = Math.min(1, r.t / r.vida * 1.6), [ax, ay, az] = r.a, [bx, by, bz] = r.b, l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(2, Math.round(l / 0.55)), w = r.ancho * k + (capa ? 0 : BORDE * 2), f = Math.floor(r.t * 30); let x = ax, y = ay, z = az;
@@ -196,7 +198,8 @@ function estrellaTinta(e, capa) { // eight points, long and short, never the sam
 }
 function nubeTinta(n, capa) {
   const k = 1 - n.t / n.vida, r = n.r * (0.55 + 0.6 * Math.min(1, k * 2.2)) * Math.min(1, (1 - k) * 2.6);
-  if (r > 0.05) tintaMundo.mancha(n.x, n.y, n.z, 9, n.giro + k * 0.6, i => r * (0.86 + roto(n.id + i * 3) * 0.28) + (capa ? 0 : BORDE), capa ? n.tinte : NEGRO, capa ? 0.62 : 0.6);
+  if (r < 0.05 || (r < 0.24 && !capa)) return; const b = capa === 2 ? r * 0.26 : 0; // the third time round, the light that falls on it from above
+  tintaMundo.mancha(n.x + CU.x * b - CR.x * b, n.y + CU.y * b, n.z + CU.z * b - CR.z * b, 9, n.giro + k * 0.6, i => r * (capa === 2 ? 0.5 : 1) * (0.86 + roto(n.id + i * 3) * 0.28) + (capa ? 0 : BORDE), capa === 2 ? palido(n.tinte) : capa ? n.tinte : NEGRO, 0.6 + capa * 0.02);
 }
 // What flies. Each has a shape of its own, because each is thrown by somebody else.
 const VUELO = {
@@ -213,13 +216,20 @@ const VUELO = {
     const q = 0.34 + Math.sin(s.edad * 18) * 0.04; T.mancha(x, y, z, 14, -Math.PI / 2, (i, a) => q * (1 + 0.42 * Math.abs(Math.cos(a)) - 0.55 * Math.max(0, Math.sin(a)) * (1 - Math.abs(Math.cos(a)))) + (capa ? 0 : BORDE), capa ? TINT.blue : NEGRO); },
 };
 
-// ---- Models for what stays in a place ----------------------------------------------------------------
-const alambreMesh = instanced(geo([-4, -2, 0, 2, 4].flatMap(x => [P('box', [0.13, 1.5, 0.13], [x, 0.6, 0], '#b98a5a', [0.62, 0, 0]), P('box', [0.13, 1.5, 0.13], [x, 0.6, 0], '#d8a870', [-0.62, 0, 0])]).concat(
-  [[0.5, 0.42], [0.95, 0], [0.5, -0.42], [0.12, 0.75], [0.12, -0.75]].flatMap(([y, z], j) => [P('box', [8.1, 0.06, 0.06], [0, y, z], '#dfeedd'), ...Array.from({ length: 11 }, (_, i) => P('box', [0.05, 0.34, 0.05], [-3.8 + i * 0.76 + (j % 2) * 0.3, y, z], '#f4fff0', [0.8 * (i % 2 ? 1 : -1), 0, 0.8]))]))), lam, 3, true);
-const altarMesh = instanced(geo([P('box', [1.0, 0.62, 0.7], [0, 0.31, 0], '#5a6fd0'), P('box', [1.14, 0.09, 0.84], [0, 0.66, 0], '#f2f6ff'), P('box', [0.08, 1.5, 0.08], [0, 1.4, -0.12], '#20264a'), P('box', [0.34, 0.56, 0.06], [0, 2.1, -0.02], '#0c0f22'),
-  P('cyl', [0.2, 0.4, 0.2], [0.36, 0.9, 0.14], '#9fd8ff')]), lam, 3, true);
-const vivoMesh = instanced(geo([...Array.from({ length: 12 }, (_, i) => P('box', [0.27, 0.12, 0.1], [Math.cos(i / 12 * TAU) * 0.5, 2.1 + Math.sin(i / 12 * TAU) * 0.5, -0.1], '#9fd8ff', [0, 0, i / 12 * TAU + Math.PI / 2])),
-  ...[-0.38, -0.16, 0.08].map((x, i) => P('cyl', [0.1, 0.22 + i * 0.07, 0.1], [x, 0.82 + i * 0.03, 0.18], '#ffd070')), P('box', [0.24, 0.4, 0.02], [0, 2.1, 0.02], '#4aa0ff')]), glowMat, 3, false);
+// ---- Models for what stays in a place: three flat tones and an ink line, like the bodies --------------
+function maqueta(parts) {
+  const g = geo(parts), n = g.attributes.normal, c = g.attributes.color, L = new V3(-0.4, 0.8, 0.45).normalize();
+  for (let i = 0; i < c.count; i++) { const l = n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z, k = l > 0.6 ? 1 : l > 0.1 ? 0.8 : 0.52; c.setXYZ(i, ...[c.getX(i), c.getY(i), c.getZ(i)].map(q => Math.pow(q, 0.4545) * k)); } return g;
+}
+const planoMat = basic({ vertexColors: true, ...PLANO }), vivoMat = basic({ vertexColors: true, ...PLANO }); vivoMat.color.setScalar(1.5); // the second one glows
+bladeMesh.geometry = maqueta(MACHETE); bladeMesh.material = planoMat;
+const alambreMesh = instanced(maqueta([-4, -2, 0, 2, 4].flatMap(x => [P('box', [0.24, 2.1, 0.24], [x, 0.8, 0], '#c08048', [0.62, 0, 0]), P('box', [0.24, 2.1, 0.24], [x, 0.8, 0], '#e8b070', [-0.62, 0, 0])]).concat(
+  [[0.72, 0.62], [1.35, 0], [0.72, -0.62]].flatMap(([y, z], j) => [P('box', [8.2, 0.09, 0.09], [0, y, z], '#d8ffe0'), ...Array.from({ length: 9 }, (_, i) => P('box', [0.08, 0.46, 0.08], [-3.6 + i * 0.9 + (j % 2) * 0.4, y, z], '#f4fff0', [0.8 * (i % 2 ? 1 : -1), 0, 0.8]))]))), planoMat, 3, true);
+// The altar goes out live: a telephone on a stick, a ring of light, candles, and the bottle for sale.
+const altarMesh = instanced(maqueta([P('box', [1.5, 0.8, 1.0], [0, 0.4, 0], '#3f58d8'), P('box', [1.7, 0.14, 1.2], [0, 0.87, 0], '#f2f6ff'), P('box', [0.5, 0.5, 0.05], [0, 0.45, 0.52], '#ffd24a'), P('box', [0.12, 1.5, 0.12], [0, 1.6, -0.2], '#20264a'), P('box', [0.5, 0.86, 0.1], [0, 2.7, -0.08], '#141a38'),
+  P('cyl', [0.3, 0.6, 0.3], [0.52, 1.24, 0.2], '#8fd4ff'), P('cyl', [0.14, 0.2, 0.14], [0.52, 1.62, 0.2], '#f2f6ff')]), planoMat, 3, true);
+const vivoMesh = instanced(maqueta([...Array.from({ length: 14 }, (_, i) => P('box', [0.36, 0.16, 0.12], [Math.cos(i / 14 * TAU) * 0.76, 2.7 + Math.sin(i / 14 * TAU) * 0.76, -0.2], '#dff2ff', [0, 0, i / 14 * TAU + Math.PI / 2])),
+  ...[-0.55, -0.26, 0.05].map((x, i) => P('cyl', [0.15, 0.32 + i * 0.1, 0.15], [x, 1.1 + i * 0.05, 0.26], '#ffe08a')), P('box', [0.36, 0.62, 0.03], [0, 2.7, -0.01], '#57b4ff')]), vivoMat, 3, false);
 for (const m of [alambreMesh, altarMesh, vivoMesh]) scene3.add(m);
 
 // ---- The coloured ring under every enemy: exactly where it can be hit -----------------------------
@@ -237,7 +247,7 @@ function dibujarAros(a) { // the nearest to the camera first and a hair higher: 
   for (const f of foes) if (!f.dead && !f.hid && f.rise < 0.75) { f.cerca = -(f.x * AWAY.x + f.z * AWAY.z); orden.push(f); }
   orden.sort((p, q) => q.cerca - p.cerca); let n = 0;
   for (const f of orden) {
-    if (n >= AROS) break; const c = tinteDe(f), mio = f.id === me.hover, pega = f.st === 'wind' ? clamp(1 - f.t / (f.k === 'z' ? tune.zombie_warn : f.k === 'c' ? tune.cig_warn : tune.baca_warn), 0, 1) : 0, late = pega ? 0.5 + 0.5 * Math.sin(fxs.time * 34) : 0;
+    if (n >= AROS) break; const c = tinteDe(f), mio = f.id === me.hover, pega = f.st === 'wind' ? clamp(1 - f.t / f.avisa, 0, 1) : 0, late = pega ? 0.5 + 0.5 * Math.sin(fxs.time * 34) : 0;
     const b = 0.42 + (mio ? 0.9 : 0) + late * 0.8, w = f.flash > 0 ? 0.9 : 0, i = n * 4; // 0.42 is the pure tone of its colour once it is on the screen
     aroSitio.array[i] = lerp(f.px, f.x, a); aroSitio.array[i + 1] = 0.095 - n * 0.0002; aroSitio.array[i + 2] = lerp(f.pz, f.z, a); aroSitio.array[i + 3] = f.hr;
     for (let j = 0; j < 3; j++) aroTinte.array[i + j] = lerp(c[j] * b, 0.95, w); aroTinte.array[i + 3] = mio ? 0.5 : 0.3; aroModo.array[n * 2] = (mio || f.flash > 0 ? 0.15 : 0.1) + late * 0.05; aroModo.array[n * 2 + 1] = pega; n++;
@@ -257,11 +267,12 @@ function capsula(ax, az, bx, bz, r, c) { const yaw = Math.atan2(bx - ax, bz - az
 function dibujarCajas(a) {
   const cuerpo = [0.9, 0.9, 1.1], pega = TINT.gold, recibe = TINT.green, peligro = TINT.red, x = lerp(me.px, me.x, a), z = lerp(me.pz, me.z, a);
   for (const f of foes) { if (!alive(f) || f.hid) continue; circulo(f.x, f.z, f.r, cuerpo); // its body: what shoves. The coloured ring is where it is hit
-    if (f.k === 'z' && f.st === 'wind') circulo(f.x, f.z, f.r + tune.zombie_reach, peligro); if (f.st === 'leap' || f.st === 'charge') capsula(f.x, f.z, f.x + f.dx, f.z + f.dz, f.k === 'c' ? 0.55 : f.r + 0.05, peligro); }
+    if (f.k === 'z' && f.st === 'wind') circulo(f.x, f.z, brazo(f), peligro); if (f.st === 'leap' || f.st === 'charge') capsula(f.x, f.z, f.x + f.dx, f.z + f.dz, f.k === 'c' ? 0.55 : f.r + 0.05, peligro); }
   circulo(x, z, 0.4, cuerpo); circulo(x, z, tune.hero_hit, recibe); circulo(x, z, tune.hero_hit - 0.05, recibe);
   sector(x, z, me.yaw, arcoMelee(), alcanceMelee(), [0.5, 0.26, 0.05]); circulo(x, z, alcanceTiro(), [0.4, 0.2, 0.04]);
   for (const b of barridos) if (b.k < 1 || b.fin > 0) { sector(b.x, b.z, b.yaw, b.medio, b.r, pega); const g = b.yaw + b.dir * (b.k * 2 - 1) * b.medio; linea(b.x, b.z, b.x + Math.sin(g) * b.r, b.z + Math.cos(g) * b.r, TINT.white); }
   for (const w of ondas) sector(w.x, w.z, w.yaw, w.medio, w.r * w.k, pega);
+  for (const s of tirosEnemigos) s.tipo === 'batata' ? circulo(s.x1, s.z1, s.r, peligro) : capsula(s.px, s.pz, s.x, s.z, s.r, peligro); for (const q of charcos) circulo(q.x, q.z, q.r, peligro);
   for (const s of tiros) capsula(s.px, s.pz, s.x, s.z, s.r, pega);
   for (const s of shots) { const u = s.dz * s.ancho, v = -s.dx * s.ancho, l = 0.8, P4 = [[u, v, l], [-u, -v, l], [-u, -v, -l], [u, v, -l]].map(([p, q, k]) => [s.x + p + s.dx * k, s.z + q + s.dz * k]); P4.forEach((p, i) => { const q = P4[(i + 1) % 4]; linea(p[0], p[1], q[0], q[1], pega); }); }
   for (const q of campos) if (q.tipo === 'alambre') rectangulo(q, pega); else circulo(q.x, q.z, q.r, pega);
@@ -286,24 +297,24 @@ function dibujarCampos(a) {
         if (w > 0.1) for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + q.id, u = Math.sin(g), v = Math.cos(g), b = capa ? 0 : BORDE * 2; T.cinta(q.x + u * q.r * 0.78, y + capa * 0.02, q.z + v * q.r * 0.78, q.x + u * q.r * 0.95, y + capa * 0.02, q.z + v * q.r * 0.95, 0.1 * k + b, 0.16 * k + b, capa ? TINT.blue : NEGRO); } } }
     if (q.tipo === 'alambre' && na < 3) alambreMesh.setMatrixAt(na++, _m.compose(_p.set(q.x, -1.4 * (1 - k), q.z), _q.setFromEuler(_e.set(0, q.yaw, 0)), _s.set(q.largo / 8, 1, q.hondo / 2.2)));
     if (q.tipo === 'altar' && nv < 3) { luz = luz || q; _m.compose(_p.set(q.x, -2.4 * (1 - k), q.z), _q.setFromEuler(_e.set(0, Math.atan2(-CF.x, -CF.z), 0)), _s.setScalar(1)); altarMesh.setMatrixAt(nv, _m); vivoMesh.setMatrixAt(nv++, _m);
-      const p = (t * 0.9) % 1; ring(q.x, q.z, 0.8 + p * 1.6, TINT.blue); } // on the air
+      const p = (t * 0.9) % 1, r = 1 + p * 2; for (const capa of [0, 1]) T.banda(q.x, 0.1 + capa * 0.02, q.z, 0, TAU, () => r + (capa ? 0 : BORDE), () => r - 0.16 * (1 - p) - (capa ? 0 : BORDE), capa ? CLARO.blue : NEGRO); } // on the air
     if (q.tipo === 'noches') { luz = luz || q; const p = 1 - q.t / q.total; for (const capa of [0, 1]) for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + p * p * 9, r = lerp(q.r, 0.5, p), x = q.x + Math.sin(g) * r, z = q.z + Math.cos(g) * r, g2 = g - 0.5, X = q.x + Math.sin(g2) * (r + 0.7), Z = q.z + Math.cos(g2) * (r + 0.7);
-      T.cinta(X, 0.5, Z, x, 0.7, z, 0, capa ? 0.24 : 0.42, capa ? CLARO.blue : NEGRO); T.mancha(x, 0.7, z, 8, 0, () => (capa ? 0.24 : 0.24 + BORDE), capa ? TINT.white : NEGRO, 0.2 + capa * 0.02); } }
+      T.cinta(X, 0.5, Z, x, 0.7, z, capa ? 0.05 : 0.1, capa ? 0.34 : 0.4, capa ? CLARO.blue : NEGRO); T.mancha(x, 0.7, z, 8, 0, () => (capa ? 0.24 : 0.24 + BORDE), capa ? TINT.white : NEGRO, 0.2 + capa * 0.02); } }
   }
   alambreMesh.count = na; altarMesh.count = vivoMesh.count = nv; alambreMesh.instanceMatrix.needsUpdate = altarMesh.instanceMatrix.needsUpdate = vivoMesh.instanceMatrix.needsUpdate = true;
   if (luz) { fireL.intensity = 13 * Math.min(1, luz.t * 2) * (0.85 + Math.sin(t * 31) * 0.15); fireL.position.set(luz.x, 3, luz.z); }
 }
 function dibujarHeroe(a) { // what he carries: souls that testify, a cold bottle, a strike with no end, the ovation
   const T = tintaMundo, x = lerp(me.px, me.x, a), z = lerp(me.pz, me.z, a), t = fxs.time;
-  if (me.novena > 0 && me.cls === 'mage') { const n = Math.round(clamp(me.novena / tune.ma_novena, 0, 1) * 9); for (const capa of [0, 1]) for (let i = 0; i < n; i++) { const g = i / 9 * TAU + t * (me.gratis ? 5 : 1.6), r = 1.0, y = 1.0 + Math.sin(t * 3 + i) * 0.12; T.mancha(x + Math.sin(g) * r, y, z + Math.cos(g) * r, 6, 0, () => (me.gratis ? 0.14 : 0.1) + (capa ? 0 : BORDE * 0.8), capa ? me.gratis ? TINT.white : TINT.blue : NEGRO, 0.05 + capa * 0.02); } }
+  if (me.novena > 0 && me.cls === 'mage') { const n = Math.round(clamp(me.novena / tune.ma_novena, 0, 1) * 9); for (const capa of [0, 1]) for (let i = 0; i < n; i++) { const g = i / 9 * TAU + t * (me.gratis ? 5 : 1.6), r = 1.35, y = 1.7 + Math.sin(t * 3 + i) * 0.15; T.mancha(x + Math.sin(g) * r, y, z + Math.cos(g) * r, 6, 0, () => (me.gratis ? 0.14 : 0.1) + (capa ? 0 : BORDE * 0.8), capa ? me.gratis ? TINT.white : TINT.blue : NEGRO, 0.05 + capa * 0.02); } }
   if (me.emboscada > 0) for (const capa of [0, 1]) for (let i = 0; i < 3; i++) { const g = t * 7 + i / 3 * TAU; T.banda(x, 0.12 + capa * 0.02, z, g, g + 1.5, () => 1.15 + (capa ? 0 : BORDE), s => 1.15 - 0.22 * s - (capa ? 0 : BORDE), capa ? TINT.green : NEGRO); }
   if (me.aim) ring(x, z, alcanceTiro(), [0.45, 0.4, 0.62]); // [A]: how far the shot goes, besides how far the blade does
   if (me.caldera > 0) { const k = 1 - me.caldera / tune.he_r_wait, R = tune.he_r_radius * MUL('area'); for (const capa of [0, 1]) { T.banda(x, 0.1 + capa * 0.02, z, 0, TAU, () => R + (capa ? 0 : BORDE), () => R - 0.12 - (capa ? 0 : BORDE), capa ? CLARO.violet : NEGRO); T.banda(x, 0.1 + capa * 0.02, z, 0, TAU, () => R * k, () => R * k - 0.16 - (capa ? 0 : BORDE), capa ? TINT.violet : NEGRO); } }
 }
 function dibujarEfectos(cam) {
-  const a = horde.stop > 0 ? 1 : ALPHA, M = tintaMundo; empujarCamara(cam); dibujarAros(a); dibujarCampos(a); dibujarHeroe(a);
-  for (const capa of [0, 1]) for (const n of nubes) if (n.t > 0) nubeTinta(n, capa);
-  for (const s of tiros) { const x = lerp(s.px, s.x, a), z = lerp(s.pz, s.z, a), y = s.y; for (const capa of [0, 1]) VUELO[s.tipo](M, s, x - CF.x * (0.5 + capa * 0.02), y - CF.y * (0.5 + capa * 0.02), z - CF.z * (0.5 + capa * 0.02), capa); }
+  const a = horde.stop > 0 ? 1 : ALPHA, M = tintaMundo; empujarCamara(cam); dibujarAros(a); dibujarCampos(a); dibujarHeroe(a); dibujarLejos(a);
+  for (const capa of [0, 1, 2]) for (const n of nubes) if (n.t > 0) nubeTinta(n, capa);
+  for (const s of tiros) { if (s.hecho < s.sale) continue; const x = lerp(s.px, s.x, a), z = lerp(s.pz, s.z, a), y = s.y + (s.boca - s.y) * Math.exp(-s.hecho * 0.35); for (const capa of [0, 1]) VUELO[s.tipo](M, s, x - CF.x * (0.5 + capa * 0.02), y - CF.y * (0.5 + capa * 0.02), z - CF.z * (0.5 + capa * 0.02), capa); }
   for (const [lista, pinta] of [[ondas, ondaTinta], [shots, (s, c) => tajoTinta(s, c, a)], [barridos, barridoTinta], [bocas, bocaTinta], [rayos, rayoTinta]]) for (const v of lista) { pinta(v, 0); pinta(v, 1); }
   for (const capa of [0, 1]) for (const e of estrellas) if (e.t > 0) estrellaTinta(e, capa);
   M.fin(); tintaEncima.fin(); lineaN = 0; if (cajasVer === 1) dibujarCajas(a);

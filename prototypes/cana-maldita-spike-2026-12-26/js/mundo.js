@@ -46,16 +46,20 @@ const [rtNormal, rtAlbedo, rtRough] = [0, 1, 2].map(() => new THREE.WebGLRenderT
     gl_FragColor = vec4(mix(tinte, vec3(.16, .6, .7), L.g * .75) * clamp(t, .015, 1.), 1.);`), rtAlbedo);
   blit(deriv(`gl_FragColor = vec4(0., clamp(mix(.86 + .2 * (fbm(p * 3.) - .5), .17, L.g), .05, 1.), 0., 1.);`), rtRough);
 }
-const groundMat = mundano(new THREE.MeshStandardMaterial({ map: rtAlbedo.texture, normalMap: rtNormal.texture, roughnessMap: rtRough.texture, metalness: 0 }));
+const bordeU = { uLim: { value: HALF }, uQuien: { value: new THREE.Vector2() }, uT: { value: 0 } }; // where the level ends, who comes near, the clock
+const groundMat = mundano(new THREE.MeshStandardMaterial({ map: rtAlbedo.texture, normalMap: rtNormal.texture, roughnessMap: rtRough.texture, metalness: 0 }), s => {
+  s.uniforms.uLim = bordeU.uLim; s.fragmentShader = 'uniform float uLim;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec2 p = abs(vMapUv - .5) * ${GROUND.toFixed(1)}; diffuseColor.rgb *= mix(1., .22, smoothstep(uLim, uLim + .5, max(p.x, p.y))); } // beyond the fence the field goes dark`);
+});
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND).rotateX(-Math.PI / 2), groundMat);
 ground.receiveShadow = true; scene3.add(ground);
 
 const lamD = mundano(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 const wr = gen((Number(params.get('seed')) || CONFIG.seed) * 31 + 7); // the field: its own dice
-const SOLIDS = []; // { x, z, r }: what stops a hero, a horde and a charging bacá
+const SOLIDS = [], solidos = []; // { x, z, r }: what stops a hero, a horde and a charging bacá. The second list keeps them all; the edge of the level decides which ones stand
 function prop(parts, x, z, yaw, r, mat = lam) {
   const m = new THREE.Mesh(geo(parts), mat); m.position.set(x, 0, z); m.rotation.y = yaw; m.castShadow = true; m.receiveShadow = true;
-  world.add(m); if (r) SOLIDS.push({ x, z, r }); return m;
+  world.add(m); if (r) solidos.push({ x, z, r, ver: v => { m.visible = v; } }); return m;
 }
 { // the calvary: three crosses dressed for the dead, candles still lit
   const cross = (x, h, w) => [P('box', [0.2, h, 0.2], [x, h / 2 + 0.3, 0], '#a893e0'), P('box', [w, 0.2, 0.2], [x, h * 0.72 + 0.3, 0], '#a893e0')];
@@ -86,10 +90,10 @@ function prop(parts, x, z, yaw, r, mat = lam) {
   const spots = [];
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i || j) spots.push([i * PLOT + (wr() < 0.5 ? -1 : 1) * 2.5, j * PLOT + (wr() < 0.5 ? -1 : 1) * 2.5]);
   spots.push([-6.6, 4.4], [6.9, -5.4]);
-  const ok = spots.filter(([x, z]) => !SOLIDS.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1.6) && Math.abs(x) < HALF && Math.abs(z) < HALF);
+  const ok = spots.filter(([x, z]) => !solidos.some(s => Math.hypot(s.x - x, s.z - z) < s.r + 1.6) && Math.abs(x) < HALF && Math.abs(z) < HALF);
   const g = geo(palm).applyMatrix4(new THREE.Matrix4()); // the fronds turn about the crown: rotate them by hand
   const m = instanced(g, lamD, ok.length, true); m.count = ok.length; m.receiveShadow = false;
-  ok.forEach(([x, z], i) => { m.setMatrixAt(i, _m.compose(_p.set(x, 0, z), _q.setFromEuler(_e.set(0, wr() * TAU, 0)), _s.setScalar(0.92 + wr() * 0.25))); SOLIDS.push({ x, z, r: 0.42 }); });
+  ok.forEach(([x, z], i) => { const M = new THREE.Matrix4().compose(_p.set(x, 0, z), _q.setFromEuler(_e.set(0, wr() * TAU, 0)), _s.setScalar(0.92 + wr() * 0.25)); solidos.push({ x, z, r: 0.42, ver: v => { m.setMatrixAt(i, v ? M : DUMMY_ZERO); m.instanceMatrix.needsUpdate = true; } }); });
   world.add(m);
 }
 
@@ -113,7 +117,7 @@ const canes = [], caneCells = new Map(), CELL = 2;
 const cellKey = (x, z) => Math.floor(x / CELL) * 512 + Math.floor(z / CELL);
 for (let x = -42; x <= 42; x += 1.32) for (let z = -42; z <= 42; z += 1.35) {
   const cx = x + (wr() - 0.5) * 0.55, cz = z + (wr() - 0.5) * 0.3, edge = Math.max(Math.abs(cx), Math.abs(cz)) > HALF + 0.4;
-  if (!edge && (isOpen(cx, cz) || wr() < 0.16 || SOLIDS.some(s => Math.hypot(s.x - cx, s.z - cz) < s.r + 0.5))) continue;
+  if (!edge && (isOpen(cx, cz) || wr() < 0.16 || solidos.some(s => Math.hypot(s.x - cx, s.z - cz) < s.r + 0.5))) continue;
   const c = { x: cx, z: cz, yaw: wr() * TAU, s: 0.82 + wr() * 0.36, shade: 0.4 + wr() * 0.36, cut: false, edge, i: canes.length };
   canes.push(c); const k = cellKey(cx, cz); if (!caneCells.has(k)) caneCells.set(k, []); caneCells.get(k).push(c);
 }
@@ -130,10 +134,9 @@ const caneMesh = (() => {
   world.add(m); return m;
 })();
 function setCane(c) {
-  caneMesh.setMatrixAt(c.i, _m.compose(_p.set(c.x, 0, c.z), _q.setFromEuler(_e.set(0, c.yaw, 0)), _s.set(c.s, c.cut ? 0.13 : c.s, c.s)));
+  caneMesh.setMatrixAt(c.i, _m.compose(_p.set(c.x, 0, c.z), _q.setFromEuler(_e.set(0, c.yaw, 0)), _s.set(c.s, c.fuera ? 0 : c.cut ? 0.13 : c.s, c.s)));
 }
-function growCane() { for (const c of canes) { c.cut = false; setCane(c); caneMesh.setColorAt(c.i, _c.setRGB(c.shade, c.shade, c.shade)); } caneMesh.instanceMatrix.needsUpdate = true; }
-growCane();
+function growCane() { for (const c of canes) { c.cut = false; setCane(c); const k = c.shade * (c.edge ? 0.4 : 1); caneMesh.setColorAt(c.i, _c.setRGB(k, k, k)); } caneMesh.instanceMatrix.needsUpdate = caneMesh.instanceColor.needsUpdate = true; }
 function cutCane(x, z, r, yaw = 0, cos = -2) { // a circle, or the part of it in front of `yaw`
   let n = 0;
   for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gz = Math.floor((z - r) / CELL); gz <= Math.floor((z + r) / CELL); gz++)
@@ -146,4 +149,42 @@ function cutCane(x, z, r, yaw = 0, cos = -2) { // a circle, or the part of it in
     }
   if (n) caneMesh.instanceMatrix.needsUpdate = true;
   return n;
+}
+
+// ---- The edge of the level: a wire fence with warning tape, and a band of light on the ground that
+// wakes as the hero comes near. Acid yellow, a colour no foe and no blow ever uses.
+let limite = HALF;
+const POSTES = 160, posteMesh = instanced(geo([P('box', [0.2, 1.7, 0.2], [0, 0.85, 0], '#8f7fd0'), P('box', [0.26, 0.16, 0.26], [0, 1.72, 0], '#d8cfff'), P('box', [0.1, 0.1, 0.6], [0, 1.7, -0.22], '#8f7fd0', [0.7, 0, 0])]), lam, POSTES, true);
+const bordeMat = (cuerpo, extra = {}) => new THREE.ShaderMaterial({ uniforms: bordeU, side: THREE.DoubleSide, ...extra, vertexShader: 'varying vec2 vUv; varying vec3 vP; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `varying vec2 vUv; varying vec3 vP; uniform vec2 uQuien; uniform float uLim, uT; void main(){ float cerca = 1. - smoothstep(1.5, 8., distance(vP.xz, uQuien)), u = vUv.x * uLim * 2.; ${cuerpo} }` });
+const cintaMat = bordeMat('float k = step(.5, fract(u * .9 + vUv.y * .6)); gl_FragColor = vec4(mix(vec3(.02, .015, .05), vec3(.62, .8, .03), k) * (.55 + cerca), 1.);'); // the tape
+const alambreMat = bordeMat('float pua = step(.82, fract(u * 1.6)); gl_FragColor = vec4(vec3(.22, .24, .5) * (.7 + pua + cerca * .6), 1.);');
+const bandaMat = bordeMat('float v = 1. - vUv.y, f = fract(v * 1.6 - abs(fract(u * .5) - .5) * .8 + uT * .5), l = max(smoothstep(.84, .9, v), step(.6, f) * v * (.15 + cerca)); if (l < .06) discard; gl_FragColor = vec4(vec3(.7, 1., .04) * l * (.4 + 2.6 * cerca), 1.);', { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); // arrows that point back inside
+const vallas = [0, 1, 2, 3].map(i => { // one side, one unit long: ponerLimite stretches it
+  const g = new THREE.Group(), pon = (geom, mat) => { const m = new THREE.Mesh(geom, mat); g.add(m); return m; };
+  for (const y of [0.35, 0.75, 1.5]) pon(new THREE.PlaneGeometry(1, 0.055).translate(0, y, 0), alambreMat); pon(new THREE.PlaneGeometry(1, 0.26).translate(0, 1.14, 0), cintaMat);
+  pon(new THREE.PlaneGeometry(1, 1.5).rotateX(-Math.PI / 2).translate(0, 0.045, -0.78), bandaMat); g.rotation.y = i * Math.PI / 2; world.add(g); return g;
+});
+world.add(posteMesh);
+function ponerLimite(n) { // the level reaches n units from the middle: the fence, the dark beyond it, and nothing solid left astride
+  limite = n; bordeU.uLim.value = n; let k = 0;
+  vallas.forEach((g, i) => { const a = i * Math.PI / 2; g.position.set(Math.sin(a) * n, 0, Math.cos(a) * n); g.scale.set(n * 2, 1, 1); const m = Math.ceil(n * 2 / 2.4); for (let j = 0; j < m && k < POSTES; j++) { const u = -n + j * n * 2 / m; posteMesh.setMatrixAt(k++, _m.compose(_p.set(Math.sin(a) * n + Math.cos(a) * u, 0, Math.cos(a) * n - Math.sin(a) * u), _q.setFromEuler(_e.set(0, a, 0)), _s.set(1, 0.92 + (j * 7 % 5) * 0.05, 1))); } });
+  posteMesh.count = k; posteMesh.instanceMatrix.needsUpdate = true; SOLIDS.length = 0;
+  for (const s of solidos) { const cruza = Math.abs(Math.max(Math.abs(s.x), Math.abs(s.z)) - n) < s.r + 0.9; s.ver(!cruza); if (!cruza) SOLIDS.push(s); }
+  for (const c of canes) { const d = Math.max(Math.abs(c.x), Math.abs(c.z)); c.edge = d > n + 0.4; c.fuera = c.casa || (d > n - 0.9 && d < n + 0.9); } growCane();
+}
+ponerLimite(limite);
+
+// Doña Mechi's shop, ready for whoever builds the store: colmado(x, z, yaw) puts it in the field and gives back its group.
+function colmado(x, z, yaw = 0) {
+  const g = new THREE.Group(), p = [], caja = (s, at, c, r) => p.push(P('box', s, at, c, r)), pon = (piezas, mat) => { const m = new THREE.Mesh(geo(piezas), mat); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  for (const [a, b] of [[-1.7, -0.9], [1.7, -0.9], [-1.7, 0.9], [1.7, 0.9]]) caja([0.16, 2.6, 0.16], [a, 1.3, b], '#6a5aa6');
+  for (let i = 0; i < 9; i++) { caja([0.38, 1.9, 0.08], [-1.6 + i * 0.4, 0.95, -0.92], i % 2 ? '#2f9a8c' : '#ffb03a'); caja([0.44, 0.07, 2.6], [-1.78 + i * 0.44, 2.72 + (i % 2) * 0.05, 0.12], i % 3 ? '#8674c4' : '#5f529c', [0.14, 0, 0]); } // painted boards and a tin roof
+  caja([3.5, 0.9, 0.12], [0, 0.45, 0.86], '#ffb03a'); caja([3.5, 0.14, 0.12], [0, 0.5, 0.94], '#fff3d9'); caja([3.8, 0.12, 0.66], [0, 0.96, 0.92], '#7a68b8');
+  caja([2.7, 0.56, 0.1], [0, 2.36, 1.12], '#fff3d9', [0.1, 0, 0.03]); for (let i = 0; i < 7; i++) caja([0.2, 0.1 + (i * 5 % 3) * 0.1, 0.06], [-1 + i * 0.33, 2.36, 1.2], i % 2 ? '#2f9a8c' : '#d9336a', [0.1, 0, i * 0.4]); // a sign nobody can read any more
+  for (let i = 0; i < 9; i++) p.push(P('cone', [0.13, 0.44, 0.13], [-1.35 + Math.sin(i * 2.4) * 0.16, 1.95 - (i / 3 | 0) * 0.2, 1.1 + Math.cos(i * 2.4) * 0.14], i % 4 ? '#c8d838' : '#8fc23a', [2.7, i * 2.4, 0])); // plantains
+  for (let i = 0; i < 9; i++) p.push(P('taper', [0.62, 0.34, 0.4], [(i < 5 ? -2.4 + i * 0.02 : 2.35), 0.17 + (i < 5 ? [0, 0, 0, 0.3, 0.3][i] : [0, 0, 0.3, 0.3][i - 5]), 1.2 - (i < 5 ? [0, 0.6, 1.2, 0.3, 0.9][i] : [0, 0.6, 0.3, 0.9][i - 5])], i % 2 ? '#7a6ab0' : '#6a5c9c', [0, 1.5, 0])); // sandbags
+  caja([0.9, 0.42, 0.5], [0.9, 1.23, 0.92], '#3f7f6a'); caja([0.94, 0.08, 0.54], [0.9, 1.46, 0.92], '#2c5f58', [0, 0, 0.06]); caja([0.5, 0.12, 0.02], [0.9, 1.24, 1.18], '#ffbe2e'); caja([0.03, 0.5, 0.03], [0.1, 2.4, 0.5], '#2c2356');
+  pon(p, lam); pon([P('ball', [0.2, 0.26, 0.2], [0.1, 2.08, 0.5], '#ffd27a')], glowMat); const luz = new THREE.PointLight(0xffd48a, 7, 7, 1.5); luz.position.set(0.1, 2.0, 0.9); g.add(luz);
+  g.position.set(x, 0, z); g.rotation.y = yaw; world.add(g); solidos.push({ x, z, r: 2.1, ver: v => { g.visible = v; } }); for (const c of canes) if (Math.hypot(c.x - x, c.z - z) < 3.6) c.casa = true; ponerLimite(limite); return g;
 }

@@ -6,8 +6,8 @@
 
 // ---- Simulation -----------------------------------------------------------------------------
 let scene, state, me, foes, shots, zones, blades, horde, nextId = 0, run = 0;
-let tiros, barridos, ondas, campos, cadenas; // what the hero has in the air: shots, blades mid-sweep, blasts, ground, chains
-const KIND = { z: { r: 0.42, m: 1, size: 1.02, alto: 1.75 }, c: { r: 0.46, m: 2, size: 1.12, alto: 2.35 }, b: { r: 1.1, m: 16, size: 1.12, alto: 2.3 } }; // r: the body, what shoves. Where it is hit is tune.z_hit, c_hit, b_hit
+let grupos = [], tiros, barridos, ondas, campos, cadenas; // what the hero has in the air: shots, blades mid-sweep, blasts, ground, chains
+const KIND = { z: { r: 0.5, m: 1, size: 1.02, alto: 2.1 }, c: { r: 0.52, m: 2, size: 1.12, alto: 3 }, b: { r: 1.2, m: 16, size: 1.12, alto: 2.7 } }; // r: the body, what shoves. Where it is hit is tune.z_hit, c_hit, b_hit
 const CLASES = { sword: 'sw', archer: 'ar', heavy: 'he', mage: 'ma' }; // each class and its prefix in config.js
 let elegida = params.get('clase') || 'sword'; // the class picked on the select screen
 const N = k => tune[CLASES[me.cls] + '_' + k];  // a number of this class: N('hp'), N('melee_range')
@@ -25,19 +25,21 @@ function reset() {
   state = { t: 0, score: 0, kills: 0, hp: 100, streak: 0, best: 0, alive: 0, x: 0, z: 2.5, casts: 0, cuts: 0, shots: 0, won: false, gained: '' };
   me = { cls: elegida, anim: { name: 'idle', t: 0, dur: 1 }, x: 0, z: 2.5, y: 0, px: 0, pz: 2.5, kx: 0, kz: 0, yaw: 0.8, order: null, hover: 0, aim: false, buf: null, cola: [], walk: 0, mv: 0, slow: 0, down: 0,
     aa: 0, tt: 0, rec: 0, wind: 0, golpe: null, sx: 0, sz: 0, combo: 0, comboT: 0, swing: 0, flip: 1, lock: 0, shot: 0, dash: 0, dashV: 0, ddx: 0, ddz: 0, grace: 0, hurt: 0, drink: 0, embiste: null, chorro: null, caldera: 0,
-    balas: tune.ar_mag, cargador: tune.ar_mag, recarga: null, rapido: false, veloz: 0, velozT: 0, emboscada: 0, jumo: 0, jumoT: 0, frio: 0, hipoT: 2, presion: 0, novena: 0, gratis: false,
+    balas: tune.ar_mag, cargador: tune.ar_mag, recarga: null, rapido: false, veloz: 0, velozT: 0, emboscada: 0, savia: 0, jumo: 0, jumoT: 0, frio: 0, hipoT: 2, presion: 0, novena: 0, gratis: false,
     cd: { KeyQ: 0, KeyW: 0, KeyE: 0, KeyR: 0, KeyD: 0, KeyF: 0 } };
   empezarMejoras(); state.hp = maxVida();
-  foes = []; shots = []; zones = []; blades = []; tiros = []; barridos = []; ondas = []; campos = []; cadenas = [];
-  horde = { owed: 0, front: rng() * TAU, frontT: 10, cuad: Math.floor(rng() * 3), surge: tune.surge_every, pack: 0, packA: 0, packC: 0, cig: tune.cig_first, baca: tune.baca_first, stop: 0, aire: 0.14, streakT: 0, said: 0, seen: {}, end: 0, dying: 0, hint: 0, hintT: 0, did: {}, ghost: 0 };
+  foes = []; shots = []; zones = []; blades = []; tiros = []; barridos = []; ondas = []; campos = []; cadenas = []; grupos = []; tirosEnemigos = []; charcos = []; muertes.length = 0; muerteT = muerteC = 0;
+  horde = { owed: 0, front: rng() * TAU, frontT: 10, cuad: Math.floor(rng() * 3), surge: tune.surge_every, toca: 8, cig: tune.cig_first, baca: tune.baca_first, stop: 0, aire: 0.14, streakT: 0, said: 0, seen: {}, end: 0, dying: 0, hint: 0, hintT: 0, did: {}, ghost: 0 };
   limpiarEfectos(); growCane(); placeCamera(me.x, me.z, tune.view_height);
 }
-function foe(k, x, z, o = {}) { // cuad: the crew it came with, one of three; unless told, whoever stands on the same side
-  const K = KIND[k], hp = { z: tune.zombie_hp, c: tune.cig_hp, b: tune.baca_hp }[k];
-  const f = { id: ++nextId, k, x, z, px: x, pz: z, kx: 0, kz: 0, y: 0, vy: 0, yaw: Math.atan2(me.x - x, me.z - z), hp, max: hp, r: K.r, hr: tune[k + '_hit'], m: K.m, st: 'walk', t: 0, cd: 1.6, rise: 1, dead: 0, flash: 0, hid: false,
-    walk: rng() * TAU, sp: 0.86 + rng() * 0.3, a: rng() * TAU, side: rng() < 0.5 ? -1 : 1, shade: 1.45 + rng() * 0.6, dx: 0, dz: 1, step: 0, hits: 0, cuad: Math.floor((Math.atan2(x - me.x, z - me.z) / TAU + 1) * 3) % 3,
-    lean: 0, leanA: 0, sq: 0, sqv: 0, frenoK: 0, frenoT: 0, aguante: 0, firme: 0, choque: 0, ...o };
-  foes.push(f); return f;
+function foe(k, x, z, o = {}) { // cuad: the crew it came with, one of three. talla: chico, normal or grande, and esc its size as a number. oficio: how it kills from afar, if it does. xp: what it is worth
+  const K = KIND[k], z0 = k === 'z', talla = o.talla || 'normal', chico = z0 && talla === 'chico', grande = z0 && talla === 'grande', varia = () => (z0 ? 1 + (rng() * 2 - 1) * tune.size_vary : 1), esc = o.esc ?? (chico ? tune.small_size : grande ? tune.big_size : varia());
+  const hp = { z: tune.zombie_hp * (chico ? tune.small_life : grande ? tune.big_life : 1) * (o.oficio ? tune.far_life : 1), c: tune.cig_hp, b: tune.baca_hp }[k] * D('vida');
+  const f = { id: ++nextId, k, talla, esc, x, z, px: x, pz: z, kx: 0, kz: 0, y: 0, vy: 0, yaw: Math.atan2(me.x - x, me.z - z), hp, max: hp, r: K.r * esc, hr: tune[k + '_hit'] * esc, m: chico ? 0.45 : grande ? 8 : K.m, st: 'walk', t: 0, cd: 1.6, rise: 1, dead: 0, flash: 0, hid: false,
+    dano: tune.zombie_damage * (chico ? tune.small_damage : grande ? tune.big_damage : 1), avisa: { z: grande ? tune.big_warn : tune.zombie_warn, c: tune.cig_warn, b: tune.baca_warn }[k], xp: { z: grande ? tune.big_xp : o.oficio ? tune.far_xp : 1, c: 8, b: 25 }[k],
+    walk: rng() * TAU, sp: (chico ? tune.small_speed : grande ? tune.big_speed : 1) * varia(), a: rng() * TAU, side: rng() < 0.5 ? -1 : 1, shade: 1.45 + rng() * 0.6, dx: 0, dz: 1, step: 0, hits: 0, cuad: Math.floor((Math.atan2(x - me.x, z - me.z) / TAU + 1) * 3) % 3,
+    lean: 0, leanA: 0, sq: 0, sqv: 0, frenoK: 0, frenoT: 0, aguante: 0, firme: 0, choque: 0, g: null, grupo: 0, fa: 0, la: 0, abre: (rng() - 0.5) * 2.4, ang: 0, ux: 0, uz: 0, sx: 0, sz: 0, ax: 0, az: 0, nv: 0, ...o };
+  if (o.oficio && o.cd === undefined) f.cd = 1 + rng() * 2; foes.push(f); return f;
 }
 const near = f => Math.hypot(f.x - me.x, f.z - me.z);
 const alive = f => !f.dead && f.rise < 0.75;
@@ -48,7 +50,7 @@ function solid(o, r, wx = 0, wz = 0) { // pushed out of what is solid; walking s
     const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d; o.x = s.x + nx * R; o.z = s.z + nz * R; hitOne = s;
     if (wx * nx + wz * nz < -0.75) { const side = (o.side || 1) * (wx * -nz + wz * nx >= 0 ? 1 : -1) * (o.side || 1); o.x += -nz * side * 0.05; o.z += nx * side * 0.05; }
   }
-  const lim = HALF - 0.4; if (Math.abs(o.x) > lim || Math.abs(o.z) > lim) { o.x = clamp(o.x, -lim, lim); o.z = clamp(o.z, -lim, lim); hitOne = hitOne || o; }
+  const lim = tope(); if (Math.abs(o.x) > lim || Math.abs(o.z) > lim) { o.x = clamp(o.x, -lim, lim); o.z = clamp(o.z, -lim, lim); hitOne = hitOne || o; }
   return hitOne;
 }
 
@@ -79,18 +81,20 @@ function strike(f, dmg, kx = 0, kz = 0, op = {}) {
   if (op.sube && f.m < 9) { f.vy = op.sube * (0.85 + vr() * 0.3); f.sq = -0.6; }
   if (op.quiet) { if (vr() < 0.3) burst(f.x, 1, f.z, 1, 3, TINT.blood, 0.11, 4); }
   else {
-    const px = op.px ?? f.x - ux * f.hr * 0.55, pz = op.pz ?? f.z - uz * f.hr * 0.55; impacto(px, 1.05 + f.y, pz, (0.5 + 0.13 * Math.min(5, peso)) * (crit ? 1.6 : 1), crit ? TINT.gold : tintaHeroe());
-    chorro(px, 1.1 + f.y, pz, ux, uz, 3 + Math.round(peso * 2), 4 + v * 0.4, TINT.blood, 0.12); chorro(px, 1.1 + f.y, pz, ux, uz, 2 + Math.round(peso), 3 + v * 0.3, tinteDe(f), 0.1, 0.8); // blood, and the paint of its crew
+    const px = op.px ?? f.x - ux * f.hr * 0.55, pz = op.pz ?? f.z - uz * f.hr * 0.55; const alto = f.y + KIND[f.k].alto * f.esc * 0.58; impacto(px, alto, pz, (0.5 + 0.13 * Math.min(5, peso)) * (crit ? 1.6 : 1), crit ? TINT.gold : tintaHeroe());
+    chorro(px, alto, pz, ux, uz, 3 + Math.round(peso * 2), 4 + v * 0.4, TINT.blood, 0.12); chorro(px, alto, pz, ux, uz, 2 + Math.round(peso), 3 + v * 0.3, tinteDe(f), 0.1, 0.8); // blood, and the paint of its crew
     if (peso > 1.5 && vr() < 0.5) stain(f.x + ux * 0.8, f.z + uz * 0.8, 0.34, false, Math.atan2(ux, uz));
     tambaleo(f, ux, uz, peso);
   }
   if (op.aturde && f.st !== 'charge') { f.st = 'stun'; f.t = op.aturde * (f.k === 'b' ? 0.7 : 1); }
   if (mio && tipo !== 'efecto') aplaudir(tune.he_cheer_hit * (op.quiet ? 0.2 : 1));
-  if (mio && !enGancho) { enGancho++; gancho('golpe', { f, dmg, kx, kz, tipo }); enGancho--; }
+  if (mio && !enGancho) { enGancho++; gancho('golpe', { f, dmg, kx, kz, tipo, crit }); enGancho--; }
   if (f.hp <= 0 && !f.dead) kill(f, kx, kz, tipo, mio);
   return dmg;
 }
 function tambaleo(f, ux, uz, peso) { // it bends the way it was hit, flattens, and drops what it was about to do
+  if (f.talla === 'grande' && peso < tune.big_poise) { f.lean = Math.max(f.lean, 0.18); f.leanA = Math.atan2(ux, uz); f.sq = Math.max(f.sq, 0.2); return; } // a big one only feels it
+  if (f.talla === 'chico' && peso > 0) f.vy = Math.max(f.vy, 4 + vr() * 2); // a small one goes flying
   const a = ux || uz ? Math.atan2(ux, uz) : f.yaw + Math.PI; if (f.k !== 'b') { f.lean = Math.min(1, 0.42 + 0.2 * peso); f.leanA = a; f.sq = Math.min(1, 0.4 + 0.2 * peso); f.sqv = 0; if (f.st !== 'stun') { f.st = 'hit'; f.t = tune.stagger * (0.7 + 0.3 * Math.min(5, peso)); } f.y = f.vy > 0 ? f.y : Math.max(0, f.y); return; }
   f.aguante += peso; f.lean = Math.max(f.lean, 0.16); f.leanA = a; f.sq = Math.max(f.sq, 0.18); // the bacá only gives to something big, or to many in a row
   if ((peso >= 3 || f.aguante >= tune.baca_poise) && f.firme <= 0 && f.st !== 'charge' && f.st !== 'stun') { f.st = 'hit'; f.t = 0.6; f.lean = 0.75; f.sq = 0.5; f.aguante = 0; f.firme = 2.6; shake(0.3); }
@@ -104,17 +108,17 @@ const LINES = [[10, 'Diez menos en la nómina', 'El capataz ni se enteró.'], [2
 function kill(f, kx = 0, kz = 0, tipo = 'efecto', mio = true) {
   f.dead = 0.001; f.st = 'dead'; f.hid = false; const v = Math.hypot(kx, kz), yaw = Math.atan2(kx, kz);
   f.vy = 2.6 + Math.min(5, v * 0.24) + vr() * 1.5 + Math.max(0, f.vy) * 0.5; f.kx = kx * 0.62 / Math.sqrt(f.m); f.kz = kz * 0.62 / Math.sqrt(f.m); f.spin = (vr() - 0.5) * 9;
-  state.kills++; state.streak++; state.best = Math.max(state.best, state.streak); horde.streakT = 2.6; state.score += { z: 10, c: 100, b: 300 }[f.k];
-  for (const c in me.cd) if (c !== 'KeyF' || me.cls === 'sword') me.cd[c] = Math.max(0, me.cd[c] - tune.kill_refund * (f.k === 'z' ? 1 : f.k === 'c' ? 8 : 20)); // each one brings the next key closer, and the next beer
-  if (me.cls === 'mage' && !me.gratis && (me.novena = Math.min(tune.ma_novena, me.novena + 1 + SUM('novena'))) >= tune.ma_novena) { me.gratis = true; sfx.altar(); pop(me.x, 2.9, me.z, '¡Nueve testimonios!', '#9fd8ff', 26); }
-  gancho('muerte', { f, kx, kz, tipo }); stain(f.x, f.z, f.k === 'b' ? 1.7 : 0.62); if (v > 6) stain(f.x + Math.sin(yaw) * 1.3, f.z + Math.cos(yaw) * 1.3, 0.4, false, yaw);
-  burst(f.x, 1.1, f.z, f.k === 'z' ? 6 : 26, 4.5, TINT.blood, 0.13, 5); burst(f.x, 1.2, f.z, f.k === 'z' ? 4 : 20, 5, tinteDe(f), 0.11, 6); sfx.die();
+  state.kills++; state.streak++; state.best = Math.max(state.best, state.streak); horde.streakT = 2.6; state.score += { z: 10 * f.xp, c: 100, b: 300 }[f.k]; muertes.push({ talla: f.talla, oficio: f.oficio });
+  for (const c in me.cd) if (c !== 'KeyF' || me.cls === 'sword') me.cd[c] = Math.max(0, me.cd[c] - tune.kill_refund * (f.k === 'z' ? f.xp : f.k === 'c' ? 8 : 20)); // each one brings the next key closer, and the next beer
+  if (me.cls === 'mage' && !me.gratis && (me.novena = Math.min(tune.ma_novena, me.novena + 1 + SUM('novena'))) >= tune.ma_novena) { me.gratis = true; sfx.altar(); pop(me.x, 4, me.z, '¡Nueve testimonios!', '#9fd8ff', 26); }
+  gancho('muerte', { f, kx, kz, tipo }); stain(f.x, f.z, f.k === 'b' ? 1.7 : 0.62 * f.esc); if (v > 6) stain(f.x + Math.sin(yaw) * 1.3, f.z + Math.cos(yaw) * 1.3, 0.4, false, yaw);
+  burst(f.x, 1.1, f.z, f.k === 'z' ? 6 : 26, 4.5, TINT.blood, 0.13, 5); burst(f.x, 1.2, f.z, f.k === 'z' ? 4 : 20, 5, tinteDe(f), 0.11, 6); if (f.talla === 'grande') { shake(0.4); burst(f.x, 2, f.z, 18, 6, tinteDe(f), 0.17, 7); nubarron(f.x, f.z, 5, 1.5, TINT.dust, 0.5, 0.4); }
   if (f.k !== 'z') { horde.stop = Math.max(horde.stop, 0.09 * tune.hitstop / 0.045); shake(f.k === 'b' ? 0.9 : 0.5); burst(f.x, 1.2, f.z, 18, 6, TINT.gold, 0.1, 6); if (f.k === 'b') { sfx.slam(); say('EL BACÁ VUELVE AL TRATO', 'Alguien, en una casa grande, acaba de perderlo todo.'); } }
   for (const [n, big, small] of LINES) if (state.streak === n && horde.said < n) { horde.said = n; say(big, small, 2.8); }
 }
 function hurt(d, x, z, push = 5) {
   if (me.grace > 0 || me.dash > 0 || me.caldera > 0 || horde.dying || state.won) return;
-  d = Math.max(1, d * (me.cls === 'heavy' ? 1 - tune.he_guard : 1) - SUM('armadura')); state.hp -= d; aplaudir(d * tune.he_cheer_hurt); gancho('herida', { d, x, z }); me.grace = tune.hit_grace; me.hurt = 0.2; fxs.pain = Math.min(1.2, 0.35 + d / 22); shake(0.2 + d / 50); sfx.hurt(); if (me.anim.name === 'idle' || me.anim.name === 'run') anim('herido', 0.24);
+  d = Math.max(1, d * D('dano') * (me.cls === 'heavy' ? 1 - tune.he_guard : 1) - SUM('armadura')); state.hp -= d; aplaudir(d * tune.he_cheer_hurt); gancho('herida', { d, x, z }); me.grace = tune.hit_grace; me.hurt = 0.2; fxs.pain = Math.min(1.2, 0.35 + d / 22); shake(0.2 + d / 50); sfx.hurt(); if (me.anim.name === 'idle' || me.anim.name === 'run') anim('herido', 0.24);
   const dx = me.x - x, dz = me.z - z, l = Math.hypot(dx, dz) || 1; me.kx += dx / l * push; me.kz += dz / l * push; empujon(dx / l, dz / l, 0.08 + d / 120); burst(me.x, 1.2, me.z, 6, 3, TINT.blood, 0.1, 4);
   if (state.hp <= 0 && gancho('mortal')) { state.hp = Math.max(1, state.hp); me.grace = Math.max(me.grace, 1); } // something he carries would not let him
   if (state.hp <= 0) { state.hp = 0; horde.dying = 0.001; me.order = null; sfx.fall(); events.push({ step: tickN, what: 'dead' }); }
@@ -122,13 +126,13 @@ function hurt(d, x, z, push = 5) {
 
 // ---- The blade: it crosses its arc in a tenth of a second and cuts each body as it reaches it ----
 function barrer(o) { // { yaw, medio, dir, r, dur, dano, empuje, peso, tipo }
-  const b = { id: ++nextId, x: me.x, z: me.z, y: 0.8, t: 0, k: 0, fin: FIN_TRAZO, hit: new Set(), n: 0, pop: null, tinte: tintaHeroe(), ancho: 0.34, ...o }; barridos.push(b);
+  const b = { id: ++nextId, x: me.x, z: me.z, y: 1.15, t: 0, k: 0, fin: FIN_TRAZO, hit: new Set(), n: 0, pop: null, tinte: tintaHeroe(), ancho: 0.34, ...o }; barridos.push(b);
   cutCane(b.x, b.z, b.r, b.yaw, b.medio >= Math.PI ? -2 : Math.cos(b.medio)); return b;
 }
 function barridosStep(dt) {
   for (const b of barridos) {
     if (b.k >= 1) { b.fin -= dt; continue; } b.x = me.x; b.z = me.z; const k0 = b.k, q = Math.min(1, (b.t += dt) / b.dur); b.k = 1 - (1 - q) * (1 - q) * (1 - q * 0.35); // leaves fast, arrives soft
-    const medio = (b.k - k0) * b.medio, yaw = b.yaw + b.dir * ((k0 + b.k) - 1) * b.medio; let n = 0, sum = 0, fx = 0, fz = 0, ex = 0, ez = 0; // the slice crossed in this step
+    const medio = (b.k - k0) * b.medio, yaw = b.yaw + b.dir * ((k0 + b.k) - 1) * b.medio; cortar(s => aSector(s.x - b.x, s.z - b.z, yaw, medio, b.r) < s.r + 0.5); let n = 0, sum = 0, fx = 0, fz = 0, ex = 0, ez = 0; // the slice crossed in this step
     for (const f of foes) {
       if (!alive(f) || b.hit.has(f.id)) continue; const dx = f.x - b.x, dz = f.z - b.z; if (aSector(dx, dz, yaw, medio, b.r) >= f.hr) continue; b.hit.add(f.id);
       const d = Math.hypot(dx, dz) || 0.01, ux = dx / d, uz = dz / d, g = b.dir * 0.5; let kx = ux + uz * g, kz = uz - ux * g; const l = Math.hypot(kx, kz) || 1; kx /= l; kz /= l; // outwards, and a little the way the blade goes
@@ -141,8 +145,8 @@ function barridosStep(dt) {
 }
 
 // ---- What flies: it hits what its path crossed, not where it happens to be, so nothing is skipped ---
-function tirar(tipo, yaw, o) { // { v, r, queda, dano, empuje, peso, perfora, busca, presa, revienta, salpica }
-  const dx = Math.sin(yaw), dz = Math.cos(yaw), s = { tipo, id: ++nextId, x: me.x, z: me.z, y: 1.1, dx, dz, edad: 0, hit: new Set(), grupo: {}, tipoGolpe: 'tiro', ...o }; s.px = s.x; s.pz = s.z; tiros.push(s); return s;
+function tirar(tipo, yaw, o) { // { v, r, queda, dano, empuje, peso, perfora, busca, presa, revienta, salpica }; boca, sale: how high and how far out the barrel ends
+  const dx = Math.sin(yaw), dz = Math.cos(yaw), s = { tipo, id: ++nextId, x: me.x, z: me.z, y: 1.25, boca: 2, sale: 1.5, hecho: 0, dx, dz, edad: 0, hit: new Set(), grupo: {}, tipoGolpe: 'tiro', ...o }; s.px = s.x; s.pz = s.z; tiros.push(s); return s;
 }
 function tirosStep(dt) {
   for (const s of tiros) {
@@ -154,11 +158,12 @@ function tirosStep(dt) {
     }
     const largo = Math.min(s.v * dt, s.queda), cruza = []; let hasta = largo; s.queda -= largo;
     for (const f of foes) { if (!alive(f) || s.hit.has(f.id)) continue; const t = tocaTramo(s.px, s.pz, s.dx, s.dz, largo, f.x, f.z, f.hr + s.r); if (t >= 0) cruza.push([t, f]); }
+    if (s.tipoGolpe !== 'tiro') cortar(q => tocaTramo(s.px, s.pz, s.dx, s.dz, largo, q.x, q.z, s.r + 0.5) >= 0);
     if (cruza.length > 1) cruza.sort((p, q) => p[0] - q[0]);
     for (const [t, f] of cruza) { s.hit.add(f.id); choca(s, f, s.px + s.dx * t, s.pz + s.dz * t); if (s.revienta || s.perfora-- <= 0) { s.fin = true; hasta = t; break; } if (s.busca) { s.presa = 0; s.queda = Math.max(s.queda, 6); } }
     if (!s.fin) for (const o of SOLIDS) { const t = tocaTramo(s.px, s.pz, s.dx, s.dz, largo, o.x, o.z, o.r * 0.8); if (t >= 0 && s.edad > 0.02 && !s.gordo) { s.fin = true; hasta = Math.min(hasta, t); burst(s.px + s.dx * t, s.y, s.pz + s.dz * t, 4, 3, TINT.straw, 0.08, 3, 0.4); } }
     if (s.tipo === 'perdigon') for (const q of campos) if (q.tipo === 'fuego' && q.t > 0 && q.edad > 0.4 && tocaTramo(s.px, s.pz, s.dx, s.dz, hasta, q.x, q.z, q.r) >= 0) detonate(q); // a shot sets the cane off
-    s.x = s.px + s.dx * hasta; s.z = s.pz + s.dz * hasta; if (s.gordo || s.revienta) cutCane(s.x, s.z, s.r + 0.4); if (s.queda <= 0) s.fin = true;
+    s.x = s.px + s.dx * hasta; s.z = s.pz + s.dz * hasta; s.hecho += hasta; if (s.gordo || s.revienta) cutCane(s.x, s.z, s.r + 0.4); if (s.queda <= 0) s.fin = true;
     if (s.revienta && vr() < 0.7) nube(s.x, s.y, s.z, (vr() - 0.5), 0.6, (vr() - 0.5), 0.3, 0.16 + vr() * 0.12, TINT.gas);
     if (s.fin && s.revienta) { estallar({ x: s.x, z: s.z, r: s.revienta, dur: 0.1, dano: s.dano, empuje: 11, peso: s.peso, tipo: s.tipoGolpe, tinte: CLARO.violet }); nubarron(s.x, s.z, 11, s.revienta, TINT.gas, 0.75); sfx.revienta(); blastLight(s.x, s.z, 6); }
   }
@@ -175,7 +180,7 @@ function choca(s, f, x, z) {
 function estallar(o) { ondas.push({ id: ++nextId, t: 0, k: 0, yaw: 0, medio: Math.PI, dur: 0.14, fin: FIN_TRAZO, hit: new Set(), n: 0, pop: null, empuje: 10, peso: 2, tipo: 'efecto', gordo: 1, tinte: tintaHeroe(), ...o }); }
 function ondasStep(dt) {
   for (const w of ondas) {
-    if (w.k >= 1) { w.fin -= dt; continue; } w.k = Math.min(1, (w.t += dt) / w.dur); let n = 0, sum = 0;
+    if (w.k >= 1) { w.fin -= dt; continue; } w.k = Math.min(1, (w.t += dt) / w.dur); let n = 0, sum = 0; cortar(s => aSector(s.x - w.x, s.z - w.z, w.yaw, w.medio, w.r * w.k) < 0.5);
     for (const f of foes) { const dx = f.x - w.x, dz = f.z - w.z; if (!alive(f) || w.hit.has(f.id) || aSector(dx, dz, w.yaw, w.medio, w.r * w.k) >= f.hr) continue; w.hit.add(f.id); const d = Math.hypot(dx, dz) || 0.01;
       sum += strike(f, w.dano, dx / d * w.empuje, dz / d * w.empuje, { tipo: w.tipo, peso: w.peso, aturde: w.aturde, sube: w.sube }); n++; }
     if (n) { w.n += n; w.pop = feed(w.pop, w.medio < Math.PI ? w.x + Math.sin(w.yaw) * w.r * 0.6 : w.x, w.medio < Math.PI ? w.z + Math.cos(w.yaw) * w.r * 0.6 : w.z, sum, '#ffe9a0', 24 + Math.min(14, w.n)); sfx.golpe(n, w.peso); pausa(w, n, w.peso); }
@@ -193,8 +198,8 @@ function elegirBlanco() { // the whole figure answers, feet to head, and a littl
   const k = H / viewH; let best = 0, bs = 0;
   for (const f of foes) {
     if (!alive(f) || f.hid) continue; const s = worldToHud(f.x, f.y, f.z); if (Math.abs(s.x - mouse.x) > 190 || s.y - mouse.y > 260 || mouse.y - s.y > 120) continue;
-    const mio = f.id === me.hover, R = (f.hr + tune.pick_slack + (mio ? tune.pick_stick : 0)) * k; let d = aSegmento(mouse.x, mouse.y, s.x, s.y, s.x, s.y - KIND[f.k].alto * CU.y * k);
-    if (f.k === 'b') { const a = worldToHud(f.x - Math.sin(f.yaw) * 0.9, 1.2, f.z - Math.cos(f.yaw) * 0.9), b = worldToHud(f.x + Math.sin(f.yaw) * 1.7, 1.4, f.z + Math.cos(f.yaw) * 1.7); d = Math.min(d, aSegmento(mouse.x, mouse.y, a.x, a.y, b.x, b.y)); } // long as he is
+    const mio = f.id === me.hover, R = (f.hr + tune.pick_slack + (mio ? tune.pick_stick : 0)) * k; let d = aSegmento(mouse.x, mouse.y, s.x, s.y, s.x, s.y - KIND[f.k].alto * f.esc * CU.y * k);
+    if (f.k === 'b') { const a = worldToHud(f.x - Math.sin(f.yaw) * 1.1, 1.3, f.z - Math.cos(f.yaw) * 1.1), b = worldToHud(f.x + Math.sin(f.yaw) * 1.9, 1.5, f.z + Math.cos(f.yaw) * 1.9); d = Math.min(d, aSegmento(mouse.x, mouse.y, a.x, a.y, b.x, b.y)); } // long as he is
     const v = 1 - d / R + (mio ? 0.3 : 0) + s.y * 0.0003; if (d < R && v > bs) { bs = v; best = f.id; } // the closest to the cursor; between two, the one in front
   }
   return best;
@@ -225,7 +230,7 @@ function cool(dt) {
   for (const k of ['aa', 'tt', 'rec', 'grace', 'lock', 'swing', 'shot', 'hurt', 'drink']) me[k] = Math.max(0, me[k] - dt);
   if (me.comboT > 0 && (me.comboT -= dt) <= 0) me.combo = 0;
 }
-const velocidad = () => N('speed') * MUL('vel') * (1 - me.slow) * (1 + tune.ar_light * me.veloz) * (me.chorro ? tune.he_w_walk : 1);
+const velocidad = () => N('speed') * MUL('vel') * (1 - me.slow) * (1 + tune.ar_light * me.veloz) * (me.chorro ? tune.he_w_walk : 1) * (1 - me.savia);
 const cercano = r => { let b = null, bd = r; for (const f of foes) { if (!alive(f) || f.hid) continue; const d = near(f) - f.hr; if (d < bd) { bd = d; b = f; } } return b; };
 const puedeTirar = () => me.cls !== 'archer' || me.emboscada > 0 || (!me.recarga && me.balas > 0);
 function empezarGolpe(f, melee, quieto) { // one button for both: the blade if it reaches, the shot if it does not
@@ -260,9 +265,9 @@ function volar(dt) { // a dash; when he is the projectile, he also hits
 }
 function sostener(dt) { // the gas: it follows the cursor while he holds it
   const m = me, c = m.chorro, a = aim(), h = tune.he_w_arc * Math.PI / 180, R = tune.he_w_range * MUL('alcance'); m.yaw += angDiff(m.yaw, Math.atan2(a.dx, a.dz)) * Math.min(1, 14 * dt); c.t -= dt; c.tick -= dt; const sx = Math.sin(m.yaw), sz = Math.cos(m.yaw);
-  for (let i = 0; i < 2; i++) { const b = m.yaw + (vr() + vr() - 1) * h, v = R * (1.9 + vr() * 0.9); nube(m.x + sx * 0.9, 1.1 + vr() * 0.2, m.z + sz * 0.9, Math.sin(b) * v, 0.4 + vr() * 0.8, Math.cos(b) * v, 0.55 + vr() * 0.25, 0.34 + vr() * 0.42, vr() < 0.25 ? TINT.white.map(q => q * 0.62) : TINT.gas); }
-  if (c.tick <= 0) { c.tick += 0.1; let sum = 0, n = 0, fx = 0, fz = 0; for (const f of foes) { const dx = f.x - m.x, dz = f.z - m.z; if (!alive(f) || aSector(dx, dz, m.yaw, h, R) >= f.hr) continue; const d = Math.hypot(dx, dz) || 0.01, k = tune.he_w_push * (1.25 - 0.5 * Math.min(1, d / R)); n++; fx += f.x; fz += f.z;
-      sum += strike(f, fuerza(tune.he_w_dps * 0.1, 'W'), dx / d * k, dz / d * k, { tipo: 'W', quiet: true }); amarrar(f, 0.4, 0.25); f.lean = Math.max(f.lean, 0.45); f.leanA = Math.atan2(dx, dz); if (f.k !== 'b' && f.st === 'wind') { f.st = 'hit'; f.t = 0.2; } }
+  for (let i = 0; i < 2; i++) { const b = m.yaw + (vr() + vr() - 1) * h, v = R * (1.9 + vr() * 0.9); nube(m.x + sx * 1.9, 1.8 + vr() * 0.2, m.z + sz * 1.9, Math.sin(b) * v, 0.4 + vr() * 0.8, Math.cos(b) * v, 0.55 + vr() * 0.25, 0.34 + vr() * 0.42, vr() < 0.25 ? TINT.white.map(q => q * 0.62) : TINT.gas); }
+  if (c.tick <= 0) { c.tick += 0.1; cortar(s => aSector(s.x - m.x, s.z - m.z, m.yaw, h, R) < 0.5); let sum = 0, n = 0, fx = 0, fz = 0; for (const f of foes) { const dx = f.x - m.x, dz = f.z - m.z; if (!alive(f) || aSector(dx, dz, m.yaw, h, R) >= f.hr) continue; const d = Math.hypot(dx, dz) || 0.01, k = tune.he_w_push * (1.25 - 0.5 * Math.min(1, d / R)); n++; fx += f.x; fz += f.z;
+      sum += strike(f, fuerza(tune.he_w_dps * 0.1, 'W'), dx / d * k, dz / d * k, { tipo: 'W', quiet: true }); amarrar(f, 0.4, 0.25); f.lean = Math.max(f.lean, 0.45); f.leanA = Math.atan2(dx, dz); if (f.k !== 'b' && f.talla !== 'grande' && f.st === 'wind') { f.st = 'hit'; f.t = 0.2; } }
     if (n) c.pop = feed(c.pop && c.pop.t < 0.5 ? c.pop : null, fx / n, fz / n, sum, '#e6c8ff', 20); }
   cutCane(m.x, m.z, R * 0.7, m.yaw, Math.cos(h)); if (c.t <= 0) m.chorro = null;
 }
@@ -297,7 +302,7 @@ function actuar(dt) {
     if (d < 0.12) { if (m.order && m.order.type !== 'attack' && !mouse.right) m.order = null; }
     else { const v = velocidad(), st = Math.min(d, v * dt), s = m.jumo >= 3 ? Math.sin(m.walk * 0.32) * 1.5 * dt : 0; m.x += dx / d * st + dz / d * s; m.z += dz / d * st - dx / d * s; if (!m.chorro) m.yaw += angDiff(m.yaw, Math.atan2(dx, dz) + s * 14) * Math.min(1, 20 * dt); m.walk += dt * v * 1.75; m.mv = 1; sfx.step(); horde.did.move = true; // three beers: the ground moves
       if (tickN % 9 === 0) spark(m.x, 0.1, m.z, -dx / d + (vr() - 0.5), 0.8, -dz / d + (vr() - 0.5), 0.4, 0.17, TINT.dust, 1); if (m.veloz && tickN % 4 === 0) spark(m.x, 0.3 + vr() * 0.9, m.z, -dx / d * 2, 0.2, -dz / d * 2, 0.3, 0.06, TINT.green, 0, 0.6);
-      if (m.jumo >= 3 && (m.hipoT -= dt) <= 0) { m.hipoT = 2.4 + vr() * 3; sfx.hipo(); pop(m.x, 2.7, m.z, '¡Hip!', '#ffe9a0', 22); }
+      if (m.jumo >= 3 && (m.hipoT -= dt) <= 0) { m.hipoT = 2.4 + vr() * 3; sfx.hipo(); pop(m.x, 3.9, m.z, '¡Hip!', '#ffe9a0', 22); }
       solid(m, 0.4, dx / d, dz / d); }
   }
   solid(m, 0.4);
@@ -310,7 +315,7 @@ function cuerpo() { // between one act and the next he stands, runs or reloads; 
 
 function magicStep(dt) { // everything the hero has let go of
   for (const s of shots) { // Q of the Swordsman: the wave cuts everything once
-    s.px = s.x; s.pz = s.z; const v = tune.q_speed * dt; s.x += s.dx * v; s.z += s.dz * v; s.d += v; s.hit = s.hit || new Set(); let n = 0;
+    s.px = s.x; s.pz = s.z; const v = tune.q_speed * dt; s.x += s.dx * v; s.z += s.dz * v; s.d += v; s.hit = s.hit || new Set(); cortar(q => Math.hypot(q.x - s.x, q.z - s.z) < s.ancho + 0.5); let n = 0;
     for (const f of foes) { if (!alive(f) || s.hit.has(f.id)) continue; const dx = f.x - s.x, dz = f.z - s.z, al = dx * s.dx + dz * s.dz, si = dx * s.dz - dz * s.dx;
       if (Math.hypot(Math.max(0, Math.abs(al) - 0.8), Math.max(0, Math.abs(si) - s.ancho)) < f.hr) { s.hit.add(f.id); n++; const l = Math.sign(si) || 1; s.pop = feed(s.pop, f.x, f.z, strike(f, fuerza(tune.q_damage, 'Q'), s.dx * 11 + s.dz * l * 5, s.dz * 11 - s.dx * l * 5, { tipo: 'Q', peso: 1.8 }), GOLD, 22); } }
     if (n) { sfx.golpe(n, 1.6); pausa(s, n, 0); empujon(s.dx, s.dz, 0.08); } cutCane(s.x, s.z, s.ancho * 0.95);
@@ -328,34 +333,137 @@ function magicStep(dt) { // everything the hero has let go of
   for (const c of cadenas) { // Q of the Mago: one link every few hundredths
     if ((c.wait -= dt) > 0) continue; let f = c.sig && alive(c.sig) ? c.sig : null; c.sig = null;
     if (!f) { let bd = tune.ma_q_jump * MUL('area'); for (const v of foes) { if (!alive(v) || c.hit.has(v.id)) continue; const d = Math.hypot(v.x - c.x, v.z - c.z) - v.hr; if (d < bd) { bd = d; f = v; } } } if (!f) { c.quedan = 0; continue; }
-    const dx = f.x - c.x, dz = f.z - c.z, d = Math.hypot(dx, dz) || 0.01; eslabon(c.x, c.y, c.z, f.x, 1.15, f.z); c.hit.add(f.id); c.quedan--; c.wait += 0.05; blastLight(f.x, f.z, 5); burst(f.x, 1.1, f.z, 6, 3, TINT.blue, 0.08, 3, 0.4);
-    c.pop = feed(c.pop, f.x, f.z, strike(f, fuerza(tune.ma_q_damage, 'Q'), dx / d * 6, dz / d * 6, { tipo: 'Q', peso: 1.5 }), '#9fd8ff', 24); sfx.golpe(1, 1.2); pausa(c, 0, 0); c.x = f.x; c.y = 1.15; c.z = f.z;
+    const dx = f.x - c.x, dz = f.z - c.z, d = Math.hypot(dx, dz) || 0.01; eslabon(c.x, c.y, c.z, f.x, 1.3, f.z); c.hit.add(f.id); c.quedan--; c.wait += 0.05; blastLight(f.x, f.z, 5); burst(f.x, 1.1, f.z, 6, 3, TINT.blue, 0.08, 3, 0.4);
+    c.pop = feed(c.pop, f.x, f.z, strike(f, fuerza(tune.ma_q_damage, 'Q'), dx / d * 6, dz / d * 6, { tipo: 'Q', peso: 1.5 }), '#9fd8ff', 24); sfx.golpe(1, 1.2); pausa(c, 0, 0); c.x = f.x; c.y = 1.3; c.z = f.z;
   }
   cadenas = cadenas.filter(c => c.quedan > 0);
   for (const q of campos) if (q.t > 0) { q.t -= dt; q.edad += dt; EN_SUELO[q.tipo](q, dt); } campos = campos.filter(q => q.t > 0);
-  barridosStep(dt); tirosStep(dt); ondasStep(dt);
+  barridosStep(dt); tirosStep(dt); ondasStep(dt); enemigosStep(dt); sonarMuertes();
 }
 
 // ---- The horde ---------------------------------------------------------------------------------------------
+// ---- The dead, in crowds. A group has a centre that walks to the hero; each one keeps to its place in it, minds
+// the ones beside it, and when the group is close it opens to surround him ------------------------------------
+const D = k => (typeof dif !== 'undefined' && dif && dif[k]) || 1; // the difficulty, if js/rondas.js has set one
+const tope = () => (typeof limite === 'number' ? limite : 34) - 0.4; // where the field ends
+const brazo = f => f.r + tune.zombie_reach * f.esc; // how far its blow gets
+const OFICIOS = { honda: { cerca: 6.5, lejos: 10 }, escupe: { cerca: 5.5, lejos: 8.5 }, fusil: { cerca: 8, lejos: 11.5 } }; // the distance each one likes to keep
+function puesto(f, i, n) { // its place, seen from the centre: fa ahead, la to one side
+  const lado = i % 2 ? 1 : -1; if (f.oficio) { f.fa = -3.4 - rng(); f.la = (i - (n - 1) / 2) * 2.2; }
+  else if (f.talla === 'grande') { f.fa = 3 + rng() * 0.6; f.la = (i - (n - 1) / 2) * 3.2; }
+  else if (f.talla === 'chico') { f.fa = 1.4 - (i >> 1) * 1.15 + rng() * 0.5; f.la = lado * (3.6 + rng() * 1.2); }
+  else { const ancho = Math.max(2, Math.ceil(Math.sqrt(n * 1.4))); f.fa = 1.3 - Math.floor(i / ancho) * 1.5 + rng() * 0.5; f.la = (i % ancho - (ancho - 1) / 2) * 1.5 + (rng() - 0.5) * 0.6; }
+  f.abre = f.talla === 'chico' ? lado * (1.4 + rng() * 1.5) : f.talla === 'grande' ? f.la * 0.08 : clamp(f.la * 0.42 + (rng() - 0.5) * 0.7, -1.7, 1.7); // how far round him it goes when the group opens
+}
+function llamarGrupo({ x, z, cuad = Math.floor(rng() * 3), gente = { normal: 8 }, paso = 1 }) { // one crew, every size and trade in it
+  const L = tope() - 1; if (x === undefined) { const p = edgePoint(rng() * TAU); x = p.x; z = p.z; } x = clamp(x, -L, L); z = clamp(z, -L, L);
+  const g = { id: ++nextId, x, z, cuad, paso, vivos: 0, estado: 'marcha', yaw: Math.atan2(me.x - x, me.z - z), v: 0 }, s = Math.sin(g.yaw), c = Math.cos(g.yaw);
+  for (const que in gente) for (let i = 0; i < gente[que] && foes.length < FOE_CAP - 4; i++) { const f = foe('z', x, z, OFICIOS[que] ? { oficio: que, cuad } : { talla: que, cuad }); puesto(f, i, gente[que]); f.x = f.px = clamp(x + s * f.fa + c * f.la, -L, L); f.z = f.pz = clamp(z + c * f.fa - s * f.la, -L, L); f.g = g; f.grupo = g.id; g.vivos++; }
+  grupos.push(g); return g;
+}
+function gruposStep(dt) {
+  for (const g of grupos) { g.vivos = 0; g.mx = g.mz = 0; g.lento = 9; g.cerca = 99; }
+  for (const f of foes) { const g = f.g; if (!g || f.dead) continue; g.vivos++; g.mx += f.x; g.mz += f.z; g.lento = Math.min(g.lento, f.sp); if (!f.oficio) g.cerca = Math.min(g.cerca, near(f)); }
+  for (const g of grupos) {
+    if (!g.vivos) continue; g.mx /= g.vivos; g.mz /= g.vivos; const dx = me.x - g.x, dz = me.z - g.z, d = Math.hypot(dx, dz) || 0.01;
+    if (g.estado === 'marcha' ? d < 7 || g.cerca < 4.5 : d > 12 && g.cerca > 8) g.estado = g.estado === 'marcha' ? 'ataque' : 'marcha';
+    let ux = dx / d, uz = dz / d; for (const s of SOLIDS) { const ox = s.x - g.x, oz = s.z - g.z, al = ox * ux + oz * uz, si = ox * uz - oz * ux, R = s.r + 2.4; if (al > -1 && al < 5 && Math.abs(si) < R) { const k = (1 - Math.abs(si) / R) * (si > 0 ? -1 : 1) * 1.3; ux += dz / d * k; uz -= dx / d * k; } } // round what is in the way, by the shorter side
+    const l = Math.hypot(ux, uz) || 1, tira = 1 - Math.exp(-(g.estado === 'marcha' ? 1.1 : 6) * dt); g.v = g.estado === 'marcha' ? pasoZombi() * g.paso * Math.max(0.8, Math.min(1, g.lento)) * (d > 13 ? 1.3 : 1) : 0;
+    g.x += ux / l * g.v * dt + (g.mx - g.x) * tira; g.z += uz / l * g.v * dt + (g.mz - g.z) * tira; g.yaw += angDiff(g.yaw, Math.atan2(ux, uz)) * Math.min(1, 3 * dt);
+  }
+  if (tickN % 20 === 0) for (const f of foes) { // whoever is left alone joins the nearest of its colour
+    if (f.dead || f.k !== 'z' || f.espanto || (f.g && f.g.vivos > 2)) continue; let b = null, bd = 16; for (const g of grupos) { if (g === f.g || g.cuad !== f.cuad || g.vivos < 3 || g.vivos > 24) continue; const d = Math.hypot(g.x - f.x, g.z - f.z); if (d < bd) { bd = d; b = g; } } if (b) { f.g = b; f.grupo = b.id; puesto(f, Math.floor(rng() * 6), 6); } }
+  grupos = grupos.filter(g => g.vivos > 0);
+}
+const pasoZombi = () => (tune.zombie_speed + tune.zombie_speed_gain * clamp(state.t / tune.run_length, 0, 1)) * D('vel');
+let _wx = 0, _wz = 0, _sp = 0;
+function rumbo(f, dx, dz, d, dt) { // where its feet want to go: its place or its side of the hero, never on top of another
+  const g = f.g, marcha = g && g.estado === 'marcha' && d > 5, O = OFICIOS[f.oficio]; let gx, gz, v = pasoZombi() * f.sp * (g ? g.paso : 1);
+  if (O && (!marcha || d < O.lejos + 2)) { const s = d < O.cerca ? -1 : d > O.lejos ? 1 : 0; gx = dx / d * s - dz / d * (s ? 0.25 : 0.7) * f.side; gz = dz / d * s + dx / d * (s ? 0.25 : 0.7) * f.side; v *= s < 0 ? 0.95 : s ? 1 : 0.45; if (vr() < 0.004) f.side *= -1; } // it backs off as he comes
+  else if (marcha) { const s = Math.sin(g.yaw), c = Math.cos(g.yaw), ex = g.x + s * f.fa + c * f.la - f.x, ez = g.z + c * f.fa - s * f.la - f.z, e = Math.hypot(ex, ez), k = Math.min(1, e / 3); gx = s * (1.2 - k) + ex / (e || 1) * k * 1.4; gz = c * (1.2 - k) + ez / (e || 1) * k * 1.4; v = clamp(g.v * (1 + (ex * s + ez * c) * 0.35) + Math.max(0, e - 2) * 0.8, 0.4, Math.max(v, g.v) * 1.45); }
+  else { const a = Math.atan2(-dx, -dz) + (f.abre || 0) * clamp((d - 1.6) / 5, 0, 1), r = clamp(d * 0.62 - 0.9, 0, 5); gx = dx + Math.sin(a) * r; gz = dz + Math.cos(a) * r; const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; }
+  if (f.nv) { const n = Math.max(1, f.nv * 0.5); gx += f.sx * 1.5 + f.ax / n * 0.3; gz += f.sz * 1.5 + f.az / n * 0.3; } // apart from the ones it touches, along with the ones beside it
+  const q = Math.min(1, 7 * dt); f.ux += (gx - f.ux) * q; f.uz += (gz - f.uz) * q; const l = Math.hypot(f.ux, f.uz); _wx = f.ux; _wz = f.uz; _sp = v * Math.min(1, l * 1.3);
+}
+
+// ---- The ones that kill from afar. Every warning is red, and no more than three at once ---------------------------
+let tirosEnemigos = [], charcos = [];
+function enPantalla(f) { const s = worldToHud(f.x, 1, f.z); return s.x > 30 && s.x < W - 30 && s.y > 50 && s.y < H - 30; }
+function apuntan() { let n = tirosEnemigos.length; for (const f of foes) if (f.oficio && f.st === 'wind') n++; return n; }
+function lejosPiensa(f, dx, dz, d) { // is it a good moment?
+  const O = OFICIOS[f.oficio]; if (f.cd > 0 || d > O.lejos + 1 || d < 2.5 || !enPantalla(f) || apuntan() >= tune.far_at_once) return; f.st = 'wind'; f.t = f.avisa = tune[f.oficio + '_warn']; f.ang = Math.atan2(dx, dz); sfx[f.oficio === 'fusil' ? 'cerrojo' : 'ronca']();
+}
+function lejosApunta(f, dx, dz) {
+  if (f.oficio !== 'fusil' || f.t > tune.fusil_lock) f.ang = Math.atan2(dx, dz); f.yaw = f.ang; if (f.t > 0) return; f.st = 'rest'; f.t = 0.5; f.cd = tune[f.oficio + '_every'] * (0.8 + rng() * 0.5); const s = Math.sin(f.ang), c = Math.cos(f.ang), dano = tune[f.oficio + '_damage'];
+  if (f.oficio === 'honda') { tirosEnemigos.push({ tipo: 'batata', x: f.x, z: f.z, px: f.x, pz: f.z, x0: f.x, z0: f.z, x1: me.x + (me.mv ? Math.sin(me.yaw) * 1.6 : 0), z1: me.z + (me.mv ? Math.cos(me.yaw) * 1.6 : 0), y: 2, t: 0, dur: tune.honda_air, r: tune.honda_blast, dano }); sfx.honda(); }
+  else if (f.oficio === 'escupe') { tirosEnemigos.push({ tipo: 'savia', x: f.x + s, z: f.z + c, px: f.x + s, pz: f.z + c, dx: s, dz: c, y: 1.5, t: 0, v: tune.escupe_speed, r: 0.45, queda: 13, dano }); sfx.escupe(); }
+  else { tirosEnemigos.push({ tipo: 'bala', x: f.x + s, z: f.z + c, px: f.x + s, pz: f.z + c, dx: s, dz: c, y: 1.7, t: 0, v: 46, r: 0.14, queda: 18, dano }); fogonazo(f.x + s * 1.2, f.z + c * 1.2, f.ang, 1.6, 0.4, CLARO.red); sfx.disparo(); f.kx -= s * 4; f.kz -= c * 4; }
+}
+function enemigosStep(dt) {
+  for (const s of tirosEnemigos) {
+    s.px = s.x; s.pz = s.z; s.t += dt;
+    if (s.tipo === 'batata') { const k = Math.min(1, s.t / s.dur); s.x = lerp(s.x0, s.x1, k); s.z = lerp(s.z0, s.z1, k); s.y = lerp(2, 0.2, k) + Math.sin(k * Math.PI) * 5; if (k < 1) continue; s.fin = true; sfx.reventon(); shake(0.2); nubarron(s.x, s.z, 6, s.r, TINT.dust, 0.45); burst(s.x, 0.4, s.z, 14, 6, TINT.batata, 0.17, 5); if (near(s) < s.r + tune.hero_hit) hurt(s.dano, s.x, s.z, 7); continue; }
+    const l = Math.min(s.v * dt, s.queda); let hasta = l; s.queda -= l; const da = tocaTramo(s.px, s.pz, s.dx, s.dz, l, me.x, me.z, tune.hero_hit + s.r); if (da >= 0 && me.dash <= 0 && me.caldera <= 0) { hasta = da; s.fin = true; hurt(s.dano, s.px, s.pz, 5); }
+    for (const o of SOLIDS) { const t = tocaTramo(s.px, s.pz, s.dx, s.dz, l, o.x, o.z, o.r * 0.8); if (t >= 0) { hasta = Math.min(hasta, t); s.fin = true; } } s.x += s.dx * hasta; s.z += s.dz * hasta; if (s.queda <= 0) s.fin = true;
+    if (s.fin && s.tipo === 'savia') { charcos.push({ x: s.x, z: s.z, r: tune.savia_radius, t: tune.savia_time, total: tune.savia_time, id: ++nextId }); burst(s.x, 0.5, s.z, 12, 4, TINT.batata, 0.13, 4); sfx.charco(); }
+  }
+  tirosEnemigos = tirosEnemigos.filter(s => !s.fin); me.savia = 0; for (const q of charcos) { q.t -= dt; if (me.dash <= 0 && near(q) < q.r + 0.1) me.savia = tune.savia_slow; } charcos = charcos.filter(q => q.t > 0);
+}
+function cortar(toca) { // anything they throw can be cut out of the air
+  let n = 0; for (const s of tirosEnemigos) if (!s.fin && !(s.tipo === 'batata' && s.y > 4.2) && toca(s)) { s.fin = true; n++; impacto(s.x, s.y, s.z, 1, CLARO.gold); burst(s.x, s.y, s.z, 10, 5, TINT.batata, 0.13, 4); pop(s.x, s.y + 1.4, s.z, '¡Cortado!', '#ffe9a0', 20); }
+  if (n) { sfx.cortado(); state.cortados = (state.cortados || 0) + n; tirosEnemigos = tirosEnemigos.filter(s => !s.fin); } return n;
+}
+function dibujarLejos(a) { // red, all of it: the line, the circle where it falls, the ball, the puddle
+  const T = tintaMundo, E = tintaEncima, R = CLARO.red, t = fxs.time;
+  for (const q of charcos) { const k = Math.min(1, q.t * 2, (q.total - q.t) * 8 + 0.2); for (const capa of [0, 1]) T.banda(q.x, 0.06 + capa * 0.02, q.z, 0, TAU, (s, i) => q.r * k * (0.93 + roto((i % 52) + q.id) * 0.07) + (capa ? 0 : BORDE), () => 0, capa ? SAVIA : NEGRO); T.banda(q.x, 0.1, q.z, 0, TAU, (s, i) => q.r * k * 0.97, () => q.r * k * 0.86, R); }
+  for (const f of foes) { if (f.dead || f.rise > 0) continue; const x = lerp(f.px, f.x, a), z = lerp(f.pz, f.z, a), pega = f.st === 'wind' ? clamp(1 - f.t / f.avisa, 0, 1) : 0;
+    if (f.oficio) { const y = KIND.z.alto * f.esc + 0.75 + Math.sin(t * 5 + f.id) * 0.08; for (const capa of [0, 1]) E.mancha(x, y, z, 4, 0, i => (i % 2 ? 0.3 : 0.2) * (1 + pega * 0.5) + (capa ? 0 : BORDE), capa ? pega ? TINT.white : R : NEGRO); } // the mark of those worth reaching
+    if (f.oficio === 'fusil' && pega) { const s = Math.sin(f.ang), c = Math.cos(f.ang), fijo = f.t < tune.fusil_lock, w = fijo ? 0.2 : 0.07; for (const capa of [0, 1]) T.cinta(x + s, 0.12 + capa * 0.02, z + c, x + s * 18, 0.12 + capa * 0.02, z + c * 18, w + (capa ? 0 : 0.1), w + (capa ? 0 : 0.1), capa ? R : NEGRO); }
+    if (f.talla === 'grande' && pega) for (const capa of [0, 1]) for (const r of [brazo(f), brazo(f) * pega]) T.banda(x, 0.08 + capa * 0.02, z, 0, TAU, () => r + (capa ? 0 : BORDE), () => r - 0.13 - (capa ? 0 : BORDE), capa ? R : NEGRO); }
+  for (const s of tirosEnemigos) { const x = lerp(s.px, s.x, a), z = lerp(s.pz, s.z, a);
+    if (s.tipo === 'batata') { const k = s.t / s.dur; for (const capa of [0, 1]) for (const r of [s.r, s.r * k]) T.banda(s.x1, 0.08 + capa * 0.02, s.z1, 0, TAU, () => r + (capa ? 0 : BORDE), () => Math.max(0, r - 0.12 - (capa ? 0 : BORDE)), capa ? R : NEGRO); T.banda(x, 0.07, z, 0, TAU, () => 0.4, () => 0, NEGRO); for (const capa of [0, 1]) E.mancha(x, s.y, z, 7, s.t * 9, i => 0.36 + (i % 3) * 0.07 + (capa ? 0 : BORDE), capa ? BATATA : NEGRO); }
+    else if (s.tipo === 'savia') for (const capa of [0, 1]) { T.cinta(x - s.dx * 1.2, s.y, z - s.dz * 1.2, x, s.y, z, 0, capa ? 0.6 : 0.75, capa ? R : NEGRO); T.mancha(x, s.y, z, 9, t * 4, i => 0.45 + (i % 2) * 0.08 + (capa ? 0 : BORDE), capa ? SAVIA : NEGRO, 0.1 + capa * 0.03); }
+    else for (const capa of [0, 1]) E.cinta(x - s.dx * 1.6, s.y, z - s.dz * 1.6, x, s.y, z, capa ? 0 : 0.1, capa ? 0.2 : 0.34, capa ? CLARO.white : NEGRO); }
+}
+const SAVIA = [1.5, 0.1, 0.5], BATATA = [2.2, 0.35, 0.9]; TINT.batata = [2.4, 0.3, 0.8];
+
+// ---- The sound of death: whoever falls in the same instant falls in one chord, and a streak climbs a scale ----------
+const ESCALA = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24], muertes = []; let muerteT = 0, muerteC = 0; // muerteC: how full the air is already
+function sonarMuertes() { // one voice each few hundredths, however many there were: a crack, a wet snap, a thud and a note
+  if (!muertes.length || tickN < muerteT) return; const n = muertes.length, g = muertes.some(m => m.talla === 'grande'), ch = muertes.every(m => m.talla === 'chico'), of = (muertes.find(m => m.oficio) || {}).oficio; muertes.length = 0; muerteC = muerteC * Math.exp(-(tickN - muerteT) / 24) + 1; muerteT = tickN + 4;
+  const v = 0.92 + vr() * 0.18, p = ch ? 1.45 : g ? 0.62 : 1, vol = Math.min(1.5, 1.15 + n * 0.05) / (1 + 0.28 * (muerteC - 1)), i = Math.max(0, state.streak - 1), paso = i < 8 ? i : 8 + (i - 8) % 3, nota = 196 * Math.pow(2, ESCALA[paso] / 12) * (g ? 0.5 : 1);
+  hiss(0.035, 'bandpass', 3400 * v * p, 1700 * p, 0.34 * vol, 1.6); hiss(0.08, 'lowpass', 1500 * v * p, 180, 0.5 * vol, 3, 0.012); tone(310 * v * p, 0.07, 'triangle', 0.16 * vol, 85, 0.01); tone(125 * p, 0.12 + 0.02 * Math.min(6, n), 'sine', 0.42 * vol, 40); // crack, snap, thud
+  for (const [s, k] of n > 2 ? [[0, 1], [7, 0.8], [12, 0.7], [-12, 0.9]] : [[0, 1]]) tone(nota * Math.pow(2, s / 12), n > 2 ? 0.34 : 0.15, 'triangle', 0.11 * k * vol, 0, 0.015);
+  if (g) { tone(74, 1.0, 'sine', 0.55 * vol, 24, 0.03); hiss(0.6, 'lowpass', 420, 50, 0.35 * vol, 0.8, 0.04); }
+  if (of === 'fusil') { tone(2350 * v, 0.16, 'square', 0.035, 1900, 0.05); tone(3120 * v, 0.2, 'triangle', 0.07, 2900, 0.08); } else if (of === 'escupe') for (let b = 0; b < 3; b++) tone(210 + b * 70, 0.06, 'sine', 0.2, 420 + b * 90, 0.04 + b * 0.045); else if (of === 'honda') hiss(0.13, 'bandpass', 900, 260, 0.45, 2.4, 0.02);
+}
+Object.assign(sfx, {
+  ronca() { tone(150, 0.3, 'sawtooth', 0.1, 95); }, cerrojo() { tone(900, 0.03, 'square', 0.12, 500); tone(1400, 0.04, 'square', 0.1, 700, 0.1); tone(620, 0.8, 'sine', 0.05, 940, 0.1); },
+  honda() { hiss(0.22, 'bandpass', 700, 2300, 0.35, 2); }, escupe() { hiss(0.12, 'lowpass', 1400, 400, 0.45); tone(260, 0.12, 'sine', 0.25, 120); }, disparo() { hiss(0.2, 'lowpass', 5200, 260, 0.85); tone(140, 0.16, 'sine', 0.6, 44); hiss(0.05, 'highpass', 3600, 6000, 0.35); },
+  reventon() { hiss(0.2, 'lowpass', 1600, 130, 0.7); tone(110, 0.16, 'sine', 0.55, 42); }, charco() { hiss(0.2, 'lowpass', 900, 200, 0.35, 2); }, cortado() { tone(1760, 0.12, 'triangle', 0.2, 2640); hiss(0.05, 'highpass', 4000, 7000, 0.3); },
+});
+
+// ---- Bodies ---------------------------------------------------------------------------------------------------
 const lanzado = f => f.dead < 0.28 && f.kx * f.kx + f.kz * f.kz > 36; // still flying from the blow that killed it
 function choque(a, b, nx, nz, v) { // it falls on the one behind, and that one staggers too
   if (b.dead || b.choque > tickN || b.m > a.m * 4) return; b.choque = tickN + 14; const p = v * tune.shock_pass / Math.sqrt(b.m / a.m); b.kx += nx * p; b.kz += nz * p; a.kx -= nx * v * 0.4; a.kz -= nz * v * 0.4;
   b.lean = Math.max(b.lean, 0.45); b.leanA = Math.atan2(nx, nz); b.sq = Math.max(b.sq, 0.35); if (b.st === 'walk' || b.st === 'wind') { b.st = 'hit'; b.t = 0.18; }
 }
-function codazos() { // elbows
-  foes.sort((a, b) => a.x - b.x);
+function codazos() { // elbows; and in the same pass, how close each one's neighbours are and where they are going
+  foes.sort((a, b) => a.x - b.x); for (const f of foes) f.sx = f.sz = f.ax = f.az = f.nv = 0;
   for (let i = 0; i < foes.length; i++) {
     const a = foes[i]; if ((a.dead && !lanzado(a)) || a.rise > 0.3) continue;
     for (let j = i + 1; j < foes.length; j++) {
-      const b = foes[j], dx = b.x - a.x; if (dx > 2.3) break; if ((b.dead && (a.dead || !lanzado(b))) || b.rise > 0.3 || a.hid !== b.hid) continue;
-      const dz = b.z - a.z, R = a.r + b.r, d2 = dx * dx + dz * dz; if (d2 >= R * R || d2 < 1e-6) continue;
-      const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, va = a.kx * nx + a.kz * nz, vb = -(b.kx * nx + b.kz * nz); if (va > 5 && va > vb) choque(a, b, nx, nz, va); else if (vb > 5) choque(b, a, -nx, -nz, vb); if (a.dead || b.dead) continue;
-      const o = (R - d) * 0.6, wa = b.m / (a.m + b.m); a.x -= nx * o * wa; a.z -= nz * o * wa; b.x += nx * o * (1 - wa); b.z += nz * o * (1 - wa);
+      const b = foes[j], dx = b.x - a.x; if (dx > 2.6) break; const dz = b.z - a.z; if (dz > 2.6 || dz < -2.6 || (b.dead && (a.dead || !lanzado(b))) || b.rise > 0.3 || a.hid !== b.hid) continue;
+      const R = a.r + b.r, d2 = dx * dx + dz * dz, aire = R + 0.75; if (d2 >= aire * aire || d2 < 1e-6) continue; const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, pa = b.m / (a.m + b.m); // the lighter one gives way
+      if (!a.dead && !b.dead) { const w = 2 - 2 * Math.max(0, d - R) / 0.75; a.sx -= nx * w * pa; a.sz -= nz * w * pa; b.sx += nx * w * (1 - pa); b.sz += nz * w * (1 - pa); a.nv++; b.nv++; if (a.g === b.g) { a.ax += b.ux; a.az += b.uz; b.ax += a.ux; b.az += a.uz; } }
+      if (d >= R) continue; const va = a.kx * nx + a.kz * nz, vb = -(b.kx * nx + b.kz * nz); if (va > 5 && va > vb) choque(a, b, nx, nz, va); else if (vb > 5) choque(b, a, -nx, -nz, vb); if (a.dead || b.dead) continue;
+      const o = (R - d) * 0.6; a.x -= nx * o * pa; a.z -= nz * o * pa; b.x += nx * o * (1 - pa); b.z += nz * o * (1 - pa);
     }
   }
 }
 function foesStep(dt) {
-  const f01 = clamp(state.t / tune.run_length, 0, 1); let crowd = 0; codazos();
+  let crowd = 0; codazos(); gruposStep(dt);
   for (const f of foes) {
     f.flash = Math.max(0, f.flash - dt); f.lean = Math.max(0, f.lean - dt * 3); f.sqv += (-f.sq * 900 - f.sqv * 22) * dt; f.sq = clamp(f.sq + f.sqv * dt, -1, 1); // it springs back
     if (f.dead) { // thrown, then still, then taken back by the ground
@@ -364,15 +472,16 @@ function foesStep(dt) {
     }
     if (f.burn !== undefined) { f.burn -= dt; if (f.burn <= 0) { burst(f.x, 1, f.z, 14, 3, TINT.gold, 0.1, 7, 0.9, 3); f.dead = 0.001; f.vy = 3; f.kx = f.kz = 0; f.spin = 2; } continue; }
     if (f.rise > 0) { f.rise -= dt * 1.7; if (vr() < 0.4) spark(f.x + (vr() - 0.5), 0.1, f.z + (vr() - 0.5), 0, 2, 0, 0.4, 0.17, TINT.dust, 6); if (f.rise > 0) continue; f.rise = 0; if (f.k === 'c' && f.st === 'walk') f.hid = true; }
-    f.hr = tune[f.k + '_hit']; f.x += f.kx * dt; f.z += f.kz * dt; const damp = Math.exp(-9 * dt); f.kx *= damp; f.kz *= damp; f.t -= dt; f.cd -= dt; f.firme -= dt; f.aguante = Math.max(0, f.aguante - dt); if (f.frenoT > 0) f.frenoT -= dt; else f.frenoK = 0;
+    f.hr = tune[f.k + '_hit'] * f.esc; f.x += f.kx * dt; f.z += f.kz * dt; const damp = Math.exp(-9 * dt); f.kx *= damp; f.kz *= damp; f.t -= dt; f.cd -= dt; f.firme -= dt; f.aguante = Math.max(0, f.aguante - dt); if (f.frenoT > 0) f.frenoT -= dt; else f.frenoK = 0;
     if (f.st !== 'leap' && (f.y > 0 || f.vy > 0)) { f.vy -= 24 * dt; f.y += f.vy * dt; if (f.y <= 0) { f.y = f.vy = 0; f.sq = 0.8; f.sqv = 0; burst(f.x, 0.1, f.z, 3, 2, TINT.dust, 0.16, 2, 0.4, 4); } }
     const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 0.01; let wx = 0, wz = 0, sp = 0; const calm = horde.dying > 0;
     if (f.st === 'hit' || (f.st === 'stun' && f.k !== 'b')) { if (f.t <= 0 && f.y <= 0) { if (f.k === 'c') { f.st = 'rest'; f.t = 0.5; } else { f.st = 'walk'; f.cd = Math.max(f.cd, 0.7); } } } // it is still busy with the last blow
     else if (f.k === 'z') {
-      if (f.st === 'wind') { if (f.t <= 0) { f.st = 'rest'; f.t = 0.5; if (d < f.r + tune.zombie_reach + tune.hero_hit) hurt(tune.zombie_damage, f.x, f.z, 1.5); } }
+      if (f.st === 'wind' && f.oficio) lejosApunta(f, dx, dz);
+      else if (f.st === 'wind') { if (f.t <= 0) { const G = f.talla === 'grande'; f.st = 'rest'; f.t = G ? 0.8 : 0.5; if (G) { shake(0.18); nubarron(f.x + dx / d * 1.4, f.z + dz / d * 1.4, 4, 1.2, TINT.dust, 0.4, 0.3); sfx.slam(); } if (d < brazo(f) + tune.hero_hit) hurt(f.dano, f.x, f.z, G ? 11 : 1.5); } }
       else if (f.st === 'rest') { if (f.t <= 0) f.st = 'walk'; }
-      else if (d < f.r + tune.zombie_start && !calm) { f.st = 'wind'; f.t = tune.zombie_warn; }
-      else { sp = (tune.zombie_speed + tune.zombie_speed_gain * f01) * f.sp; const k = clamp((d - 2) / 7, 0, 1) * 2.6; wx = dx + Math.cos(f.a) * k; wz = dz + Math.sin(f.a) * k; } // each aims a little to one side, so they surround
+      else if (!f.oficio && d < f.r + tune.zombie_start * f.esc && !calm) { f.st = 'wind'; f.t = f.avisa; }
+      else { if (f.oficio && !calm) lejosPiensa(f, dx, dz, d); rumbo(f, dx, dz, d, dt); wx = _wx; wz = _wz; sp = _sp; }
       if (tickN % 24 === f.id % 24 && f.st === 'walk') { cutCaneQuiet(f.x, f.z); }
     } else if (f.k === 'c') {
       if (f.st === 'walk') { // unseen: she circles, and only her prints tell where
@@ -383,7 +492,7 @@ function foesStep(dt) {
       else if (f.st === 'leap') { f.x += f.dx * 24 * dt; f.z += f.dz * 24 * dt; f.y = Math.sin(clamp(f.t / (9 / 24), 0, 1) * Math.PI) * 1.1; if (!f.hits && Math.hypot(me.x - f.x, me.z - f.z) < 0.55 + tune.hero_hit) { f.hits = 1; hurt(tune.cig_damage, f.x - f.dx, f.z - f.dz, 8); } if (f.t <= 0) { f.y = 0; f.st = 'rest'; f.t = 1.35; } }
       else if (f.st === 'rest' && f.t <= 0) { f.st = 'walk'; f.hid = true; f.cd = 1.8 + rng() * 1.8; f.a = Math.atan2(f.z - me.z, f.x - me.x); burst(f.x, 1, f.z, 14, 2.5, TINT.smoke, 0.35, 3, 0.7, -1); }
     } else {
-      if (f.st === 'walk') { wx = dx; wz = dz; sp = 3.1; if (f.cd <= 0 && d < 13 && d > 2.2 && !calm) { f.st = 'wind'; f.t = tune.baca_warn; sfx.growl(); } }
+      if (f.st === 'walk') { wx = dx; wz = dz; sp = 3.1 * D('vel'); if (f.cd <= 0 && d < 13 && d > 2.2 && !calm) { f.st = 'wind'; f.t = tune.baca_warn; sfx.growl(); } }
       else if (f.st === 'wind') { if (f.t > 0.25) { f.dx = dx / d; f.dz = dz / d; f.yaw += angDiff(f.yaw, Math.atan2(dx, dz)) * Math.min(1, 9 * dt); } if (f.t <= 0) { f.st = 'charge'; f.t = 15 / tune.baca_speed; f.hits = 0; f.dx = Math.sin(f.yaw); f.dz = Math.cos(f.yaw); } }
       else if (f.st === 'charge') {
         const v = tune.baca_speed; f.x += f.dx * v * dt; f.z += f.dz * v * dt; f.walk += dt * 26; cutCane(f.x, f.z, 1.5); shake(0.14); spark(f.x, 0.2, f.z, (vr() - 0.5) * 3, 2.5, (vr() - 0.5) * 3, 0.5, 0.32, TINT.dust, 5);
@@ -397,7 +506,7 @@ function foesStep(dt) {
     if (f.st !== 'charge') solid(f, f.r, wx, wz);
     if (!f.hid && me.dash <= 0 && me.caldera <= 0) { // bodies: he can shove through a few, not through a wall of them
       const ex = f.x - me.x, ez = f.z - me.z, R = f.r + 0.36, e = Math.hypot(ex, ez) || 0.01; if (e < R + 0.35) crowd++;
-      if (e < R) { const o = R - e, mine = f.m > 9 ? 1 : 0.25; f.x += ex / e * o * (1 - mine); f.z += ez / e * o * (1 - mine); me.x -= ex / e * o * mine; me.z -= ez / e * o * mine; }
+      if (e < R) { const o = R - e, mine = f.m > 9 ? 1 : f.m > 4 ? 0.6 : 0.25; f.x += ex / e * o * (1 - mine); f.z += ez / e * o * (1 - mine); me.x -= ex / e * o * mine; me.z -= ez / e * o * mine; }
     }
   }
   me.slow = tune.crowd_slow * clamp((crowd - 1) / 4, 0, 1);
@@ -410,18 +519,23 @@ function cutCaneQuiet(x, z) { // the horde tramples the field as it comes
 function edgePoint(a) { // just outside the picture, whichever way
   const hh = tune.view_height / 2, hw = hh * W / H;
   for (let i = 0; i < 12; i++) { const c = Math.cos(a) * (hw + 1.6), s = Math.sin(a) * (hh / Math.sin(ELEV) + 1.6), x = me.x + CR.x * c + AWAY.x * s, z = me.z + CR.z * c + AWAY.z * s;
-    if (Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1) return { x, z }; a += 0.55; }
-  return { x: clamp(me.x * 0.4, -HALF + 2, HALF - 2), z: clamp(me.z * 0.4, -HALF + 2, HALF - 2) };
+    if (Math.abs(x) < tope() - 1 && Math.abs(z) < tope() - 1) return { x, z }; a += 0.55; }
+  return { x: clamp(me.x * 0.4, 2 - tope(), tope() - 2), z: clamp(me.z * 0.4, 2 - tope(), tope() - 2) };
+}
+function reparto(n) { // who comes in a group of n at this time of the night
+  const crece = (desde, mitad) => (state.t < desde ? 0 : mitad * lerp(0.6, 1.4, clamp(state.t / tune.run_length, 0, 1))), saca = q => Math.floor(n * q + rng()), g = { grande: saca(crece(tune.big_first, tune.big_share)), chico: 0, honda: 0, escupe: 0, fusil: 0 };
+  if (rng() < crece(tune.small_first, tune.small_share) * n / 6.5) g.chico = Math.min(n - 2, 5 + Math.floor(rng() * 4)); // the small ones hunt in packs
+  for (let i = saca(crece(tune.far_first, tune.far_share)); i > 0; i--) g[['honda', 'escupe', 'fusil'][Math.floor(rng() * clamp(1 + (state.t - tune.far_first) / 25, 1, 3))]]++;
+  g.normal = Math.max(0, n - g.grande - g.chico - g.honda - g.escupe - g.fusil); return g;
 }
 function hordeStep(dt) {
   const T = tune.run_length, k = clamp(state.t / T, 0, 1), h = horde, count = foes.reduce((n, f) => n + (f.k === 'z' && !f.dead ? 1 : 0), 0);
   h.frontT -= dt; if (h.frontT <= 0) { h.frontT = 9 + rng() * 6; h.front = rng() * TAU; h.cuad = (h.cuad + 1 + Math.floor(rng() * 2)) % 3; } // another front, another crew
   const cuadrilla = a => { const g = angDiff(h.front, a); return Math.abs(g) < 0.9 ? h.cuad : (h.cuad + (g > 0 ? 1 : 2)) % 3; }; // the stragglers too: each side of the field has its colour
-  const cap = lerp(tune.horde_start, tune.horde_end, Math.pow(k, 1.25)); h.owed += lerp(tune.spawn_start, tune.spawn_end, k) * dt;
-  while (h.owed >= 1) { h.owed--; if (count + 1 > cap || foes.length > FOE_CAP - 40) { h.owed = 0; break; }
-    const a = rng() < 0.6 ? h.front + (rng() - 0.5) * 1.5 : rng() * TAU, p = edgePoint(a), fast = k > 0.18 && rng() < 0.05 + 0.12 * k; foe('z', p.x + (rng() - 0.5) * 2, p.z + (rng() - 0.5) * 2, { cuad: cuadrilla(a), ...(fast ? { sp: 1.6, shade: 2.8 } : {}) }); }
-  h.surge -= dt; if (h.surge <= 0 && T - state.t > 12) { h.surge = tune.surge_every; h.pack = tune.surge_size; h.packA = rng() * TAU; h.packC = (h.cuad + 1) % 3; sfx.bell(); say('SUENA LA CAMPANA DEL INGENIO', 'Turno nuevo. Vienen todos juntos.', 2.6); }
-  if (h.pack > 0 && tickN % 4 === 0 && foes.length < FOE_CAP - 20) { h.pack--; const p = edgePoint(h.packA + (rng() - 0.5) * 0.5); foe('z', p.x + (rng() - 0.5) * 3, p.z + (rng() - 0.5) * 3, { sp: 1.25 + rng() * 0.25, cuad: h.packC }); } // the bell brings one whole crew
+  const cap = lerp(tune.horde_start, tune.horde_end, Math.pow(k, 1.25)); h.owed = Math.min(20, h.owed + lerp(tune.spawn_start, tune.spawn_end, k) * dt); // as many as ever; what changes is that they come together
+  if (h.owed >= h.toca && count + h.toca <= cap + 5 && foes.length < FOE_CAP - 40) { h.owed -= h.toca; const a = rng() < 0.65 ? h.front + (rng() - 0.5) * 0.7 : rng() * TAU, p = edgePoint(a); llamarGrupo({ x: p.x, z: p.z, cuad: cuadrilla(a), gente: reparto(h.toca) }); h.toca = 8 + Math.floor(rng() * 11 * clamp(state.t / 50, 0.1, 1)); }
+  h.surge -= dt; if (h.surge <= 0 && T - state.t > 12) { h.surge = tune.surge_every; sfx.bell(); say('SUENA LA CAMPANA DEL INGENIO', 'Turno nuevo. Vienen todos juntos.', 2.6); // the bell brings one whole crew, in two crowds
+    const a = rng() * TAU; for (const l of [-0.3, 0.3]) { const p = edgePoint(a + l); llamarGrupo({ x: p.x, z: p.z, cuad: (h.cuad + 1) % 3, gente: reparto(Math.round(tune.surge_size / 2)), paso: 1.2 }); } }
   h.cig -= dt; if (h.cig <= 0) { h.cig = tune.cig_every * (1.1 - 0.45 * k); if (foes.filter(f => f.k === 'c' && !f.dead).length < 1 + Math.floor(k * 4)) { const p = edgePoint(rng() * TAU); foe('c', p.x, p.z, { cd: 2.6, rise: 0.4 }); if (!h.seen.c) { h.seen.c = 1; say('LA CIGUAPA', 'Tiene los pies al revés: va hacia donde apuntan los talones.', 5); } } }
   h.baca -= dt; if (h.baca <= 0) { h.baca = tune.baca_every * (1.1 - 0.4 * k); if (foes.filter(f => f.k === 'b' && !f.dead).length < 1 + Math.floor(k * 3)) { const p = edgePoint(h.front); foe('b', p.x, p.z); sfx.growl(); if (!h.seen.b) { h.seen.b = 1; say('EL BACÁ', 'Embiste en línea recta y aplasta a quien pille. Que choque con una palma.', 5); } } }
   if (T - state.t < 25 && !h.seen.dawn) { h.seen.dawn = 1; say('FALTA POCO PARA EL ALBA', 'Aguanta hasta que cante el gallo.', 3.4); }

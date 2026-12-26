@@ -16,9 +16,9 @@ window.CONFIG = {
   f_cd: { value: 26, min: 1, max: 120, step: 1 },                // the cure of everyone but the Swordsman
   f_heal: { value: 40, min: 5, max: 200, step: 5 },
   // --- Where a blow counts. Wider than the body for the enemies, narrower for the hero
-  z_hit: { value: 0.64, min: 0.2, max: 2, step: 0.02 },          // cane cutter; its body is 0.42
-  c_hit: { value: 0.68, min: 0.2, max: 2, step: 0.02 },          // ciguapa; 0.46
-  b_hit: { value: 1.4, min: 0.4, max: 3, step: 0.05 },           // bacá; 1.1
+  z_hit: { value: 0.76, min: 0.2, max: 2, step: 0.02 },          // cane cutter; its body is 0.5
+  c_hit: { value: 0.78, min: 0.2, max: 2, step: 0.02 },          // ciguapa; 0.52
+  b_hit: { value: 1.6, min: 0.4, max: 3, step: 0.05 },           // bacá; 1.2
   hero_hit: { value: 0.3, min: 0.1, max: 1, step: 0.02 },        // the hero; 0.4
   pick_slack: { value: 0.14, min: 0, max: 1, step: 0.02 },       // units round a figure where the mouse still points at it
   pick_stick: { value: 0.3, min: 0, max: 1, step: 0.02 },        // more, once it is the one pointed at
@@ -227,6 +227,45 @@ window.CONFIG = {
   zombie_warn: { value: 0.26, min: 0.05, max: 2, step: 0.02 },     // s with the arm up before it lands
   zombie_start: { value: 1.2, min: 0.2, max: 3, step: 0.02 },   // units past its own body where it raises the arm
   zombie_reach: { value: 1.2, min: 0.2, max: 3, step: 0.05 },   // units past its own body
+  // --- The three sizes: the sweet potato did not feed them all the same
+  small_size: { value: 0.72, min: 0.3, max: 1, step: 0.02 },      
+  small_speed: { value: 1.5, min: 1, max: 4, step: 0.05 },         // times the plain one, like the rest
+  small_life: { value: 0.5, min: 0.1, max: 2, step: 0.05 },       
+  small_damage: { value: 0.6, min: 0.1, max: 2, step: 0.05 },     
+  big_size: { value: 1.5, min: 1, max: 3, step: 0.05 },           
+  big_speed: { value: 0.7, min: 0.2, max: 2, step: 0.05 },        
+  big_life: { value: 4, min: 1, max: 20, step: 0.5 },             
+  big_damage: { value: 2, min: 1, max: 6, step: 0.1 },            
+  big_warn: { value: 0.62, min: 0.1, max: 2, step: 0.02 },         // s with the arm up
+  big_poise: { value: 1.7, min: 0, max: 6, step: 0.1 },            // weight of blow it takes to stagger one
+  big_xp: { value: 5, min: 1, max: 40, step: 1 },                  // f.xp: what one is worth, in plain ones
+  size_vary: { value: 0.08, min: 0, max: 0.4, step: 0.01 },        // share the plain ones differ in size and pace
+  small_first: { value: 35, min: 0, max: 300, step: 5 },           // s
+  small_share: { value: 0.2, min: 0, max: 1, step: 0.01 },         // of those who come, halfway through the night
+  big_first: { value: 65, min: 0, max: 300, step: 5 },            
+  big_share: { value: 0.05, min: 0, max: 1, step: 0.01 },         
+  // --- The three that kill from afar: honda (sling), escupe (spits sap), fusil (rifle)
+  far_first: { value: 45, min: 0, max: 300, step: 5 },             // s; the sling, then the spitter, then the rifle
+  far_share: { value: 0.1, min: 0, max: 1, step: 0.01 },          
+  far_life: { value: 0.6, min: 0.1, max: 4, step: 0.05 },          // times the plain one
+  far_xp: { value: 2, min: 1, max: 40, step: 1 },                 
+  far_at_once: { value: 3, min: 1, max: 20, step: 1 },             // aiming or in the air, all of them together
+  honda_warn: { value: 0.5, min: 0.1, max: 3, step: 0.05 },       
+  honda_every: { value: 3.2, min: 0.5, max: 12, step: 0.1 },      
+  honda_air: { value: 1.05, min: 0.3, max: 3, step: 0.05 },        // s in the air
+  honda_blast: { value: 1.5, min: 0.5, max: 5, step: 0.1 },       
+  honda_damage: { value: 12, min: 0, max: 80, step: 1 },          
+  escupe_warn: { value: 0.5, min: 0.1, max: 3, step: 0.05 },      
+  escupe_every: { value: 3.6, min: 0.5, max: 12, step: 0.1 },     
+  escupe_speed: { value: 5.2, min: 1, max: 30, step: 0.2 },        // a little slower than the slowest hero
+  escupe_damage: { value: 9, min: 0, max: 80, step: 1 },          
+  savia_radius: { value: 1.6, min: 0.5, max: 5, step: 0.1 },      
+  savia_time: { value: 4, min: 0.5, max: 20, step: 0.5 },         
+  savia_slow: { value: 0.45, min: 0, max: 0.95, step: 0.05 },     
+  fusil_warn: { value: 0.9, min: 0.2, max: 4, step: 0.05 },       
+  fusil_lock: { value: 0.3, min: 0, max: 2, step: 0.05 },          // s before the shot that the line stops following
+  fusil_every: { value: 4.2, min: 0.5, max: 12, step: 0.1 },      
+  fusil_damage: { value: 18, min: 0, max: 80, step: 1 },          
   // --- Ciguapa
   cig_first: { value: 32, min: 0, max: 200, step: 1 },           // s
   cig_every: { value: 15, min: 3, max: 90, step: 1 },

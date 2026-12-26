@@ -54,10 +54,10 @@ const INK = '#0a0614', BONE = '#fff3d9', RED = '#ff2740', GOLD = '#ffbe2e';
 // The mill painted each gang one colour, to count it from afar: three warm neighbours on the wheel.
 const CUADRILLAS = [{ nombre: 'roja', hex: '#ff2e4d' }, { nombre: 'anaranjada', hex: '#ff7a1f' }, { nombre: 'fucsia', hex: '#ff3fa4' }];
 const colorDe = f => f.k === 'c' ? '#2fe0d0' : f.k === 'b' ? '#ff1a1a' : CUADRILLAS[(f.cuad || 0) % 3].hex; // a foe's colour: hit ring, clothes and edge
-const FILOS = [INK, ...CUADRILLAS.map(c => c.hex), '#2fe0d0', '#ff1a1a', BONE, INK]; // the thin edge outside the ink: none, the gangs, ciguapa, bacá, hero
+const FILOS = [INK, ...CUADRILLAS.map(c => c.hex), '#2fe0d0', '#ff1a1a', BONE, BONE]; // the thin edge outside the ink: none, the gangs, ciguapa, bacá, anybody posed, and the one who plays (his colour goes round it too)
 // Every colour on the screen comes out of tono(): a hue and a saturation go in with one of five tones.
 // Shadows turn towards indigo, the middle stays pure, lights turn towards cream.
-const TONO = `
+const TONOS_GLSL = `
   vec3 hsv(float h, float s, float v){ vec3 p = abs(fract(h + vec3(0., 2. / 3., 1. / 3.)) * 6. - 3.); return v * mix(vec3(1.), clamp(p - 1., 0., 1.), s); }
   float gira(float h, float a, float k){ return h + (fract(a - h + .5) - .5) * k; }
   vec3 tono(float h, float s, int k){
@@ -66,8 +66,8 @@ const TONO = `
     if (k == 2) return mix(vec3(.42, .37, .52), hsv(gira(h, .7, .06), .9, .64), s);
     if (k == 3) return mix(vec3(.84, .78, .74), hsv(h, .88, 1.), s);
     return mix(vec3(1., .955, .85), hsv(gira(h, .13, .3 - .26 * smoothstep(.3, .46, h) * (1. - smoothstep(.72, .86, h))), .45, 1.), s); }`;
-const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONO}
-  uniform sampler2D tex, dep, glow; uniform vec3 filo[8], T, R, U, F, hero;
+const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
+  uniform sampler2D tex, dep, glow; uniform vec3 filo[8], suyo, T, R, U, F, hero;
   uniform vec2 ext, off, res; uniform ivec2 raya; uniform float time, dith, expo, viveza, aoK, fogK, bloomK, dawn, pain;
   float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
   float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
@@ -84,15 +84,15 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONO}
 
     // The ink falls on whatever lies behind an edge: thick round a body, with its gang's colour
     // outside it, and thinner between the limbs of one body.
-    int tinta = -1, r = raya.x + 1; float z0 = hondo(at), cerca = 1e3;
+    int tinta = -1, r = raya.x + 2; float z0 = hondo(at), cerca = 1e3;
     if (yo >= 0 || lit < 1.) for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) {
       int d2 = x * x + y * y; if (d2 == 0 || d2 > r * r) continue;
       ivec2 q = clamp(at + ivec2(x, y), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, q, 0).a); if (el < 0 || el == yo) continue;
       int suya = el >> 3 & 15; float dz = z0 - hondo(q); // above 0: the neighbour is in front
-      if (yo < 0 || (el >> 7) != (yo >> 7)) { if (dz > (yo < 0 ? -.7 : .02) && float(d2) < cerca) { cerca = float(d2); tinta = d2 <= raya.x * raya.x ? 0 : el & 7; } }
+      if (yo < 0 || (el >> 7) != (yo >> 7)) { if (dz > (yo < 0 ? -.7 : .02) && float(d2) < cerca) { int e = d2 <= raya.x * raya.x ? 0 : d2 <= (raya.x + 1) * (raya.x + 1) ? el & 7 : (el & 7) == 7 ? 8 : -1; if (e >= 0) { cerca = float(d2); tinta = e; } } }
       else if (d2 <= raya.y * raya.y && suya != 15 && mia != 15 && suya != mia && (abs(dz) < .1 ? suya > mia : dz > 0.)) { tinta = 0; cerca = 0.; }
     }
-    if (tinta >= 0) { gl_FragColor = vec4(filo[tinta], 1.); return; }
+    if (tinta >= 0) { gl_FragColor = vec4(tinta == 8 ? suyo : filo[tinta], 1.); return; }
     if (yo >= 0) { // a body brings its tone, hue and saturation ready made, so no light moves it to another family
       if (mia == 15) { gl_FragColor = vec4(raw.rgb / max(1., max(raw.r, max(raw.g, raw.b))), 1.); return; } // a flame, an eye
       float k = floor(raw.r * 5. + .001); gl_FragColor = vec4(tono(raw.g, min(raw.b * viveza, 1.), int(k)) * (.84 + .32 * (raw.r * 5. - k)), 1.); return; }
@@ -125,7 +125,7 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONO}
     gl_FragColor = vec4(tono(h, min(s, 1.), int(clamp(floor(v * 4. + m), 0., 4.))), 1.);
   }`, {
   tex: { value: rtScene.texture }, dep: { value: rtScene.depthTexture }, glow: { value: rtA.texture },
-  filo: { value: FILOS.map(hex3) }, raya: { value: new THREE.Vector2(2, 1) }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
+  filo: { value: FILOS.map(hex3) }, suyo: { value: new V3() }, raya: { value: new THREE.Vector2(2, 1) }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
   ext: { value: new THREE.Vector2() }, off: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2() },
   time: { value: 0 }, dith: { value: 1 }, expo: { value: 1 }, viveza: { value: 1 }, aoK: { value: 1 }, fogK: { value: 1 }, bloomK: { value: 1 }, dawn: { value: 0 }, pain: { value: 0 },
 });
@@ -195,7 +195,7 @@ function draw3D(o = {}) {
   lamp.position.set(hx - AWAY.x * 1.7, 4.8, hz - AWAY.z * 1.7); lamp.intensity = 13 * (1 + Math.sin(t * 9) * 0.03); flash.intensity = fxs.flash;
   const z0 = zones[zones.length - 1]; fireL.intensity = z0 ? 13 * Math.min(1, z0.t) * (0.85 + Math.sin(t * 31) * 0.15) : 0; if (z0) fireL.position.set(z0.x, 3, z0.z);
   altarL.intensity = 11 * (0.9 + Math.sin(t * 13) * 0.06 + Math.sin(t * 29) * 0.05);
-  caneU.uT.value = t; caneU.uHero.value.set(hx, hz); groundMat.normalScale.setScalar(tune.fx_normal);
+  caneU.uT.value = t; caneU.uHero.value.set(hx, hz); bordeU.uT.value = t; bordeU.uQuien.value.set(hx, hz); groundMat.normalScale.setScalar(tune.fx_normal);
 
   for (const k in herds) herds[k].begin();
   ringN = 0; for (const s of strips) for (const m of s) m.visible = false; stripN = 0;
@@ -242,6 +242,7 @@ function draw3D(o = {}) {
     brightPass.uniforms.px.value.set(1 / LW, 1 / LH); blit(brightPass, rtA);
     for (const w of [1, 2.2]) { blurPass.uniforms.tex.value = rtA.texture; blurPass.uniforms.dir.value.set(w / rtA.width, 0); blit(blurPass, rtB); blurPass.uniforms.tex.value = rtB.texture; blurPass.uniforms.dir.value.set(0, w / rtA.height); blit(blurPass, rtA); }
   }
+  u.suyo.value.copy(HEX_HEROE[me.cls] || HEX_HEROE.sword);
   const raya = clamp(Math.round(LH / viewH * 0.09), 1, 4); u.raya.value.set(raya, Math.max(1, raya - 1)); u.res.value.set(LW, LH); // the line keeps its weight when the camera comes closer
   u.ext.value.set(halfW, halfH); u.hero.value.set(hx, 0, hz); u.time.value = t; u.dith.value = tune.dither; u.expo.value = tune.exposure; u.viveza.value = CONFIG.fx_color ? tune.fx_color : 1; u.dawn.value = dawn; u.pain.value = fxs.pain;
   u.aoK.value = CHEAP ? 0 : tune.fx_ao; u.fogK.value = tune.fx_fog; u.bloomK.value = bloom;

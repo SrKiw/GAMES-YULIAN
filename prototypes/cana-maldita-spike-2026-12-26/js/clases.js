@@ -30,8 +30,8 @@ const TIROS = {
   sword(yaw) { // a fistful of pellets
     const n = tune.sw_pellets + SUM('proyectiles') * 2, h = rad(tune.sw_spread), grupo = {}, sx = Math.sin(yaw), sz = Math.cos(yaw);
     for (let i = 0; i < n; i++) tirar('perdigon', yaw + lerp(-h, h, n > 1 ? i / (n - 1) : 0.5) + (rng() - 0.5) * 0.07, { v: 30, r: 0.18, queda: alcanceTiro() * (0.92 + rng() * 0.08), dano: fuerza(N('shot_damage') / 3, 'tiro'), empuje: 2, peso: 0.7, perfora: SUM('perfora'), grupo });
-    fogonazo(me.x + sx * 0.7, me.z + sz * 0.7, yaw, 1.9, h * 1.5); blastLight(me.x + sx, me.z + sz, 7); empujon(-sx, -sz, 0.1); me.kx -= sx * 1.6; me.kz -= sz * 1.6; sfx.perdigon();
-    for (let i = 0; i < 5; i++) nube(me.x + sx * 1.1, 1.1, me.z + sz * 1.1, sx * 3 + (vr() - 0.5) * 2, 0.6, sz * 3 + (vr() - 0.5) * 2, 0.35, 0.22 + vr() * 0.2, TINT.dust);
+    fogonazo(me.x + sx * 1.6, me.z + sz * 1.6, yaw, 2, h * 1.9); blastLight(me.x + sx * 2, me.z + sz * 2, 7); empujon(-sx, -sz, 0.1); me.kx -= sx * 1.6; me.kz -= sz * 1.6; sfx.perdigon();
+    for (let i = 0; i < 5; i++) nube(me.x + sx * 2.2, 2, me.z + sz * 2.2, sx * 4 + (vr() - 0.5) * 2, 0.8, sz * 4 + (vr() - 0.5) * 2, 0.4, 0.26 + vr() * 0.2, TINT.dust);
   },
   archer(yaw) {
     const n = 1 + SUM('proyectiles'), grupo = {}; for (let i = 0; i < n; i++) tirar('virote', yaw + (i - (n - 1) / 2) * 0.11, { v: 44, r: 0.16, queda: alcanceTiro(), dano: fuerza(N('shot_damage'), 'tiro'), empuje: 5.5, peso: 0.9, perfora: tune.ar_pierce + SUM('perfora'), grupo });
@@ -39,17 +39,17 @@ const TIROS = {
   },
   heavy(yaw) { // a canister that bursts where it lands
     const n = 1 + SUM('proyectiles'); for (let i = 0; i < n; i++) tirar('bote', yaw + (i - (n - 1) / 2) * 0.24, { v: 17, r: 0.3, queda: alcanceTiro(), dano: fuerza(N('shot_damage'), 'tiro'), empuje: 0, peso: 2, perfora: 0, revienta: tune.he_shot_blast * MUL('area') });
-    const sx = Math.sin(yaw), sz = Math.cos(yaw); fogonazo(me.x + sx * 0.8, me.z + sz * 0.8, yaw, 1.2, 0.6, CLARO.violet); me.kx -= sx * 4; me.kz -= sz * 4; empujon(-sx, -sz, 0.12); sfx.lanzador();
+    const sx = Math.sin(yaw), sz = Math.cos(yaw); fogonazo(me.x + sx * 1.9, me.z + sz * 1.9, yaw, 1.3, 0.7, CLARO.violet); me.kx -= sx * 4; me.kz -= sz * 4; empujon(-sx, -sz, 0.12); sfx.lanzador();
   },
   mage(yaw, presa) { // a flare that looks for its body
     const n = 1 + SUM('proyectiles'); for (let i = 0; i < n; i++) tirar('bengala', yaw + (i - (n - 1) / 2) * 0.5, { v: 15, r: 0.24, queda: alcanceTiro() * 1.5, dano: fuerza(N('shot_damage'), 'tiro'), empuje: 5, peso: 0.9, perfora: SUM('perfora'), busca: 9, presa: presa ? presa.id : 0, salpica: tune.ma_shot_splash * MUL('area') });
-    fogonazo(me.x + Math.sin(yaw) * 0.7, me.z + Math.cos(yaw) * 0.7, yaw, 0.9, 0.5, CLARO.blue); sfx.bengala();
+    fogonazo(me.x + Math.sin(yaw) * 1.4, me.z + Math.cos(yaw) * 1.4, yaw, 1.1, 0.6, CLARO.blue); sfx.bengala();
   },
 };
 
 // ---- The keys --------------------------------------------------------------------------------------
 const cura = (cuanto, tinte = GOLD) => { // food and drink: each has his own
-  const h = Math.min(cuanto * MUL('cura'), maxVida() - state.hp); state.hp += h; hace('beber', 0.5, 0); me.drink = 0.5; pop(me.x, 2.6, me.z, '+' + Math.round(h), tinte, 28); burst(me.x, 0.6, me.z, 22, 2, brilloHeroe(), 0.08, 6, 0.8, 4);
+  const h = Math.min(cuanto * MUL('cura'), maxVida() - state.hp); state.hp += h; hace('beber', 0.5, 0); me.drink = 0.5; pop(me.x, 3.8, me.z, '+' + Math.round(h), tinte, 28); burst(me.x, 0.6, me.z, 22, 2, brilloHeroe(), 0.08, 6, 0.8, 4);
 };
 const REMEDIO = { key: 'F', cd: () => tune.f_cd, go() { sfx.drink(); cura(tune.f_heal); } };
 function esquivar(a, largo, dur, nombre = 'dash', tinte = TINT.smoke) { // out of everyone's reach while it lasts
@@ -64,9 +64,9 @@ const TECLAS = {
     } },
     KeyW: { key: 'W', cd: () => tune.w_cd, go() { // Los dos cañones
       const a = aim(), R = tune.w_range * MUL('alcance'), h = rad(tune.w_arc); face(a); hace('W', 0.36, 0.13); me.shot = 0.28; me.kx -= a.dx * 8; me.kz -= a.dz * 8; sfx.w(); shake(0.45); empujon(-a.dx, -a.dz, 0.3);
-      blastLight(me.x + a.dx * 1.6, me.z + a.dz * 1.6, 15); fogonazo(me.x + a.dx * 0.5, me.z + a.dz * 0.5, me.yaw, R * 0.82, h, CLARO.gold, 0.13);
-      for (let i = 0; i < 30; i++) { const b = me.yaw + (vr() - 0.5) * 2 * h, v = R * (3.2 + vr() * 2); spark(me.x + a.dx, 1.15, me.z + a.dz, Math.sin(b) * v, (vr() - 0.3) * 2.2, Math.cos(b) * v, 0.16 + vr() * 0.1, 0.07, TINT.gold, 0, 0.7); }
-      for (let i = 0; i < 9; i++) { const b = me.yaw + (vr() - 0.5) * 1.6 * h, v = 3 + vr() * 5; nube(me.x + a.dx * 1.2, 1, me.z + a.dz * 1.2, Math.sin(b) * v, 0.7, Math.cos(b) * v, 0.45 + vr() * 0.3, 0.3 + vr() * 0.35, TINT.dust); }
+      blastLight(me.x + a.dx * 1.6, me.z + a.dz * 1.6, 15); fogonazo(me.x, me.z, me.yaw, R, h, CLARO.gold, 0.14, 1.7, 1.4);
+      for (let i = 0; i < 30; i++) { const b = me.yaw + (vr() - 0.5) * 2 * h, v = R * (3.2 + vr() * 2); spark(me.x + a.dx * 1.8, 1.9, me.z + a.dz * 1.8, Math.sin(b) * v, (vr() - 0.3) * 2.2, Math.cos(b) * v, 0.16 + vr() * 0.1, 0.07, TINT.gold, 0, 0.7); }
+      for (let i = 0; i < 9; i++) { const b = me.yaw + (vr() - 0.5) * 1.6 * h, v = 3 + vr() * 5; nube(me.x + a.dx * 2, 1.7, me.z + a.dz * 2, Math.sin(b) * v, 0.7, Math.cos(b) * v, 0.45 + vr() * 0.3, 0.3 + vr() * 0.35, TINT.dust); }
       const b = { peso: 3, n: 0, sum: 0 }; let fx = 0, fz = 0;
       for (const f of foes) { const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) || 0.01; if (!alive(f) || aSector(dx, dz, me.yaw, h, R) >= f.hr) continue;
         const k = tune.w_knock * (1 - Math.min(1, d / R) * 0.45); b.sum += strike(f, fuerza(tune.w_damage, 'W') * (d < R * 0.4 ? 1.5 : 1), dx / d * k, dz / d * k, { tipo: 'W', peso: 3 }); b.n++; fx += f.x; fz += f.z; }
@@ -85,16 +85,16 @@ const TECLAS = {
     KeyD: correr(() => tune.d_cd, () => tune.d_dist, 0.17),
     KeyF: { key: 'F', cd: () => tune.sw_beer_cd, go() { // Una bien fría: she cures, and she climbs
       sfx.cerveza(); cura(tune.sw_beer_heal); me.jumo = Math.min(3 + SUM('jumo'), me.jumo + 1); me.jumoT = tune.sw_jumo_time; me.frio = tune.sw_cold_time; me.hipoT = 1.6;
-      pop(me.x, 3.3, me.z, ['', 'Una', 'Dos', '¡Tres!'][me.jumo] || '¡Otra!', '#ffe9a0', 24); for (let i = 0; i < 10; i++) nube(me.x, 1.6, me.z, (vr() - 0.5) * 5, 1 + vr() * 2, (vr() - 0.5) * 5, 0.4 + vr() * 0.3, 0.16 + vr() * 0.2, TINT.cold);
+      pop(me.x, 4.6, me.z, ['', 'Una', 'Dos', '¡Tres!'][me.jumo] || '¡Otra!', '#ffe9a0', 24); for (let i = 0; i < 10; i++) nube(me.x, 2.4, me.z, (vr() - 0.5) * 5, 1 + vr() * 2, (vr() - 0.5) * 5, 0.4 + vr() * 0.3, 0.16 + vr() * 0.2, TINT.cold);
     } },
   },
   archer: {
     KeyQ: { key: 'Q', cd: () => tune.ar_q_cd, go() { // Tesis de grado: it goes through the whole panel
-      const a = aim(); face(a); hace('Q', 0.34, 0.1); me.kx -= a.dx * 5; me.kz -= a.dz * 5; empujon(-a.dx, -a.dz, 0.16); fogonazo(me.x + a.dx * 0.7, me.z + a.dz * 0.7, me.yaw, 2.2, 0.35, CLARO.green); sfx.tesis();
+      const a = aim(); face(a); hace('Q', 0.34, 0.1); me.kx -= a.dx * 5; me.kz -= a.dz * 5; empujon(-a.dx, -a.dz, 0.16); fogonazo(me.x + a.dx * 1.4, me.z + a.dz * 1.4, me.yaw, 2.2, 0.4, CLARO.green); sfx.tesis();
       tirar('virote', me.yaw, { v: 46, r: tune.ar_q_width * MUL('area'), queda: tune.ar_q_range * MUL('alcance'), dano: fuerza(tune.ar_q_damage, 'Q'), empuje: 12, peso: 1.8, perfora: 999, tipoGolpe: 'Q', gordo: true });
     } },
     KeyW: { key: 'W', cd: () => tune.ar_w_cd, go() { // Espantá: back, and a fan of seven
-      const a = aim(), n = 7 + SUM('proyectiles'), h = rad(tune.ar_w_arc), grupo = {}; face(a); fogonazo(me.x + a.dx * 0.6, me.z + a.dz * 0.6, me.yaw, 2.4, h, CLARO.green);
+      const a = aim(), n = 7 + SUM('proyectiles'), h = rad(tune.ar_w_arc), grupo = {}; face(a); fogonazo(me.x + a.dx * 1.3, me.z + a.dz * 1.3, me.yaw, 2.4, h, CLARO.green);
       for (let i = 0; i < n; i++) tirar('virote', me.yaw + lerp(-h, h, i / (n - 1)), { v: 40, r: 0.17, queda: 9 * MUL('alcance'), dano: fuerza(tune.ar_w_damage, 'W'), empuje: 13, peso: 1.2, perfora: 1 + SUM('perfora'), tipoGolpe: 'W', grupo });
       const yaw = me.yaw; esquivar({ dx: -a.dx, dz: -a.dz }, tune.ar_w_back, 0.2, 'W', TINT.dust); me.yaw = yaw; sfx.abanico(); shake(0.2);
     } },
@@ -128,14 +128,14 @@ const TECLAS = {
     KeyQ: { key: 'Q', cd: () => tune.ma_q_cd, go() { // Cadena de oración: forward it to seven
       const a = aim(); face(a); hace('Q', 0.32, 0.08); sfx.cadena(); const R = tune.ma_q_range * MUL('alcance'); let f = null, best = 1e9;
       for (const v of foes) { if (!alive(v) || v.hid || near(v) - v.hr > R) continue; const k = Math.hypot(v.x - a.x, v.z - a.z) + near(v) * 0.15; if (k < best) { best = k; f = v; } }
-      const c = { x: me.x + a.dx * 0.6, y: 1.5, z: me.z + a.dz * 0.6, sig: f, quedan: Math.round(tune.ma_q_jumps + SUM('proyectiles') * 2), hit: new Set(), wait: 0, pop: null, peso: 1.4 };
+      const c = { x: me.x + a.dx * 0.6, y: 2.4, z: me.z + a.dz * 0.6, sig: f, quedan: Math.round(tune.ma_q_jumps + SUM('proyectiles') * 2), hit: new Set(), wait: 0, pop: null, peso: 1.4 };
       if (f) cadenas.push(c); else eslabon(c.x, c.y, c.z, me.x + a.dx * Math.min(a.d, R), 0.1, me.z + a.dz * Math.min(a.d, R));
     } },
     KeyW: { key: 'W', cd: () => tune.ma_w_cd, go() { // Limpia con sal
       const r = tune.ma_w_radius * MUL('area'); hace('W', 0.4, 0.12); sfx.sal(); estallar({ x: me.x, z: me.z, r, dur: 0.13, dano: fuerza(tune.ma_w_damage, 'W'), empuje: 11, peso: 1.8, tipo: 'W', tinte: CLARO.white }); campo('sal', me.x, me.z, r, tune.ma_w_time); burst(me.x, 1, me.z, 34, r * 2, TINT.salt, 0.08, 4, 0.5); shake(0.25); cutCane(me.x, me.z, r);
     } },
     KeyE: { key: 'E', cd: () => tune.ma_e_cd, go() { // Altar en vivo
-      const a = reach(aim(), tune.ma_e_range * MUL('alcance')); face(a); hace('E', 0.35, 0.1); sfx.altar(); campo('altar', a.x, a.z, tune.ma_e_reach * MUL('alcance'), tune.ma_e_time, { disparo: 0.4 }); burst(a.x, 0.5, a.z, 18, 4, TINT.blue, 0.09, 5, 0.6); cutCane(a.x, a.z, 1.4); pop(a.x, 3.4, a.z, 'En vivo', '#9fd8ff', 20);
+      const a = reach(aim(), tune.ma_e_range * MUL('alcance')); face(a); hace('E', 0.35, 0.1); sfx.altar(); campo('altar', a.x, a.z, tune.ma_e_reach * MUL('alcance'), tune.ma_e_time, { disparo: 0.4 }); burst(a.x, 0.5, a.z, 18, 4, TINT.blue, 0.09, 5, 0.6); cutCane(a.x, a.z, 1.4); pop(a.x, 4.2, a.z, 'En vivo', '#9fd8ff', 20);
     } },
     KeyR: { key: 'R', cd: () => tune.ma_r_cd, go() { // Despertar colectivo
       const a = reach(aim(), tune.ma_r_range * MUL('alcance')), t = tune.ma_r_time; face(a); hace('R', 0.6, 0.2); sfx.noches(t); campo('noches', a.x, a.z, tune.ma_r_radius * MUL('area'), t); lema(nombreTecla('KeyR'), 'Nadie les rezó. Alguien tenía que cobrar por hacerlo.', 1.9);
@@ -158,13 +158,13 @@ function recargar() { // a mark runs along the bar: [Space] inside the golden st
 function pulsoRecarga() { // [Space]
   if (me.cls !== 'archer' || me.emboscada > 0) return; const r = me.recarga; if (!r) { if (!recargar()) sfx.no(); return; }
   if (r.fallo || r.t < 0.15) return; const k = r.t / r.dur; horde.did.recarga = true; // a press the instant it began by itself was meant to begin it
-  if (k >= r.a && k <= r.b) { me.recarga = null; me.balas = me.cargador; me.rapido = true; me.veloz = Math.min(3, me.veloz + 1); me.velozT = tune.ar_light_time; horde.did.perfecta = true; sfx.cumlaude(me.veloz); pop(me.x, 2.8, me.z, '¡Cum laude!', '#a8ff9a', 28); burst(me.x, 0.5, me.z, 26, 5, TINT.green, 0.09, 5, 0.6); fxs.flash = Math.max(fxs.flash, 6); flash.position.set(me.x, 2, me.z); }
-  else { r.fallo = true; r.dur += tune.ar_jam; sfx.repite(); pop(me.x, 2.8, me.z, 'A repetir la materia', '#b5a8c8', 21); }
+  if (k >= r.a && k <= r.b) { me.recarga = null; me.balas = me.cargador; me.rapido = true; me.veloz = Math.min(3, me.veloz + 1); me.velozT = tune.ar_light_time; horde.did.perfecta = true; sfx.cumlaude(me.veloz); pop(me.x, 3.9, me.z, '¡Cum laude!', '#a8ff9a', 28); burst(me.x, 0.5, me.z, 26, 5, TINT.green, 0.09, 5, 0.6); fxs.flash = Math.max(fxs.flash, 6); flash.position.set(me.x, 2, me.z); }
+  else { r.fallo = true; r.dur += tune.ar_jam; sfx.repite(); pop(me.x, 3.9, me.z, 'A repetir la materia', '#b5a8c8', 21); }
 }
 function aplaudir(n) { if (me.cls !== 'heavy' || horde.dying) return; me.presion = Math.min(100, me.presion + n * MUL('presion')); } // the crowd warms up
 function ovacion() { // full: it goes off by itself
   me.presion = 0; horde.did.ovacion = true; const r = tune.he_cheer_radius * MUL('area'); estallar({ x: me.x, z: me.z, r, dur: 0.16, dano: fuerza(tune.he_cheer_damage, 'efecto'), empuje: 19, peso: 3, tipo: 'efecto', tinte: CLARO.violet, gordo: 1.3 });
-  sfx.ovacion(); shake(0.6); blastLight(me.x, me.z, 16); pop(me.x, 3, me.z, '¡Ovación!', '#e6c8ff', 32); burst(me.x, 2, me.z, 40, 6, TINT.violet, 0.1, 8, 0.9, 10); burst(me.x, 2, me.z, 20, 6, TINT.gold, 0.1, 8, 0.9, 10);
+  sfx.ovacion(); shake(0.6); blastLight(me.x, me.z, 16); pop(me.x, 4.2, me.z, '¡Ovación!', '#e6c8ff', 32); burst(me.x, 2, me.z, 40, 6, TINT.violet, 0.1, 8, 0.9, 10); burst(me.x, 2, me.z, 20, 6, TINT.gold, 0.1, 8, 0.9, 10);
 }
 function recursos(dt) { // everything that runs out on its own
   const m = me; m.cargador = Math.max(1, tune.ar_mag + SUM('cargador')); m.balas = Math.min(m.balas, m.cargador);
@@ -191,10 +191,10 @@ const EN_SUELO = {
     for (const f of foes) if (alive(f) && d(f)) { amarrar(f, tune.ar_e_slow, 0.2); if (vr() < 0.05) spark(f.x, 0.7, f.z, (vr() - 0.5) * 2, 2, (vr() - 0.5) * 2, 0.3, 0.09, TINT.white); } quema(q, dt, d, tune.ar_e_dps, 'E', '#a8ff9a'); },
   altar(q, dt) { // it goes live, and the blessings go out on their own
     if ((q.disparo -= dt) > 0) return; let f = null, bd = q.r; for (const v of foes) { if (!alive(v) || v.hid) continue; const d = Math.hypot(v.x - q.x, v.z - q.z) - v.hr; if (d < bd) { bd = d; f = v; } } if (!f) return; q.disparo = tune.ma_e_period / MUL('cadencia');
-    tirar('bendicion', Math.atan2(f.x - q.x, f.z - q.z) + (rng() - 0.5) * 0.9, { x: q.x, z: q.z, y: 1.7, v: 13, r: 0.26, queda: q.r * 1.6, dano: fuerza(tune.ma_e_damage, 'E'), empuje: 5, peso: 0.8, perfora: 0, busca: 11, presa: f.id, tipoGolpe: 'E' }); sfx.bendicion();
+    tirar('bendicion', Math.atan2(f.x - q.x, f.z - q.z) + (rng() - 0.5) * 0.9, { x: q.x, z: q.z, boca: 2.7, sale: 0, v: 13, r: 0.26, queda: q.r * 1.6, dano: fuerza(tune.ma_e_damage, 'E'), empuje: 5, peso: 0.8, perfora: 0, busca: 11, presa: f.id, tipoGolpe: 'E' }); sfx.bendicion();
   },
   noches(q, dt) { // draws them in, lets them go
-    const v = tune.ma_r_pull; for (const f of foes) { const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz); if (!alive(f) || d > q.r + f.hr || d < 0.3) continue; const s = Math.min(d, v * dt * (f.m > 9 ? 0.35 : 1)); f.x += dx / d * s; f.z += dz / d * s; f.lean = Math.max(f.lean, 0.3); f.leanA = Math.atan2(dx, dz); amarrar(f, 0.7, 0.1); }
+    const v = tune.ma_r_pull; for (const f of foes) { const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz); if (!alive(f) || d > q.r + f.hr || d < 0.3) continue; const s = Math.min(d, v * dt * (f.m > 9 ? 0.35 : f.m > 4 ? 0.6 : 1)); f.x += dx / d * s; f.z += dz / d * s; f.lean = Math.max(f.lean, 0.3); f.leanA = Math.atan2(dx, dz); amarrar(f, 0.7, 0.1); }
     if (vr() < 0.8) { const a = vr() * TAU, r = q.r * (0.6 + vr() * 0.4); spark(q.x + Math.cos(a) * r, 0.4, q.z + Math.sin(a) * r, -Math.cos(a) * r * 1.6, 0.8, -Math.sin(a) * r * 1.6, 0.5, 0.09, TINT.blue, 0, 0.5); }
     if (q.t <= 0) { estallar({ x: q.x, z: q.z, r: tune.ma_r_blast * MUL('area'), dur: 0.15, dano: fuerza(tune.ma_r_damage, 'R'), empuje: 20, peso: 4, tipo: 'R', sube: 6, tinte: CLARO.blue, gordo: 1.7 }); sfx.boom(); shake(1); blastLight(q.x, q.z, 30); burst(q.x, 1, q.z, 50, 9, TINT.blue, 0.13, 9, 0.8, 11); nubarron(q.x, q.z, 14, 3, TINT.cold, 0.7); }
   },

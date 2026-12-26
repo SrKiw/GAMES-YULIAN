@@ -302,12 +302,25 @@ function ranura(code, x, y) { // one key: its mark, what is left to wait, its le
   g.strokeStyle = !lista ? MALVA : gratis && Math.floor(fxs.time * 6) % 2 ? CREMA : tono(me.cls); g.lineWidth = gratis ? 4 : 2; g.strokeRect(x + 1, y + 1, L - 2, L - 2);
   if (!lista) rotulo(cd > 9.95 ? String(Math.ceil(cd)) : cd.toFixed(1), x + L / 2, y + 22, 17); caja(x + L - 20, y + L - 19, 18, 17, TINTA); rotulo(s ? s.key : code[3], x + L - 11, y + L - 10.5, 11, { c: lista ? CREMA : LILA, edge: 0 });
 }
+function flecha(s, hex, k) { // on the rim of the picture, towards whoever is out of it
+  const cx = W / 2, cy = H / 2 - 20, a = Math.atan2(s.y - cy, s.x - cx), q = Math.min(Math.abs((cx - 46) / Math.cos(a)), Math.abs((cy - 90) / Math.sin(a)));
+  g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.scale(k, k); for (const [c, d, e] of [[TINTA, 26, 20], [hex, 18, 13]]) { g.fillStyle = c; g.beginPath(); g.moveTo(d, 0); g.lineTo(e === 20 ? -15 : -10, -e); g.lineTo(e === 20 ? -15 : -10, e); g.fill(); } g.restore();
+}
+function dibujarRonda() { // where in the night he is, how many are left, how many plates he is still trusted for
+  const R = ronda, r = R.limpia && !state.won; text(`Nivel ${nivelActual.n} · ${nivelActual.nombre}`, W / 2, 18, 17, LILA); rotulo(`Ronda ${R.n} de ${R.de}`, W / 2, 46, 24, { c2: R.n === R.de ? ORO : '' });
+  if (r) text(R.n < R.de ? `Respiro: ${Math.ceil(R.pausa)}` : 'Se baja', W / 2, 79, 18, ORO); else if (!state.won) text(R.faltan === 1 ? 'Queda 1' : `Quedan ${R.faltan}`, W / 2, 79, 18, CREMA);
+  for (let i = 0; i < jornada.revivir; i++) icono('heavy', 'KeyF', 32 + i * 34, 86, 30, i < state.vidas ? 1 : 0.22); if (jornada.revivir) text(state.vidas ? 'platos fiados' : 'nadie te fía ya', 40 + jornada.revivir * 34, 104, 16, LILA, 'left');
+  if (r && !banner) { plate(W / 2 - 250, 100, 500, 84, 0.92, ORO); rotulo('Ronda limpia', W / 2, 124, 17, { c: ORO, edge: 0 }); text(`${R.almas} almas en ${mmss(R.dura)}   ·   mejor racha ×${state.best}`, W / 2, 158, 18, CREMA, 'center', false); }
+  const lim = medida(), dx = lim - Math.abs(me.x), dz = lim - Math.abs(me.z), d = Math.min(dx, dz); // the end of the level: said where it is
+  if (d < AVISO_LIMITE) { const x = dx < dz ? Math.sign(me.x) : 0, z = x ? 0 : Math.sign(me.z), a = worldToHud(me.x + x * 5, 1, me.z + z * 5), b = worldToHud(me.x, 1, me.z), l = Math.hypot(a.x - b.x, a.y - b.y) || 1, u = (a.x - b.x) / l, v = (a.y - b.y) / l, cx = clamp(b.x + u * 330, 190, W - 190), cy = clamp(b.y + v * 190, 210, H - 200), k = 0.55 + 0.45 * Math.abs(Math.sin(fxs.time * 5)); g.save(); g.globalAlpha *= clamp((AVISO_LIMITE - d) / 1.5, 0, 1);
+    sombra(cx - 190, cy - 17, 380, 60, 1.1, 40); const [f1, f2] = voz('limite', 'Fin del terreno', 'Por aquí no se sale'); letrero(f1, cx, cy, 16, 330, { c: ORO }); text(f2, cx, cy + 26, 16, CREMA); g.globalAlpha *= k; for (let i = 0; i < 3; i++) { const px = b.x + u * (90 + i * 26), py = b.y + v * (70 + i * 22), an = Math.atan2(v, u); g.save(); g.translate(px, py); g.rotate(an); g.strokeStyle = TINTA; g.lineWidth = 11; g.lineCap = 'round'; for (const c of [TINTA, ORO]) { g.strokeStyle = c; g.lineWidth = c === ORO ? 5 : 11; g.beginPath(); g.moveTo(-6, -16); g.lineTo(6, 0); g.lineTo(-6, 16); g.stroke(); } g.restore(); } g.restore(); }
+}
 function drawHUD() {
   g = ctx; const c = me.cls; acento = tono(c);
-  for (const f of foes) { // life over what is worth watching; an arrow when it is out of the picture
-    if (f.dead || f.hid || f.k === 'z' || f.rise > 0) continue; const s = worldToHud(lerp(f.px, f.x, ALPHA), f.k === 'b' ? 3 : 2.75, lerp(f.pz, f.z, ALPHA)), w = f.k === 'b' ? 92 : 58, hex = colorFoe(f);
-    if (s.x < 20 || s.x > W - 20 || s.y < 70 || s.y > H - 130) { if (f.k !== 'b') continue; const cx = W / 2, cy = H / 2 - 20, a = Math.atan2(s.y - cy, s.x - cx), q = Math.min(Math.abs((cx - 46) / Math.cos(a)), Math.abs((cy - 80) / Math.sin(a)));
-      g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.fillStyle = TINTA; g.beginPath(); g.moveTo(26, 0); g.lineTo(-15, -20); g.lineTo(-15, 20); g.fill(); g.fillStyle = f.st === 'wind' || f.st === 'charge' ? CREMA : hex; g.beginPath(); g.moveTo(18, 0); g.lineTo(-10, -13); g.lineTo(-10, 13); g.fill(); g.restore(); continue; }
+  const pocos = ronda.cola && !ronda.cola.length && ronda.faltan <= 8;
+  for (const f of foes) { // life over what is worth watching; an arrow when it is out of the picture, and for the last ones of a round
+    if (f.dead) continue; const s = worldToHud(lerp(f.px, f.x, ALPHA), f.k === 'b' ? 3 : 2.75, lerp(f.pz, f.z, ALPHA)), w = f.k === 'b' ? 92 : 58, hex = colorFoe(f), fuera = s.x < 20 || s.x > W - 20 || s.y < 70 || s.y > H - 130;
+    if (fuera && (f.k === 'b' || pocos)) { flecha(s, f.st === 'wind' || f.st === 'charge' ? CREMA : hex, f.k === 'b' ? 1 : 0.85); continue; } if (fuera || f.hid || f.k === 'z' || f.rise > 0) continue;
     caja(s.x - w / 2 - 3, s.y - 3, w + 6, 13, TINTA); caja(s.x - w / 2, s.y, w, 7, '#4a0f2a'); caja(s.x - w / 2, s.y, w * clamp(f.hp / f.max, 0, 1), 7, hex);
   }
   for (const p of pops) { const s = worldToHud(p.x, p.y + p.t * 1.3, p.z), cap = p.size * 0.74 * (1 + 0.4 * Math.max(0, 1 - p.t * 9)); g.globalAlpha = clamp((0.95 - p.t) * 3.2, 0, 1); rotulo(typeof p.v === 'number' ? String(Math.round(p.v)) : p.v, s.x, s.y, cap, { c: p.tint, fino: true }); g.globalAlpha = 1; }
@@ -325,7 +338,7 @@ function drawHUD() {
   if (typeof dibujarNivel === 'function') { g.save(); dibujarNivel(); g.restore(); } if (typeof dibujarObjetos === 'function') { g.save(); dibujarObjetos(24, 640); g.restore(); }
 
   // the edges: souls, the night, the streak
-  const left = Math.max(0, tune.run_length - state.t); rotulo(mmss(left), W / 2, 36, 28, { c: left < 25 ? ORO : CREMA }); text('para que cante el gallo', W / 2, 68, 17, LILA);
+  dibujarRonda();
   rotulo(String(state.kills), 32, 36, 26, { align: 'left', c2: acento }); text('almas devueltas', 34, 68, 17, LILA, 'left');
   if (state.streak > 4) { const p = clamp(horde.streakT / 2.6, 0, 1); rotulo(`racha ×${state.streak}`, W - 34, 36, 22, { c: ORO, align: 'right' }); caja(W - 188, 58, 154, 10, TINTA); caja(W - 186, 60, 150 * p, 6, ORO); }
   if (muted) keyLine('sin sonido [M]', W - 34, 92, 16, 'right', LILA);
@@ -334,7 +347,7 @@ function drawHUD() {
 
 // ---- The national broadcast: Doctor Leoncio Fernán, spokesman, explains the game --------------------------
 const CADENA = { // stands in for js/voces.js while it is not there
-  intro: ['Pueblo dominicano: les habla el Doctor Leoncio Fernán, vocero de un Gobierno que, en rigor, ya no existe.', 'El mundo dejó de contestar hace once días. Nosotros, por prudencia, tampoco contestamos.', 'Hay algo debajo de la caña. Lo dicen los informes; los que bajaron a escribirlos no han vuelto a firmar.', 'Por eso les encomiendo la Encomienda: bajar, averiguar qué le pasa al mundo y, si se puede, subir.', 'Aguanten hasta que cante el gallo. El Estado, desde aquí, los acompaña con la palabra.'],
+  intro: ['Pueblo dominicano: les habla el Doctor Leoncio Fernán, vocero de un Gobierno que, en rigor, ya no existe.', 'El mundo dejó de contestar hace once días. Nosotros, por prudencia, tampoco contestamos.', 'Hay algo debajo de la caña. Lo dicen los informes; los que bajaron a escribirlos no han vuelto a firmar.', 'Por eso les encomiendo la Encomienda: bajar, averiguar qué le pasa al mundo y, si se puede, subir.', 'Tres niveles, cuatro rondas en cada uno. El Estado, desde aquí, los acompaña con la palabra.'],
   pistas: {
     mover: 'Caminar, como bien decía un autor que no recuerdo, es la primera de las políticas públicas.', melee: 'El ciudadano de cerca recibe machete; el de lejos, plomo. Eso se llama equidad.', tajo: 'Una sola línea recta puede resolver lo que tres comisiones no han podido.',
     escopeta: 'El diálogo es fundamental. Y cuando el diálogo se agota, está la doble uve.', combo: 'Primero se crea la crisis; después se crea la solución. Es una metodología.', avanzar: 'Palante, siempre palante. Lo de atrás ya lo investigará quien corresponda.',
@@ -404,7 +417,7 @@ const PISTAS = {
   mover: ['[Clic derecho] en el suelo: camina', d => d.move], melee: ['De cerca pega solo. De lejos, dispara solo', d => d.cut && d.tiro], cartas: ['Cada alma da experiencia. Al subir de nivel, elige una carta', d => d.nivel],
   tajo: ['Apunta con el ratón y pulsa [Q]: atraviesa la fila', d => d.KeyQ], escopeta: ['[W]: escopetazo que los manda a volar', d => d.KeyW], combo: ['[E] prende fuego. Dispárale con [W] y revienta', d => d.combo], cerveza: ['[F]: una bien fría. Cura y sube el jumo', d => d.KeyF],
   recarga: ['[Espacio] recarga. Otra vez en la marca dorada: corres más', d => d.perfecta], ovacion: ['Pega y aguanta: sube la ovación. Llena, revienta sola', d => d.ovacion], testimonios: ['Nueve almas y la siguiente tecla sale gratis', d => d.gratis], teclas: ['[Q] [W] [E] van hacia donde apunta el ratón', d => d.KeyQ && d.KeyW && d.KeyE],
-  avanzar: ['[A] y clic: avanza pegando a todo lo que encuentre', d => d.amove], aros: ['El aro de color es donde entra el golpe. [H] lo apaga y lo enciende', d => d.KeyH], final: ['[D] esquiva · [R] la definitiva. Aguanta hasta que cante el gallo', d => d.KeyR && d.KeyD],
+  avanzar: ['[A] y clic: avanza pegando a todo lo que encuentre', d => d.amove], aros: ['El aro de color es donde entra el golpe. [H] lo apaga y lo enciende', d => d.KeyH], final: ['[D] esquiva · [R] la definitiva. Limpia cuatro rondas y bajas', d => d.KeyR && d.KeyD],
 };
 const LECCION = { sword: ['mover', 'melee', 'tajo', 'cartas', 'escopeta', 'combo', 'cerveza', 'avanzar', 'aros', 'final'], archer: ['mover', 'melee', 'recarga', 'cartas', 'teclas', 'avanzar', 'aros', 'final'], heavy: ['mover', 'melee', 'teclas', 'cartas', 'ovacion', 'avanzar', 'aros', 'final'], mage: ['mover', 'melee', 'teclas', 'cartas', 'testimonios', 'avanzar', 'aros', 'final'] };
 
