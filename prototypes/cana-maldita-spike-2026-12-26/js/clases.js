@@ -10,7 +10,7 @@ const reach = (a, r) => (a.d <= r ? a : { ...a, x: me.x + a.dx * r, z: me.z + a.
 const face = a => { me.yaw = Math.atan2(a.dx, a.dz); };
 const rad = g => g * Math.PI / 180;
 const hace = (nombre, dur, quieto) => { romperGolpe(); anim(nombre, dur); me.lock = quieto; }; // the body does the key: how long, and how much of it nailed to the ground
-const lema = (big, small, seg) => say(big.toUpperCase(), small, seg);
+const lema = (big, small, seg) => { const d = VOCES.definitiva && VOCES.definitiva[me.cls]; say(big.toUpperCase(), d && big === nombreTecla('KeyR') ? d[1] : small, seg); };
 const nombreTecla = code => FICHAS[me.cls].teclas[code][0];
 
 // ---- Weapons. Three blows each: which way the blade turns, what share of the class's arc it

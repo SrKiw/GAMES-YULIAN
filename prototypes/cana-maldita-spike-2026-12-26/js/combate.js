@@ -103,8 +103,7 @@ function amarrar(f, k, t) { f.frenoK = Math.max(f.frenoT > 0 ? f.frenoK : 0, k *
 function pausa(o, n, peso) { // the world holds its breath: longer for more bodies and a heavier hand, never past 0.09 s a blow. It runs on credit, so a slaughter does not turn into a slide show
   const mas = Math.min(0.09 - (o.parada || 0), 0.02 + 0.006 * n + 0.008 * peso, horde.aire); if (mas < 0.012) return; o.parada = (o.parada || 0) + mas; horde.aire -= mas; horde.stop = Math.max(horde.stop, mas * tune.hitstop / 0.045);
 }
-const LINES = [[10, 'Diez menos en la nómina', 'El capataz ni se enteró.'], [25, 'Bienaventurados los que descansan', 'porque a estos no los dejaron.'], [50, 'Medio batey en paz', 'La campana insiste. Tú también.'],
-  [100, 'Cien almas devueltas', 'El ingenio las descontará de tu paga.'], [200, 'Ni el diablo pidió tantas', 'Pregunta si buscas empleo fijo.'], [350, 'La tierra ya no cabe en la tierra', 'Evangelio de la Caña, última hoja.']];
+const LINES = VOCES.rachas || [];
 function kill(f, kx = 0, kz = 0, tipo = 'efecto', mio = true) {
   f.dead = 0.001; f.st = 'dead'; f.hid = false; const v = Math.hypot(kx, kz), yaw = Math.atan2(kx, kz);
   f.vy = 2.6 + Math.min(5, v * 0.24) + vr() * 1.5 + Math.max(0, f.vy) * 0.5; f.kx = kx * 0.62 / Math.sqrt(f.m); f.kz = kz * 0.62 / Math.sqrt(f.m); f.spin = (vr() - 0.5) * 9;
@@ -113,7 +112,7 @@ function kill(f, kx = 0, kz = 0, tipo = 'efecto', mio = true) {
   if (me.cls === 'mage' && !me.gratis && (me.novena = Math.min(tune.ma_novena, me.novena + 1 + SUM('novena'))) >= tune.ma_novena) { me.gratis = true; sfx.altar(); pop(me.x, 4, me.z, '¡Nueve testimonios!', '#9fd8ff', 26); }
   gancho('muerte', { f, kx, kz, tipo }); stain(f.x, f.z, f.k === 'b' ? 1.7 : 0.62 * f.esc); if (v > 6) stain(f.x + Math.sin(yaw) * 1.3, f.z + Math.cos(yaw) * 1.3, 0.4, false, yaw);
   burst(f.x, 1.1, f.z, f.k === 'z' ? 6 : 26, 4.5, TINT.blood, 0.13, 5); burst(f.x, 1.2, f.z, f.k === 'z' ? 4 : 20, 5, tinteDe(f), 0.11, 6); if (f.talla === 'grande') { shake(0.4); burst(f.x, 2, f.z, 18, 6, tinteDe(f), 0.17, 7); nubarron(f.x, f.z, 5, 1.5, TINT.dust, 0.5, 0.4); }
-  if (f.k !== 'z') { horde.stop = Math.max(horde.stop, 0.09 * tune.hitstop / 0.045); shake(f.k === 'b' ? 0.9 : 0.5); burst(f.x, 1.2, f.z, 18, 6, TINT.gold, 0.1, 6); if (f.k === 'b') { sfx.slam(); say('EL BACÁ VUELVE AL TRATO', 'Alguien, en una casa grande, acaba de perderlo todo.'); } }
+  if (f.k !== 'z') { horde.stop = Math.max(horde.stop, 0.09 * tune.hitstop / 0.045); shake(f.k === 'b' ? 0.9 : 0.5); burst(f.x, 1.2, f.z, 18, 6, TINT.gold, 0.1, 6); if (f.k === 'b') { sfx.slam(); say(VOCES.bacaMuere[0].toUpperCase(), VOCES.bacaMuere[1]); } }
   for (const [n, big, small] of LINES) if (state.streak === n && horde.said < n) { horde.said = n; say(big, small, 2.8); }
 }
 function hurt(d, x, z, push = 5) {
