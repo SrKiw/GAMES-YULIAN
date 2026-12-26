@@ -24,6 +24,10 @@ necesita de otra está escrito aquí; si falta algo, se añade sin romper lo que
 - (17:30, manda sobre lo anterior) «necesito hitbox de colores al rededor de los enemigos y tambien que se
   diferencien mas del ambiente y que haiga variaciones de colores no muy grande para ver los grupos de enemigos
   una paleta de colores saturada pero mas colorida».
+- (17:25, desde el portal, manda sobre la historia anterior) «La historia inicial es un grupo de sobrevivientes
+  militares que estan en una encomienda de descubrir que pasa en el mundo desde las entrañas de la republica
+  dominicana. Swordman (Aguesto Rodriguez) Archer (rudecindo caldeiro orgulloso Uasdiano) Mage (El ¨Guru¨ Pedrito)
+  Heavy (La masa Perez - Ex-Luchador Policia Nacional dominicano)».
 
 ## Dueños
 
@@ -52,7 +56,7 @@ anteriores; dentro de funciones, lo de todos.
 - PALETA NUEVA, saturada y colorida, con dither. Se acabó el hueso y negro. El mundo es frío y oscuro: tierra
   añil y malva, caña verde azulada con puntas lima, luna turquesa. Los enemigos son cálidos y claros y saltan
   sobre él: carmín, naranja y fucsia. Dorado = lo sagrado y los efectos del héroe. Cada héroe lleva el color
-  de su promesa: gold (Bebo), green (Casilda), violet (Theophilus), blue (Celimèn), siempre más claro y más
+  de su bengala: gold (Aguesto), green (Rudecindo), violet (La Masa), blue (El Gurú), siempre más claro y más
   saturado que el suelo. Regla de valores: el mundo vive en los tonos bajos; los cuerpos, en los altos.
 - CUADRILLAS: los zombis van por grupos de color parecido, para verlos venir como grupo. En la historia, el
   ingenio pintaba a cada cuadrilla de un color para contarla de lejos. Son tres vecinas:
