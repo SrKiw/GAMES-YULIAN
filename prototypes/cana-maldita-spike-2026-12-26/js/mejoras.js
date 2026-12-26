@@ -165,7 +165,7 @@ const OBJETOS = [
   { id: 'cuarzos', nombre: 'Los cuarzos', r: 'clase', cls: 'mage', tags: 'sal', max: 2, v: 7, oye: { testimonios: (d, o, n) => { curar(o.v * n); burst(me.x, 1, me.z, 20, 4, SALINO, 0.1, 6); } }, dice: o => `Cada vez que completas los testimonios te curas ${o.v}.`, chiste: 'Se cargan con la luna. La luna no da recibo.' },
   // Pacts: the devil keeps the books of the mill
   { id: 'contrato', nombre: 'El contrato indefinido', r: 'pacto', tags: '', max: 1, por: { dano: 1.6, cura: 0 }, dice: o => `Todo lo que haces pega un ${pct(o.por.dano - 1)} más.`, precio: () => 'Sin derecho a descanso: la F ya no te cura.', mide: ['dano', 'cura'], chiste: 'La duración la pone el contable.' },
-  { id: 'pluma', nombre: 'La pluma del contable', r: 'pacto', tags: 'rezo', max: 1, por: { enfria: 0.6 }, v: 4, oye: { habilidad: (d, o) => { state.hp = Math.max(1, state.hp - o.v); pop(me.x, 2.6, me.z, '-' + o.v, '#ff5a4a', 20); } }, dice: o => `Todas tus habilidades vuelven un ${pct(1 - o.por.enfria)} antes.`, precio: o => `Cada habilidad te cuesta ${o.v} de vida.`, mide: 'enfria', chiste: 'Tinta roja. No preguntes de quién.' },
+  { id: 'pluma', nombre: 'La pluma del contable', r: 'pacto', tags: '', max: 1, por: { enfria: 0.6 }, v: 4, oye: { habilidad: (d, o) => { state.hp = Math.max(1, state.hp - o.v); pop(me.x, 2.6, me.z, '-' + o.v, '#ff5a4a', 20); } }, dice: o => `Todas tus habilidades vuelven un ${pct(1 - o.por.enfria)} antes.`, precio: o => `Cada habilidad te cuesta ${o.v} de vida.`, mide: 'enfria', chiste: 'Tinta roja. No preguntes de quién.' },
   { id: 'extra', nombre: 'Las horas extra', r: 'pacto', tags: '', max: 1, suma: { cadencia: 0.4, xp: 0.3 }, v: 0.4, oye: { paso: (dt, o) => { if (horde.owed >= 0) horde.owed += o.v * dt * lerp(numero('spawn_start', 3), numero('spawn_end', 13), clamp(state.t / numero('run_length', 210), 0, 1)); } }, dice: o => `Pegas un ${pct(o.suma.cadencia)} más rápido y cobras un ${pct(o.suma.xp)} más de jornal.`, precio: o => `Llegan un ${pct(o.v)} más de muertos, hasta que cante el gallo.`, mide: 'cadencia', chiste: 'Voluntarias, dice aquí.' },
   { id: 'adelanto', nombre: 'El adelanto', r: 'pacto', tags: '', max: 1, por: { xp: 0.65 }, toma: () => { mj.elecciones.splice(1, 0, { nivel: me.nivel }, { nivel: me.nivel }); }, dice: () => 'Dos cartas más, ahora mismo.', precio: o => `El resto de la noche cobras un ${pct(1 - o.por.xp)} menos de jornal.`, mide: 'xp', chiste: 'Con intereses. Y los intereses, con los suyos.' },
   { id: 'seguro', nombre: 'El seguro de vida', r: 'pacto', tags: '', max: 1, por: { vida: 0.8 }, v: 1, oye: { mortal: (d, o) => levanta(o, 'SINIESTRO APROBADO', 'El contable firma. De mala gana.') }, dice: () => 'Si mueres te levantas con la vida entera, una vez.', precio: o => `La prima: un ${pct(1 - o.por.vida)} de tu vida máxima.`, mide: 'vida', chiste: 'El beneficiario es el ingenio.' },
@@ -205,6 +205,7 @@ const CONJUNTOS = {
   rezo: { 2: { dice: 'cada quince muertos cae una luz sobre el más fuerte.', oye: { muerte: () => { if (++mj.rezos >= 15) { mj.rezos = 0; const n = mj.cuenta.rezo >= 4 ? 3 : 1; despues(0.15, () => { for (const f of fuertes(n)) luzCae(f, 75, n > 1 ? 2.2 : 0); if (n > 1) curar(4); }); } } } },
     4: { dice: 'la luz cae sobre tres, y te cura 4.' } },
 };
+const mayus = s => s[0].toUpperCase() + s.slice(1);
 const etiquetas = o => (o.tags ? o.tags.split(' ') : []);
 
 // The stat a card shows as before and after, read from the real game so it never lies.
@@ -239,7 +240,7 @@ function tomar(id) { // the only way an object gets in
   for (const [d, n] of defs) for (const k in d.oye) (mj.oyen[k] ||= []).push([d.oye[k], d, n]);
   Object.assign(me.mods, modsDe(defs, true)); if (o.toma) o.toma(o);
   state.hp = clamp(state.hp + Math.max(0, maxVida() - antes), 1, maxVida()); // more life comes full
-  for (const t in cuenta) for (const k of [4, 2]) if (cuenta[t] >= k && (viejo[t] || 0) < k) { say(`${k === 2 ? 'Dos' : 'Cuatro'} de ${t}`.toUpperCase(), CONJUNTOS[t][k].dice[0].toUpperCase() + CONJUNTOS[t][k].dice.slice(1), 3.6); break; }
+  for (const t in cuenta) for (const k of [4, 2]) if (cuenta[t] >= k && (viejo[t] || 0) < k) { say(`${k === 2 ? 'Dos' : 'Cuatro'} de ${t}`.toUpperCase(), mayus(CONJUNTOS[t][k].dice), 3.6); break; }
 }
 function avisar(cuando, d) { // the hook reaches every object that listens; our own blows reach none
   if (cuando === 'golpe') { if (d.f.espanto) return deshacer(d.f); if (dentro || d.tipo === 'efecto') return; }
@@ -267,14 +268,15 @@ function espantos(dt) {
 function deshacer(f) { if (f.dead) return; f.dead = 9; f.st = 'dead'; burst(f.x, 1, f.z, 22, 1.8, [0.9, 0.6, 1.8], 0.26, 3, 0.8, -1); if (every('espanto', 8)) hiss(0.3, 'bandpass', 1400, 500, 0.2, 3); f.y = -9; }
 
 // ---- What flies, turns and lies on the ground -------------------------------------------------------
-const vivo3 = new THREE.MeshBasicMaterial({ vertexColors: true }); vivo3.color.setScalar(1.5); // flat and loud: it has to read over a horde
-const bandada = (partes, caben, mat = vivo3) => { const m = instanced(geo(partes), mat, caben, false); let n = 0; scene3.add(m); m.count = 0;
+// Flat and loud, with ink round it: this opacity is the signature motor.js reads as "a colour as it is". A motor that does not read it draws it plain.
+const plano = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.NoBlending, opacity: -121 });
+const bandada = (partes, caben, mat = plano) => { const m = instanced(geo(partes), mat, caben, false); let n = 0; if (mat === plano) { const a = m.geometry.attributes.color.array; for (let i = 0; i < a.length; i++) a[i] = Math.pow(a[i], 0.4545); } scene3.add(m); m.count = 0;
   const b = { vacia() { n = 0; return b; }, lista() { m.count = n; m.instanceMatrix.needsUpdate = true; return b; },
     pon(x, y, z, yaw = 0, pitch = 0, roll = 0, sx = 1, sy = sx, sz = sx) { if (n < caben) m.setMatrixAt(n++, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(pitch, yaw, roll, 'YXZ')), _s.set(sx, sy, sz))); } }; return b; };
 const COSAS = {
-  llama: bandada([P('cone', [0.26, 0.5, 0.26], [0, 0.22, 0], '#ffb52a'), P('ball', [0.24, 0.24, 0.24], [0, 0, 0], '#ffe27a')], 170, glowMat),
-  velon: bandada([P('cyl', [0.3, 0.8, 0.3], [0, 0, 0], '#fff0cf'), P('cyl', [0.32, 0.2, 0.32], [0, -0.1, 0], '#a24bff'), P('cone', [0.24, 0.5, 0.24], [0, 0.68, 0], '#ffc21a'), P('ball', [0.2, 0.2, 0.2], [0, 0.5, 0], '#ffffff')], 4),
-  mocha: bandada([P('box', [0.09, 0.3, 1.15], [0, 0, 0.35], '#e9efff'), P('box', [0.09, 0.42, 0.34], [0, 0.04, 0.92], '#ffffff'), P('box', [0.13, 0.17, 0.42], [0, -0.03, -0.42], '#b5622a')], 4),
+  llama: bandada([P('cone', [0.3, 0.52, 0.3], [0, 0.25, 0], '#ffb000'), P('ball', [0.32, 0.32, 0.32], [0, 0, 0], '#ffb000'), P('ball', [0.2, 0.26, 0.2], [0.05, 0.02, 0.09], '#fff6b8')], 170),
+  velon: bandada([P('cyl', [0.3, 0.8, 0.3], [0, 0, 0], '#fff0cf'), P('cyl', [0.32, 0.2, 0.32], [0, -0.1, 0], '#a24bff'), P('cone', [0.3, 0.58, 0.3], [0, 0.72, 0], '#ff8a1a'), P('ball', [0.24, 0.3, 0.24], [0, 0.56, 0], '#ffe14d')], 4),
+  mocha: bandada([P('box', [0.36, 0.1, 1.2], [0, 0, 0.35], '#c9d6ff'), P('box', [0.5, 0.1, 0.4], [0.05, 0, 0.92], '#c9d6ff'), P('box', [0.1, 0.12, 1.5], [0.2, 0.01, 0.45], '#ffffff'), P('box', [0.2, 0.15, 0.48], [0, 0, -0.46], '#b5622a')], 4), // flat side up, or from above it is a thread
   chancleta: bandada([P('box', [0.56, 0.13, 1.2], [0, 0, 0], '#2f9bff'), P('box', [0.5, 0.05, 1.1], [0, 0.08, 0], '#5ff0ff'), P('box', [0.5, 0.1, 0.13], [0, 0.17, 0.18], '#fff3d6', [0, 0.5, 0]), P('box', [0.5, 0.1, 0.13], [0, 0.17, 0.18], '#fff3d6', [0, -0.5, 0])], 2),
   charco: bandada([P('cyl', [2, 0.03, 1.7], [0, 0, 0], '#6b2f1c'), P('cyl', [1.4, 0.04, 1.1], [0.1, 0.005, -0.1], '#a8521f'), P('cyl', [0.5, 0.05, 0.2], [-0.3, 0.01, 0.3], '#ffb52a')], 16),
   haz: bandada([P('box', [1, 1, 1], [0, 0, 0], '#ffe27a')], 8, glowMat),
@@ -372,6 +374,7 @@ const PLANCHA = { fuego: ['#c2183a', '#ff5a1f', '#ffc83a'], sal: ['#1b78d8', '#3
   pacto: ['#1c0312', '#8a0012', '#ff1a1a'], mov: ['#07505c', '#17b8b0', '#9dfff0'], fue: ['#7a2408', '#f0651a', '#ffd08a'], int: ['#3c1580', '#9a4dff', '#f0ccff'] };
 const RAREZAS = { comun: ['Común', '#0a8a86', '#1fd1ba', '#c4fff2'], rara: ['Rara', '#a80f74', '#ff45b5', '#ffd0ee'], reliquia: ['Reliquia', '#d97a00', ORO, '#fff5b0'], clase: ['', '', '', ''], pacto: ['Pacto', '#8a0010', '#ff1a1a', '#ffc4b8'], guali: ['', '#4c7a00', LIMA, '#efffb0'] };
 const HEROES = { gold: ['#c97a00', '#ffc21a', '#fff5b0'], green: ['#0f8a3c', '#35e06a', '#d3ffd9'], violet: ['#5a1fc0', '#a05cff', '#e8d4ff'], blue: ['#1546c9', '#3d93ff', '#d0e8ff'] };
+const CORTO = { sword: 'Aguesto', archer: 'Rudecindo', heavy: 'La Masa', mage: 'El Gurú' }; // as they are called on the card's tab
 const tintasDe = o => (o.r === 'clase' ? HEROES[FICHAS[o.cls].color] : RAREZAS[o.r].slice(1));
 const SELLOS = { fuego: '...x/..xx/..xxx.x/.xxxxxx/.xx.xxx/.x...xx/.xx..x/..xxxx', sal: '...x/..xxx/.xx.xx/xx...xx/.xx.xx/..xxx.x/...x.xxx/......x', hierro: 'xx....xx/xx....xx/xx....xx/xx....xx/xxx..xxx/.xxxxxx/..xxxx', ron: '...xx/...xx/...xx/..xxxx/.xxxxxx/.x....x/.xxxxxx/.xxxxxx', rezo: '...xx/...xx/.xxxxxx/.xxxxxx/...xx/...xx/...xx/...xx' };
 const DIBUJOS = {
@@ -381,7 +384,7 @@ const DIBUJOS = {
   lima: '.............hh/............hwHh/...........hwHhH/..........hwHhH/.........hwHhH/........hwHhH/.......hwHhH/......hwHhH/.....hwHhH/....hwHhH/...gghhH/..mgggH/.mrmgg/mmmM/mrM/.M',
   montante: '...........y..y/.........o..yy/..........oyyyo/.........yoywyyy/........rr.yyyo/.......rrrroy.y/......rbbrr.o/.....rrbbrr/....grrrrr/...grrrrr/...ogrrr/...oogg/....om/...m/..m/.m',
   guira: '/....gggggggg/...gwwwwwwwwg/...hhhhhhhhhH/...hHhHhHhHhH..m/...hhhhhhhhhH..m/...hhHhHhHhhH.mm/...hhhhhhhhhH.m/...hHhHhHhHhHmm/...hhhhhhhhhHrr/...hhHhHhHhhHrr/...hhhhhhhhhHr/...hHhHhHhHhH/...ggggggggGG/....GGGGGGGG',
-  tenis: '//.......bbb/......baaab/......babaab/......bbabab/.....baababaa/....baaabaaaab/..bbaaaaaaaaaab/.baaraaaaaaaaaab/baarraaaaaaaaaab/barraaaaaaraaaab/bbbbbbbbbbbbbbbb/bcbcbcbcbcbcbcbb/.bbbbbbbbbbbbbb',
+  tenis: '//.........bbbb/........baaaab/........bawaab/.......bawaaab/......bwaaaaab/.....bawaaaaab/...bbaawaaaarb/.bbaaaaaaaarrb/baaaarraaarrab/baaaaarrrrraab/bbbbbbbbbbbbbbb/bcbbcbbcbbcbbcb/.bbbbbbbbbbbbb',
   trompo: '.......bb/......b..b/.......bb/......MMMM/...rrrrrrrrrr/..rwrrrrrrrrrr/..gggggggggggg/..yyyyyyyyyyyg/..oooooooooooo/...rrrrrrrrrr/....gggggggg/.....oooooo/......rrrr/.......hH/.......hH/........H',
   chichigua: '.......rg/......rrgg/.....rrrggg/....rrrrgggg/...rrrrrggggg/..mmmmmmmmmmmm/...aaaaavvvvv/....aaaavvvv/.....aaavvv/......aavv/.......av/.......b/.....ffb/......fbff/........bf/.......b',
   abanico: '/..pppppppppppp/.pbbbbbggbbbbbp/.pbbbbbggbbbbbp/.pbbbggggggbbbp/.pbbbggggggbbbp/.pbbbbbggbbbbbp/.pbbbbbggbbbbbp/.pbbbbbggbbbbbp/.pbaaaabbaaaabp/.pbbbbbbbbbbbbp/..pppppmmppppp/.......mM/.......mM/.......mM/.......mM',
@@ -391,7 +394,7 @@ const DIBUJOS = {
   jabon: '...........tt/..tt......twwt/.twwt.....twwt/.twwt......tt/..tt..tt/......tt/....gggggggggg/...gyyyyyyyygG/..gyyyyyyyygGG/.gggggggggggGG/.ggGGgGgGGggGG/.gGgggGgGgGgGG/.ggGGgGgGGggG/.gggggggggggG/.GGGGGGGGGGG',
   ficha: '/.....GGGGGG/...GGyyyyggGG/..GyygggggggGG/..GyggMMMMgggG/.GyggMggggMgggG/.GygMgg..ggMggG/.GygMg....gMggG/.GggMg....gMggG/.GggMgg..ggMggG/.GgggMggggMgggG/..GgggMMMMgggG/..GGgggggggGGG/...GGggggggGG/.....GGGGGG',
   alcoholado: '.......MM/.......mM/.......vv/.......vV/......vvvV/.....vvvvvV/....vvtvvvvV/....vtvvvvvV/....bbbbbbbb/....baaaaaab/....bbbffbbb/....baaaaaab/....bbbbbbbb/....vtvvvvvV/....VVVVVVVV',
-  bacalao: '/.....w....w//....cccccc/..ccbbbbbbcc..cc/.cbbcbcbcbbbccbc/cbkbbcbcbcbbbbbc/cbbbcbcbcbbbbbc/cbbbbcbcbcbbbbbc/.cbbcbcbcbbbccbc/..ccbbbbbbcc..cc/....cccccc//..w....w....w/.....w....w',
+  bacalao: '/w......w......w/...cccc/..cbbbbcc....cc/.cbkbbbbbc..cbbc/cbbbbbbbbbccbbbc/cbbccbbcbbbbbbc/.cbbbbbbbbbbbbc/cbbccbbcbbbbbbbc/cbbbbbbbbbccbbbc/.cbbbbbbbc..cbbc/..cbbbbcc....cc/...cccc/..w.....w....w/....w......w',
   vale: '/..bbbbbbbbbb/..bbbbbbbbbbc/..baaaaabbbbcc/..bbbbbbbbbbbb/..baaaaaaaabbb/..bbbbbbbbbbbb/..baaaaaaabbbb/..bbbbbbrrrrbb/..baaabrrbbrrb/..bbbbbrbrrbrb/..baaabrbrrbrb/..bbbbbrrbbrrb/..bbbbbbrrrrbb/..c.cc.cc.cc.c',
   quiniela: '/.ff.ff.ff.ff.ff/.ffffffffffffff/.fbbbbbbbbbbbbf/.fbaaabbbaaabbf/.fbababbbbbabbf/.fbababbbbabbbf/.fbababbbbabbbf/.fbaaabbbbabbbf/.fbbbbbbbbbbbbf/.fggggggggggggf/.ffffffffffffff/.ffbffbffbffbff/.ff.ff.ff.ff.ff',
   caneca: '.......GG/......gggG/......gggG/.....hhhhhH/....hhhhhhhH/...hhwhhhhhhH/...hwhhhhhhhH/...hwhrrrrhhH/...hhhrbbrhhH/...hhhrbbrhhH/...hhhrrrrhhH/...hhhhhhhhhH/...hhhhhhhhhH/...hhhhhhhhHH/....HHHHHHHH',
@@ -401,7 +404,7 @@ const DIBUJOS = {
   tripleta: '/.....rrrrrr/....rrbbbbrr/....rbbrrbbr/....rbbrrbbr/....rrbbbbrr/.....rrrrrr/.aaaaaa..gggggg/aabbbbaaggbbbbgg/abbaabbagbbggbbg/abbaabbagbbggbbg/aabbbbaaggbbbbgg/.aaaaaa..gggggg',
   cable: '.........y/......y..yy..y/.......yywwyy/......yywwwyyy/........ywwy/.......oy.yy.y/......oo...y/.....oo/....aao/...aaaA/..aaaA/..aaA/..aaaA/...aaaaaaA/....aaaaaaaaaA/........aaaaaaaA',
   navajita: '/..hhhhhhhhhhhh/.hwwwwwwwwwwwwh/.hhhhhhhhhhhhhH/.hhhkkhhhhkkhhH/.hhkkkkkkkkkkhH/.hhhkkhhhhkkhhH/.hhhhhhhhhhhhhH/.hwwwwwwwwwwwwH/..HHHHHHHHHHHH/.......b/......b/....ffb.ff/......bff/.......b...ff/........bbbb',
-  fotuto: '/....bb/...bfbbb/..bbbfbbbb/..bfbbbbbbbb/.bbbbbbbffbbbb/.bfbbbffffffbbb/.bbbbffrrrrfffb/..bbbfrrrrrrffb/..bbbffrrrrrffb/...bbbffrrrfff/....bbbfffffb/.....bbbbbbb/.......bbbb/........bbc/..........c',
+  fotuto: '..........bb/.........bffb/........bfccfb/.......bfcbbcfb/......bbfcccfbb/....bbbbbffbbbbb/...bbcbbbbbbcbbb/..bbbbbcbbcbbbbb/.bbbffffffbbbbb/bbbffrrrrffbbb/bbffrrrrrrfbb/bbffrrrrrffb/.bbffrrfffb/..bbbffffb/....bbbbb',
   cafe: '....w....w/.....w....w/....w....w/.....w....w//..bbbbbbbbbb/..bMMMMMMMMbbb/..bbMMMMMMbb..b/..bbbbbbbbbb..b/..bbbappabbb..b/..bbappppabbbb/..bbbappabbb/...bbbbbbbb/....bbbbbb/.cccccccccccc/..cccccccccc',
   vitilla: '.............mm/............mmmM/...rrr.....mmmM/..rbbbr...mmmM/.rbgggbr.mmmM/.rbgggbrmmmM/.rbgggbmmmM/..rbbbmmmM/...rrmmmM/....mmmM/...mmmM/..bbmM/.bbbb/bbbb/.bb',
   medallita: '...h........h/....h......h/.....h....h/......h..h/.......gg/.....gggggg/...ggttttttgg/...gttyyyyttg/..gttybbbbyttg/..gtyabbbbaytg/..gtaaabbaaatg/..gtaaafbaaatg/...gaaabbaaag/...ggaaaaaagg/.....gggggg',
@@ -494,7 +497,7 @@ function conjuntoDe(o) { // the set this card brings nearest: [tag, how many he 
   let mejor = null; for (const t of etiquetas(o)) { const n = (mj.cuenta[t] || 0) + 1, meta = n <= 2 ? 2 : 4; if (n > 4) continue; const falta = meta - n; if (!mejor || falta < mejor[2] - mejor[1]) mejor = [t, n, meta, falta === 0]; } return mejor;
 }
 const CW = 300, CH = 484, HUECO = 34, CX = (W - 3 * CW - 2 * HUECO) / 2, CY = 118, VUELO = 30; // VUELO: air round the card on its canvas, for horns and shadow
-function pintarCarta(id, i) {
+function pintarCarta(id, i, px = 18) { // px: the letter of the words; it goes down a point at a time until everything fits
   const o = POR_ID[id], q = canvas.width / W, t = lienzo(Math.ceil((CW + VUELO * 2) * q), Math.ceil((CH + VUELO * 2) * q)), c = t.getContext('2d'), [osc, col, cla] = tintasDe(o), n = tengo(id), tag = o.r === 'pacto' ? 'pacto' : etiquetas(o)[0] || '';
   c.scale(q, q); c.translate(VUELO, VUELO); c.imageSmoothingEnabled = false; const M = { comun: 9, rara: 12, reliquia: 14, clase: 14, pacto: 12 }[o.r];
   if (o.r === 'pacto') { c.fillStyle = TINTA; for (let k = 0; k < 11; k++) for (const [y, s] of [[0, -1], [CH, 1]]) { const x = 15 + k * 27; c.beginPath(); c.moveTo(x - 17, y); c.lineTo(x, y + s * (15 + (k % 2) * 7)); c.lineTo(x + 17, y); c.fill(); } } // the edge burns
@@ -506,24 +509,24 @@ function pintarCarta(id, i) {
   if (o.r === 'pacto') { c.fillStyle = '#ff7a4a'; for (let k = 0; k < 24; k++) { c.beginPath(); c.moveTo(k * 13 - 4, CH); c.lineTo(k * 13 + 3, CH - 9 - (k * 7) % 5); c.lineTo(k * 13 + 9, CH); c.fill(); } }
   c.restore(); caja3(c, M - 3, M - 3, CW - M * 2 + 6, CH - M * 2 + 6, TINTA); caja3(c, M, M, CW - M * 2, CH - M * 2, o.r === 'pacto' ? '#31051a' : ANIL);
   // the picture
-  const px = 20, py = 20, pw = 260, ph = 168; caja3(c, px - 3, py - 3, pw + 6, ph + 6, TINTA); c.drawImage(fondo(tag, o.r, pw / 4, ph / 4), px, py, pw, ph);
+  const ix = 20, py = 20, pw = 260, ph = 168; caja3(c, ix - 3, py - 3, pw + 6, ph + 6, TINTA); c.drawImage(fondo(tag, o.r, pw / 4, ph / 4), ix, py, pw, ph);
   c.drawImage(estampa(id, PLANCHA[tag][0]), CW / 2 - 64, py + ph / 2 - 64, 144, 144); c.drawImage(estampa(id), CW / 2 - 72, py + ph / 2 - 72, 144, 144);
   if (o.r === 'pacto') { c.fillStyle = TINTA; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(CW / 2 + s * 150, 12); c.quadraticCurveTo(CW / 2 + s * 176, -12, CW / 2 + s * 158, -30); c.quadraticCurveTo(CW / 2 + s * 150, -6, CW / 2 + s * 108, 2); c.fill(); c.fillStyle = CREMA; c.beginPath(); c.moveTo(CW / 2 + s * 147, 5); c.quadraticCurveTo(CW / 2 + s * 168, -9, CW / 2 + s * 157, -23); c.quadraticCurveTo(CW / 2 + s * 148, -4, CW / 2 + s * 118, 1); c.fill(); c.fillStyle = TINTA; } }
   // its number is the key that takes it, as on a lottery card
   c.fillStyle = TINTA; c.beginPath(); c.arc(38, 38, 23, 0, TAU); c.fill(); c.fillStyle = CREMA; c.beginPath(); c.arc(38, 38, 19, 0, TAU); c.fill(); letra(c, String(i + 1), 38, 39, 27, TINTA);
-  if (o.max > 1 && o.max < 9) { const w = o.max * 14 + 6; caja3(c, px + pw - w - 4, py + 6, w, 19, TINTA); for (let k = 0; k < o.max; k++) { const x = px + pw - w + 6 + k * 14, y = py + 15.5; c.fillStyle = k < n ? col : k === n ? CIFRA : '#4a3f94'; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 6, y); c.lineTo(x, y + 6); c.lineTo(x - 6, y); c.fill(); } }
-  const nombre = o.r === 'clase' ? 'Solo ' + FICHAS[o.cls].nombre.split(' ').slice(FICHAS[o.cls].nombre[0] === 'L' || FICHAS[o.cls].nombre[0] === 'E' ? 0 : 0, FICHAS[o.cls].nombre[0] === 'L' || FICHAS[o.cls].nombre[0] === 'E' ? 2 : 1).join(' ') : RAREZAS[o.r][0];
+  if (o.max > 1 && o.max < 9) { const w = o.max * 14 + 6; caja3(c, ix + pw - w - 4, py + 6, w, 19, TINTA); for (let k = 0; k < o.max; k++) { const x = ix + pw - w + 6 + k * 14, y = py + 15.5; c.fillStyle = k < n ? col : k === n ? CIFRA : '#4a3f94'; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 6, y); c.lineTo(x, y + 6); c.lineTo(x - 6, y); c.fill(); } }
+  const nombre = o.r === 'clase' ? 'Solo ' + CORTO[o.cls] : RAREZAS[o.r][0];
   c.font = `bold 15px ${FONT}`; const rw = c.measureText(nombre.toUpperCase()).width + 30; caja3(c, CW / 2 - rw / 2 - 3, py + ph - 14, rw + 6, 30, TINTA); caja3(c, CW / 2 - rw / 2, py + ph - 11, rw, 24, col); letra(c, nombre.toUpperCase(), CW / 2, py + ph + 2, 15, o.r === 'pacto' ? '#ffffff' : TINTA);
   // the words
-  const tit = o.nombre.toUpperCase(); letra(c, tit, CW / 2, 226, ajusta(c, tit, 258, 25, 15), cla); let y = parrafo(c, o.dice(o), CW / 2, 246, 252, 17, 21, CREMA);
-  if (o.precio) { caja3(c, CW / 2 - 40, y + 5, 80, 2, col); y = parrafo(c, o.precio(o), CW / 2, y + 11, 252, 17, 21, '#ff9d8f', { cifras: '#ff6a5a' }); }
+  const tit = o.nombre.toUpperCase(); letra(c, tit, CW / 2, 226, ajusta(c, tit, 258, 25, 15), cla); let y = parrafo(c, o.dice(o), CW / 2, 246, 256, px, px + 4, CREMA);
+  if (o.precio) { caja3(c, CW / 2 - 40, y + 5, 80, 2, col); y = parrafo(c, o.precio(o), CW / 2, y + 11, 256, px, px + 4, '#ff9d8f', { cifras: '#ff6a5a' }); }
   for (const [k, a, b] of cambios(o)) { y += 5; caja3(c, 26, y, CW - 52, 27, 'rgba(255,255,255,.1)'); const t1 = `${k}  `, w1 = (c.font = `normal 16px ${FONT}`, c.measureText(t1).width), t2 = a, w2 = c.measureText(t2).width, w3 = (c.font = `bold 20px ${FONT}`, c.measureText(b).width), x0 = CW / 2 - (w1 + w2 + 34 + w3) / 2;
     letra(c, t1, x0, y + 14, 16, '#d8d0ff', { al: 'left', peso: 'normal' }); letra(c, t2, x0 + w1, y + 14, 16, '#d8d0ff', { al: 'left', peso: 'normal' }); flecha(c, x0 + w1 + w2 + 8, y + 14, CIFRA); letra(c, b, x0 + w1 + w2 + 34, y + 14, 20, CIFRA, { al: 'left' }); y += 27; }
   const s = conjuntoDe(o), chiste = lineas(c, o.chiste, 256, 15), yc = CH - 18 - chiste * 18; y += 8;
   if (etiquetas(o).length) { let x = CW / 2 - (etiquetas(o).length * 92 - 8) / 2; for (const g3 of etiquetas(o)) { const T = PLANCHA[g3], k = (mj.cuenta[g3] || 0) + 1; caja3(c, x - 2, y - 2, 88, 26, TINTA); caja3(c, x, y, 84, 22, T[1]); sello(c, g3, x + 6, y + 3, 2, TINTA); letra(c, `${g3} ${k}`, x + 54, y + 12, 15, TINTA); x += 92; } y += 27;
-    if (s) y = parrafo(c, `${s[3] ? '¡Con esta, ' : 'Con '}${s[2]} de ${s[0]}${s[3] ? '!' : ''}: ${CONJUNTOS[s[0]][s[2]].dice}`, CW / 2, y, 258, 15, 18, s[3] ? CIFRA : '#d8d0ff', { cifras: s[3] ? CIFRA : PLANCHA[s[0]][2] }); }
+    if (s) y = parrafo(c, s[3] ? `¡Con esta van ${s[2]} de ${s[0]}! ${mayus(CONJUNTOS[s[0]][s[2]].dice)}` : `Con ${s[2]} de ${s[0]}: ${CONJUNTOS[s[0]][s[2]].dice}`, CW / 2, y, 258, 15, 18, s[3] ? CIFRA : '#d8d0ff', { cifras: s[3] ? CIFRA : PLANCHA[s[0]][2] }); }
   parrafo(c, o.chiste, CW / 2, yc, 256, 15, 18, o.r === 'pacto' ? '#ffb8ac' : '#b9aef5', { cur: true, cifras: '' });
-  t.sobra = yc - y; return t; // sobra: what a check looks at, so no text ever steps on another
+  t.sobra = yc - y; return t.sobra < 4 && px > 15 ? pintarCarta(id, i, px - 1) : t;
 }
 function lineas(c, s, w, px) { c.font = `italic normal ${px}px ${FONT}`; let n = 1, l = 0; const h = c.measureText(' ').width; for (const p of s.split(' ')) { const m = c.measureText(p).width; if (l + m > w && l) { n++; l = 0; } l += m + h; } return n; }
 function flecha(c, x, y, color) { c.fillStyle = color; c.beginPath(); c.moveTo(x, y - 2.5); c.lineTo(x + 11, y - 2.5); c.lineTo(x + 11, y - 8); c.lineTo(x + 20, y); c.lineTo(x + 11, y + 8); c.lineTo(x + 11, y + 2.5); c.lineTo(x, y + 2.5); c.fill(); }
@@ -552,17 +555,17 @@ const PINTA_GUALI = () => guarda('guali', () => { // his portrait, dot by dot, l
   [['#35e0d8', 24], ['#ff7a1f', 33], ['#c77dff', 42]].forEach(([k, x], i) => { const y = 73 + (i % 2); c.fillStyle = TINTA; c.fillRect(x - 3, y - 4, 7, 13); c.fillStyle = k; c.fillRect(x - 2, y, 5, 8); c.fillStyle = '#ffffff'; c.fillRect(x - 1, y + 1, 1, 4); c.fillStyle = '#b5622a'; c.fillRect(x - 1, y - 3, 3, 3); }); // three little jars in the lining
   c.fillStyle = '#ffe9b0'; for (let k = 0; k < 9; k++) c.fillRect(38 + k, 48 + Math.floor(k * 0.35), 1, 1); // a toothpick
   const b = lienzo(w + 2, h + 1), d = b.getContext('2d'); for (const [i, j] of [[0, 1], [2, 1], [1, 0], [1, 2]]) d.drawImage(t, i, j); d.globalCompositeOperation = 'source-in'; d.fillStyle = TINTA; d.fillRect(0, 0, w + 2, h + 1); d.globalCompositeOperation = 'source-over'; d.drawImage(t, 1, 1); return b; });
-function pintarFavor(id, i) { // a label printed in a back room: two inks and a hurry
+function pintarFavor(id, i, lp = 18) { // a label printed in a back room: two inks and a hurry
   const o = POR_ID[id], q = canvas.width / W, t = lienzo(Math.ceil((GW + VUELO * 2) * q), Math.ceil((GH + VUELO * 2) * q)), c = t.getContext('2d'), T = PLANCHA[o.fam]; c.scale(q, q); c.translate(VUELO, VUELO); c.imageSmoothingEnabled = false;
   caja3(c, 8, 10, GW, GH, 'rgba(0,0,0,.6)'); caja3(c, -4, -4, GW + 8, GH + 8, '#060a06'); caja3(c, 0, 0, GW, GH, LIMA); c.fillStyle = '#4c7a00'; for (let k = 0; k < GW; k += 10) { c.fillRect(k, 0, 4, 4); c.fillRect(k + 5, GH - 4, 4, 4); }
   caja3(c, 8, 8, GW - 16, GH - 16, '#0c1410'); const px = 14, py = 14, pw = 256, ph = 124; caja3(c, px, py, pw, ph, TINTA); c.drawImage(fondo(o.fam, '', pw / 4, ph / 4), px, py, pw, ph);
   c.drawImage(estampa(id, T[0]), GW / 2 - 48, py + ph / 2 - 48, 108, 108); c.drawImage(estampa(id), GW / 2 - 54, py + ph / 2 - 54, 108, 108);
   c.fillStyle = '#060a06'; c.fillRect(px, py, 34, 34); letra(c, String(i + 1), px + 17, py + 18, 27, LIMA); c.font = `bold 15px ${FONT}`; const f = FAMILIAS[o.fam].toUpperCase(), rw = c.measureText(f).width + 24; caja3(c, GW - 14 - rw, py + ph - 24, rw, 24, '#060a06'); letra(c, f, GW - 14 - rw / 2, py + ph - 12, 15, T[2]);
   const tit = o.nombre.toUpperCase(); letra(c, tit, GW / 2, 160, ajusta(c, tit, 250, 26, 16), LIMA);
-  let y = parrafo(c, o.dice(o), GW / 2, 178, 250, 17, 21, CREMA, { cifras: LIMA }) + 6; caja3(c, 24, y + 9, GW - 48, 2, '#4c7a00'); c.font = `bold 15px ${FONT}`; const aw = c.measureText('A CAMBIO').width + 18; caja3(c, GW / 2 - aw / 2, y, aw, 20, '#0c1410'); letra(c, 'A CAMBIO', GW / 2, y + 10, 15, '#ffb03a'); y += 23;
-  y = parrafo(c, o.precio(o), GW / 2, y, 250, 17, 21, CREMA, { cifras: '#ffb03a' }) + 4; // the drawback, in the same letter as the rest
+  let y = parrafo(c, o.dice(o), GW / 2, 178, 254, lp, lp + 4, CREMA, { cifras: LIMA }) + 6; caja3(c, 24, y + 9, GW - 48, 2, '#4c7a00'); c.font = `bold 15px ${FONT}`; const aw = c.measureText('A CAMBIO').width + 18; caja3(c, GW / 2 - aw / 2, y, aw, 20, '#0c1410'); letra(c, 'A CAMBIO', GW / 2, y + 10, 15, '#ffb03a'); y += 23;
+  y = parrafo(c, o.precio(o), GW / 2, y, 254, lp, lp + 4, CREMA, { cifras: '#ffb03a' }) + 4; // the drawback, in the same letter as the rest
   for (const [k, a, b] of cambios(o)) { const t1 = `${k}  ${a}`, w1 = (c.font = `normal 15px ${FONT}`, c.measureText(t1).width), w3 = (c.font = `bold 18px ${FONT}`, c.measureText(b).width), x0 = GW / 2 - (w1 + 32 + w3) / 2; letra(c, t1, x0, y + 12, 15, '#c9dca0', { al: 'left', peso: 'normal' }); flecha(c, x0 + w1 + 6, y + 12, LIMA); letra(c, b, x0 + w1 + 32, y + 12, 18, LIMA, { al: 'left' }); y += 23; }
-  const yc = GH - 16 - lineas(c, `«${o.chiste}»`, 248, 15) * 18; parrafo(c, `«${o.chiste}»`, GW / 2, yc, 248, 15, 18, '#9fbf6a', { cur: true, cifras: '' }); t.sobra = yc - y; return t;
+  const yc = GH - 16 - lineas(c, `«${o.chiste}»`, 248, 15) * 18; parrafo(c, `«${o.chiste}»`, GW / 2, yc, 248, 15, 18, '#9fbf6a', { cur: true, cifras: '' }); t.sobra = yc - y; return t.sobra < 4 && lp > 15 ? pintarFavor(id, i, lp - 1) : t;
 }
 
 // ---- The scene ------------------------------------------------------------------------------------------------------
@@ -594,9 +597,9 @@ ESCENA_CARTAS = {
   },
   draw() {
     scenes.play.draw(); if (typeof cursor === 'function') cursor('move'); const c = ctx, q = canvas.width / W, G = esGuali() || (mj.elegida === 3 && mj.guali), quien = G ? pintarFavor : pintarCarta;
-    if (!mj.caras.length || mj.q !== q) { mj.q = q; mj.caras = mj.mano.map(quien); } const sale = mj.elegida >= 0 ? clamp(mj.sale / MANO.sale, 0, 1) : 0, entra = clamp(mj.t / MANO.entra, 0, 1);
+    if (!mj.caras.length || mj.q !== q) { mj.q = q; mj.caras = mj.mano.map((id, i) => quien(id, i)); } const sale = mj.elegida >= 0 ? clamp(mj.sale / MANO.sale, 0, 1) : 0, entra = clamp(mj.t / MANO.entra, 0, 1);
     c.save(); c.globalAlpha = Math.min(1, entra * 1.6) * (mj.elecciones.length > 1 ? 1 : 1 - sale * 0.6); noche(c, G); c.globalAlpha = Math.min(1, entra * 1.4) * (1 - sale);
-    if (G) puesto(c); else { const y = 54 - (1 - entra) * 20; titulo(c, `Nivel ${ahora().nivel}`, W / 2, y, 27, ORO); letra(c, FRASES[mj.frase], W / 2, y + 36, 19, '#d8d0ff', { peso: 'normal', cur: true, borde: 4 }); letra(c, mj.elecciones.length > 1 ? `Elige con el clic o con su número. Te quedan ${mj.elecciones.length}.` : 'Elige con el clic o con su número', W / 2, 646, 18, CREMA, { borde: 4 }); }
+    if (G) puesto(c); else { const y = 38 - (1 - entra) * 20; titulo(c, `Nivel ${ahora().nivel}`, W / 2, y, 27, ORO); letra(c, FRASES[mj.frase], W / 2, y + 34, 20, '#d8d0ff', { peso: 'normal', cur: true, borde: 4 }); caja3(c, W / 2 - 215, 624, 430, 32, 'rgba(12,9,32,.86)'); letra(c, mj.elecciones.length > 1 ? `Elige con el clic o con su número. Te quedan ${mj.elecciones.length}.` : 'Elige con el clic o con su número', W / 2, 641, 18, CREMA); }
     for (let i = 0; i < mj.mano.length; i++) if (i !== mj.foco) carta(c, i, sale, G); if (mj.foco >= 0 && mj.foco < mj.mano.length) carta(c, mj.foco, sale, G);
     if (G) { const r = lugar(3), a = mj.alza[3], y = r.y + (1 - entra) * 30; c.globalAlpha = entra * (1 - sale * (mj.elegida === 3 ? 0 : 1)); caja3(c, r.x - 3, y - 3, r.w + 6, r.h + 6, a > 0.3 ? LIMA : '#060a06'); caja3(c, r.x, y, r.w, r.h, a > 0.3 ? '#24361c' : '#142016'); c.strokeStyle = LIMA; c.lineWidth = 2; c.strokeRect(r.x + 6, y + 6, r.w - 12, r.h - 12); caja3(c, r.x + 14, y + 11, 32, 32, LIMA); letra(c, '4', r.x + 30, y + 28, 24, TINTA); letra(c, 'No, gracias. Dame mis cartas de siempre.', r.x + r.w / 2 + 16, y + 28, 22, CREMA); }
     c.restore();
@@ -608,16 +611,16 @@ function carta(c, i, sale, G) { // in from below turning over; the chosen one ju
   let x = r.x + r.w / 2, y = r.y + r.h / 2 + (1 - e) * 330 - a * 14 + Math.sin(mj.t * 1.7 + i * 1.9) * 2 * (1 - a), s = 1, giro = (1 - e) * (i - 1) * 0.16, vuelta = Math.min(1, 0.05 + Math.abs(Math.cos((1 - e) * Math.PI)));
   if (sale) { const z = sale * sale; if (suya) { s = 1 + Math.sin(Math.min(1, sale * 2) * Math.PI) * 0.06 - z * 0.72; x = lerp(x, 70, z); y = lerp(y, 660, z); } else { y += z * 420; giro += z * (i - 1.2) * 0.3; } }
   c.save(); c.translate(Math.round(x * q) / q, Math.round(y * q) / q); if (giro) c.rotate(giro); c.scale(s * vuelta, s); c.globalAlpha = suya ? 1 - Math.max(0, sale - 0.7) * 3 : 1 - sale;
-  if (a > 0.02 || suya) { const m = 6 + a * 7 + Math.sin(mj.t * 7) * 1.5; c.globalAlpha *= 0.9; caja3(c, -r.w / 2 - m, -r.h / 2 - m, r.w + m * 2, r.h + m * 2, col); c.globalAlpha /= 0.9; }
+  if (a > 0.02 || suya) { const m = (G ? 4 : 6) + a * (G ? 2 : 7) + Math.sin(mj.t * 7) * 1.5; c.globalAlpha *= 0.9; caja3(c, -r.w / 2 - m, -r.h / 2 - m, r.w + m * 2, r.h + m * 2, col); c.globalAlpha /= 0.9; }
   if (k < 0.5) { caja3(c, -r.w / 2, -r.h / 2, r.w, r.h, TINTA); caja3(c, -r.w / 2 + 6, -r.h / 2 + 6, r.w - 12, r.h - 12, col); caja3(c, -r.w / 2 + 16, -r.h / 2 + 16, r.w - 32, r.h - 32, G ? '#0c1410' : ANIL); }
   else c.drawImage(mj.caras[i], -r.w / 2 - VUELO, -r.h / 2 - VUELO, r.w + VUELO * 2, r.h + VUELO * 2);
   if (o.r === 'reliquia' && k >= 1) for (let j = 0; j < 9; j++) { const f = (mj.t * 0.7 + j * 0.37) % 1, l = Math.sin(f * Math.PI) * 9, u = ((j * 97) % 270) - 135, v = j % 3 ? ((j * 61) % 150) - 214 : (j % 2 ? 1 : -1) * r.h / 2; caja3(c, u - 1.5, v - l, 3, l * 2, '#ffffff'); caja3(c, u - l, v - 1.5, l * 2, 3, '#ffffff'); }
-  if (o.r === 'pacto' && k >= 1) for (let j = 0; j < 12; j++) { const f = (mj.t * 0.8 + j * 0.29) % 1; caja3(c, ((j * 83) % 290) - 145 + Math.sin(f * 9 + j) * 4, r.h / 2 - f * 130, 4 * (1 - f) + 1, 4 * (1 - f) + 1, f < 0.4 ? '#ffc83a' : '#ff4a1a'); }
+  if (o.r === 'pacto' && k >= 1) for (let j = 0; j < 12; j++) { const f = (mj.t * 0.8 + j * 0.29) % 1; caja3(c, (j % 2 ? 1 : -1) * (r.w / 2 - 2 - (j * 37) % 15) + Math.sin(f * 9 + j) * 3 - 3, r.h / 2 - f * (170 + (j * 53) % 160), 6 * (1 - f) + 1, 6 * (1 - f) + 1, f < 0.4 ? '#ffc83a' : '#ff4a1a'); }
   c.restore();
 }
 function titulo(c, s, x, y, cap, color) { if (typeof rotulo === 'function') rotulo(s, x, y, cap, { c: color }); else letra(c, s.toUpperCase(), x, y, cap * 1.5, color, { borde: 8 }); }
 function noche(c, G) { // the game goes quiet behind: indigo ink; for him, a back street
-  const p = guarda('noche' + G, () => { const t = lienzo(8, 8), d = t.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { d.fillStyle = punto(x, y) < 0.84 ? (G ? 'rgba(5,14,10,.95)' : 'rgba(20,12,62,.9)') : (G ? 'rgba(30,66,24,.8)' : 'rgba(52,36,140,.74)'); d.fillRect(x * 2, y * 2, 2, 2); } return t; });
+  const p = guarda('noche' + G, () => { const t = lienzo(8, 8), d = t.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { d.fillStyle = punto(x, y) < 0.75 ? (G ? 'rgba(5,14,10,.94)' : 'rgba(20,12,62,.88)') : (G ? 'rgba(30,66,24,.74)' : 'rgba(46,32,128,.5)'); d.fillRect(x * 2, y * 2, 2, 2); } return t; });
   c.fillStyle = c.createPattern(p, 'repeat'); c.fillRect(0, 0, W, H);
 }
 function puesto(c) { // him, his lamp and what he says
@@ -631,7 +634,7 @@ function puesto(c) { // him, his lamp and what he says
 dibujarNivel = () => { // a thin bar right on top of the keys; it fills towards the medal with the level
   const c = ctx, w = 432, x = (W - w) / 2, y = H - 116 - 14, k = clamp(mj.barra || 0, 0, 1), b = mj.brilla || 0, p = mj.pulso || 0;
   caja3(c, x, y, w - 14, 12, TINTA); caja3(c, x + 2, y + 2, w - 18, 8, '#2c2170'); caja3(c, x + 2, y + 2, (w - 18) * k, 8, b > 0.4 ? '#fff3a6' : ORO); caja3(c, x + 2, y + 2, (w - 18) * k, 2.5, '#fff3a6'); for (let i = 1; i < 8; i++) caja3(c, x + 2 + (w - 18) * i / 8, y + 2, 2, 8, 'rgba(12,9,32,.55)');
-  const mx = x + w - 6, my = y + 5, r = 18 + p * 12 + b * 1.5, s = String(me.nivel); for (const [e, col] of [[r + 4, TINTA], [r, p > 0.5 ? '#ffffff' : ORO], [r - 4, p > 0.5 ? ORO : '#3a1f8a']]) { c.fillStyle = col; c.beginPath(); c.moveTo(mx, my - e); c.lineTo(mx + e, my); c.lineTo(mx, my + e); c.lineTo(mx - e, my); c.fill(); } letra(c, s, mx, my + 1, s.length > 1 ? 16 : 18, CREMA);
+  const mx = x + w - 6, my = y + 5, r = 18 + p * 12 + b * 1.5, s = String(me.nivel); for (const [e, col] of [[r + 4, TINTA], [r, p > 0.5 ? '#ffffff' : ORO], [r - 4, p > 0.5 ? ORO : '#3a1f8a']]) { c.fillStyle = col; c.beginPath(); c.moveTo(mx, my - e); c.lineTo(mx + e, my); c.lineTo(mx, my + e); c.lineTo(mx - e, my); c.fill(); } letra(c, s, mx, my + 1, s.length > 1 ? 16 : 18, p > 0.5 ? TINTA : CREMA);
 };
 dibujarObjetos = (x, y, ancho = y > H - 180 && x < 300 ? 336 - x : W - x * 2) => { // what he carries, in rows that break; it climbs if it would not fit below
   const c = ctx, L = me.objetos || [], u = 36, paso = u + 4, cab = Math.max(1, Math.floor(ancho / paso)), filas = Math.ceil(L.length / cab), activos = Object.keys(mj.cuenta || {}).filter(t => mj.cuenta[t] >= 2), alto = filas * paso + (activos.length ? 26 : 0); if (!L.length) return 0;

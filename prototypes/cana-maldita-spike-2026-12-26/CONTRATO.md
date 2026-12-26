@@ -124,3 +124,31 @@ proyectiles perfora regen cargador jumo novena`. `enfria` multiplica la espera: 
 
 Cada pieza trabaja en su copia y al acabar copia solo sus ficheros a la carpeta del juego.
 Quien integra prueba el conjunto.
+
+## Segunda tanda (21:07): grupos, distancia, niveles, dificultad, revivir
+
+Palabras de la persona: «los enemigos anda en grupos mixtos de enemigos. Se mueven como en juegos de grupos
+grandes. Manejar la dificultad. agregar la posibilidad de revivir. agregar variadad de enemigos a distancia.
+Agregar rondas dentro de niveles. resaltar los límites de los niveles. agregar sonidos de muerte satisfactorios».
+
+| Pieza | Lo suyo |
+|---|---|
+| Combate | grupos y su movimiento, enemigos a distancia, sonidos de muerte, topes del campo con `limite` |
+| Rondas (el agente de interfaz) | `js/rondas.js` nuevo: niveles, rondas, dificultad, revivir; su HUD y sus pantallas |
+| Figuras | cuerpos de los que atacan de lejos; el borde del nivel en `js/mundo.js` |
+
+`js/rondas.js` carga después de combate.js. Desde ahora manda él en quién sale y cuándo: juego.js llama a
+`rondaStep(dt)` en lugar de `hordeStep(dt)`.
+
+```js
+// Combate
+llamarGrupo({ x, z, cuad, gente: { normal: 8, chico: 4, grande: 1, honda: 1, escupe: 1, fusil: 0 } })  // devuelve el grupo
+grupos[]                     // { id, x, z, cuad, vivos, estado: 'marcha' | 'ataque' }   f.grupo = id
+f.oficio                     // undefined | 'honda' | 'escupe' | 'fusil'   (siempre k 'z'; Figuras lo dibuja)
+tirosEnemigos[]              // proyectiles de los muertos
+// Rondas
+dif = { id, nombre, gente, vida, dano, vel, revivir, xp }   // multiplicadores; Combate los aplica a los enemigos
+nivelActual = { n, nombre, rondas }, ronda = { n, de, faltan, pausa }
+// Figuras, en mundo.js
+let limite = 34              // media anchura jugable; Rondas la cambia con ponerLimite(n), Combate frena en ella
+```
