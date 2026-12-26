@@ -1,7 +1,8 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito?
 // Date: 2026-12-26
-// The 3D view: a low-resolution scene, then occlusion, fog, bloom, ACES and the dither. The camera and the picking.
+// The 3D view: a low-resolution scene, then occlusion, fog, bloom, ACES, five tones of each hue, the dither and
+// the ink line round every body. The camera and the picking.
 'use strict';
 
 // ---- 3D: a low-resolution scene, then ambient occlusion, fog, bloom, ACES and the dither ------
@@ -14,7 +15,7 @@ renderer.shadowMap.enabled = !CHEAP;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 // The camera never turns: an isometric view from above. Its axes are constants.
-const YAW = Math.PI / 4, ELEV = 50 * Math.PI / 180, CAM_D = 45, NEAR = 1, FAR = 110;
+const YAW = Math.PI / 4, ELEV = 43 * Math.PI / 180, CAM_D = 45, NEAR = 1, FAR = 110;
 const CF = new V3(-Math.sin(YAW) * Math.cos(ELEV), -Math.sin(ELEV), -Math.cos(YAW) * Math.cos(ELEV));
 const CR = new V3(Math.cos(YAW), 0, -Math.sin(YAW));
 const CU = CR.clone().cross(CF);
@@ -49,24 +50,54 @@ const blurPass = pass(`varying vec2 vUv; uniform sampler2D tex; uniform vec2 dir
     s += (texture2D(tex, vUv + b).rgb + texture2D(tex, vUv - b).rgb) * .07;
     gl_FragColor = vec4(s, 1.); }`, { tex: { value: null }, dir: { value: new THREE.Vector2() } });
 const hex3 = h => { const v = parseInt(h.slice(1), 16); return new V3((v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255); };
-const INK = '#080706', BONE = '#f2e8cf', RED = '#e02a1c', GOLD = '#dea32a';
-const PALETTE = [ // dark to light: bone for the world, red for danger, gold for the sacred
-  INK, '#2b2622', '#6b6155', '#b5a88e', BONE,
-  INK, '#3d0808', '#8f1010', RED, '#ff8a66',
-  INK, '#3a2606', '#8a5a10', GOLD, '#ffe9a0'].map(hex3);
-const finalPass = pass(`varying vec2 vUv; ${NOISE}
-  uniform sampler2D tex, dep, glow; uniform vec3 pal[15], T, R, U, F, hero;
-  uniform vec2 ext, off, res; uniform float time, dith, expo, aoK, fogK, bloomK, dawn, pain;
+const INK = '#0a0614', BONE = '#fff3d9', RED = '#ff2740', GOLD = '#ffbe2e';
+// The mill painted each gang one colour, to count it from afar: three warm neighbours on the wheel.
+const CUADRILLAS = [{ nombre: 'roja', hex: '#ff2e4d' }, { nombre: 'anaranjada', hex: '#ff7a1f' }, { nombre: 'fucsia', hex: '#ff3fa4' }];
+const colorDe = f => f.k === 'c' ? '#2fe0d0' : f.k === 'b' ? '#ff1a1a' : CUADRILLAS[(f.cuad || 0) % 3].hex; // a foe's colour: hit ring, clothes and edge
+const FILOS = [INK, ...CUADRILLAS.map(c => c.hex), '#2fe0d0', '#ff1a1a', BONE, INK]; // the thin edge outside the ink: none, the gangs, ciguapa, bacá, hero
+// Every colour on the screen comes out of tono(): a hue and a saturation go in with one of five tones.
+// Shadows turn towards indigo, the middle stays pure, lights turn towards cream.
+const TONO = `
+  vec3 hsv(float h, float s, float v){ vec3 p = abs(fract(h + vec3(0., 2. / 3., 1. / 3.)) * 6. - 3.); return v * mix(vec3(1.), clamp(p - 1., 0., 1.), s); }
+  float gira(float h, float a, float k){ return h + (fract(a - h + .5) - .5) * k; }
+  vec3 tono(float h, float s, int k){
+    if (k <= 0) return vec3(.04, .024, .08);
+    if (k == 1) return mix(vec3(.17, .14, .28), hsv(gira(h, .7, .2), .9, .36), s);
+    if (k == 2) return mix(vec3(.42, .37, .52), hsv(gira(h, .7, .06), .9, .64), s);
+    if (k == 3) return mix(vec3(.84, .78, .74), hsv(h, .88, 1.), s);
+    return mix(vec3(1., .955, .85), hsv(gira(h, .13, .3 - .26 * smoothstep(.3, .46, h) * (1. - smoothstep(.72, .86, h))), .45, 1.), s); }`;
+const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONO}
+  uniform sampler2D tex, dep, glow; uniform vec3 filo[8], T, R, U, F, hero;
+  uniform vec2 ext, off, res; uniform ivec2 raya; uniform float time, dith, expo, viveza, aoK, fogK, bloomK, dawn, pain;
   float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
   float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
   vec3 wpos(vec2 uv){ float z = ${NEAR.toFixed(1)} + texture2D(dep, uv).r * ${(FAR - NEAR).toFixed(1)};
     vec2 n = (uv * 2. - 1.) * ext; return T + R * n.x + U * n.y + F * (z - ${CAM_D.toFixed(1)}); }
   float aces(float x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+  float hondo(ivec2 p){ return texelFetch(dep, p, 0).r * ${(FAR - NEAR).toFixed(1)}; }
+  int marca(float a){ int m = a < -.5 ? int(.5 - a) : 0; return m > 0 && abs(a + float(m)) < .01 ? m - 1 : -1; } // a body signs its dots in the alpha: edge + 8 * line + 128 * body
   void main(){
+    ivec2 at = ivec2(gl_FragCoord.xy); vec4 raw = texelFetch(tex, at, 0); int yo = marca(raw.a), mia = yo >> 3 & 15;
     vec2 cell = floor(gl_FragCoord.xy) + off; // the pattern sticks to the ground, not to the glass
     float b = b4(cell) + .03125;
-    vec3 c = texture2D(tex, vUv).rgb, P = wpos(vUv);
-    float lit = max(c.r, max(c.g, c.b));
+    vec3 c = yo < 0 ? raw.rgb : vec3(0.); float lit = max(c.r, max(c.g, c.b));
+
+    // The ink falls on whatever lies behind an edge: thick round a body, with its gang's colour
+    // outside it, and thinner between the limbs of one body.
+    int tinta = -1, r = raya.x + 1; float z0 = hondo(at), cerca = 1e3;
+    if (yo >= 0 || lit < 1.) for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) {
+      int d2 = x * x + y * y; if (d2 == 0 || d2 > r * r) continue;
+      ivec2 q = clamp(at + ivec2(x, y), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, q, 0).a); if (el < 0 || el == yo) continue;
+      int suya = el >> 3 & 15; float dz = z0 - hondo(q); // above 0: the neighbour is in front
+      if (yo < 0 || (el >> 7) != (yo >> 7)) { if (dz > (yo < 0 ? -.7 : .02) && float(d2) < cerca) { cerca = float(d2); tinta = d2 <= raya.x * raya.x ? 0 : el & 7; } }
+      else if (d2 <= raya.y * raya.y && suya != 15 && mia != 15 && suya != mia && (abs(dz) < .1 ? suya > mia : dz > 0.)) { tinta = 0; cerca = 0.; }
+    }
+    if (tinta >= 0) { gl_FragColor = vec4(filo[tinta], 1.); return; }
+    if (yo >= 0) { // a body brings its tone, hue and saturation ready made, so no light moves it to another family
+      if (mia == 15) { gl_FragColor = vec4(raw.rgb / max(1., max(raw.r, max(raw.g, raw.b))), 1.); return; } // a flame, an eye
+      float k = floor(raw.r * 5. + .001); gl_FragColor = vec4(tono(raw.g, min(raw.b * viveza, 1.), int(k)) * (.84 + .32 * (raw.r * 5. - k)), 1.); return; }
+
+    vec3 P = wpos(vUv);
     if (aoK > 0.) { // ambient occlusion from the depth of the neighbours
       vec3 N = normalize(cross(dFdx(P), dFdy(P))); if (dot(N, F) > 0.) N = -N;
       float s = 0.;
@@ -75,29 +106,28 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE}
         s += max(dot(v, N) - .07, 0.) / (d2 + .12) * (1. - smoothstep(1., 2.4, d2)); }
       c *= mix(clamp(1. - s * .2 * aoK, .12, 1.), 1., smoothstep(1., 2., lit));
     }
-    vec3 own = c; // the colour family is read before the fog, so a warning never fades to gold
+    vec3 own = c; // the hue is read before the fog, so a warning never fades into another colour
     if (fogK > 0.) { // height fog: thick at the ground, drifting, thinner around the hero's light
       float n = fbm(P.xz * .13 + vec2(time * .07, time * .045));
       float open = mix(.18, 1., smoothstep(3.5, 13., distance(P.xz, hero.xz)));
       float f = 1. - exp(-pow(max(0., 1.5 - P.y), 1.4) * .95 * fogK * smoothstep(.32, .74, n) * open);
-      vec3 fog = mix(vec3(.105, .1, .088), vec3(.34, .27, .15), dawn);
+      vec3 fog = mix(vec3(.05, .042, .13), vec3(.26, .17, .30), dawn);
       c = mix(c, fog * (1. + .5 * n), f * (1. - smoothstep(1., 2., lit)));
     }
     vec3 halo = texture2D(glow, vUv).rgb * bloomK; c += halo; own += halo;
     vec2 q = vUv - .5; c *= 1. - dot(q, q) * .75;
-    c += vec3(.55, .01, .01) * pain * smoothstep(.16, .55, dot(q, q) * 1.6);
-    own += vec3(.55, .01, .01) * pain * smoothstep(.16, .55, dot(q, q) * 1.6);
-    float mx = max(own.r, max(own.g, own.b)), mn = min(own.r, min(own.g, own.b));
-    float v = pow(aces(max(c.r, max(c.g, c.b)) * expo), .4545);                    // ACES first, the dither last
-    float sat = mx > .0005 ? (mx - mn) / mx : 0.;
-    int ramp = sat + (b - .5) * .14 > .66 ? (own.g < own.r * .2 ? 1 : 2) : 0;
-    int k = int(clamp(floor(v * 4. + mix(.5, b, dith)), 0., 4.));
-    gl_FragColor = vec4(pal[ramp * 5 + k], 1.);
+    vec3 herida = vec3(.55, .01, .03) * pain * smoothstep(.16, .55, dot(q, q) * 1.6); c += herida; own += herida;
+    vec3 g = pow(max(own, 0.), vec3(.4545)); float mx = max(g.r, max(g.g, g.b)), d = mx - min(g.r, min(g.g, g.b)), m = mix(.5, b, dith);
+    float h = d < 1e-4 ? .7 : fract((mx == g.r ? (g.g - g.b) / d : mx == g.g ? 2. + (g.b - g.r) / d : 4. + (g.r - g.g) / d) / 6.);
+    h = h > .075 && h < .17 ? .121 : floor(h * 24. + m) / 24.; // two dozen hues; gold is one of them, so firelight never slides into a gang's orange
+    float s = floor(clamp(d / max(mx, 1e-4) * 1.5, 0., 1.) * viveza * 4. + m) / 4.;
+    float v = pow(aces(max(c.r, max(c.g, c.b)) * expo), .4545); // ACES first, the dither last
+    gl_FragColor = vec4(tono(h, min(s, 1.), int(clamp(floor(v * 4. + m), 0., 4.))), 1.);
   }`, {
   tex: { value: rtScene.texture }, dep: { value: rtScene.depthTexture }, glow: { value: rtA.texture },
-  pal: { value: PALETTE }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
+  filo: { value: FILOS.map(hex3) }, raya: { value: new THREE.Vector2(2, 1) }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
   ext: { value: new THREE.Vector2() }, off: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2() },
-  time: { value: 0 }, dith: { value: 1 }, expo: { value: 1 }, aoK: { value: 1 }, fogK: { value: 1 }, bloomK: { value: 1 }, dawn: { value: 0 }, pain: { value: 0 },
+  time: { value: 0 }, dith: { value: 1 }, expo: { value: 1 }, viveza: { value: 1 }, aoK: { value: 1 }, fogK: { value: 1 }, bloomK: { value: 1 }, dawn: { value: 0 }, pain: { value: 0 },
 });
 const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), quadScene = new THREE.Scene();
 quad.frustumCulled = false; quadScene.add(quad);
@@ -105,17 +135,30 @@ function blit(mat, target) { quad.material = mat; renderer.setRenderTarget(targe
 
 const scene3 = new THREE.Scene();
 scene3.background = new THREE.Color(0x000000);
-const sky = new THREE.HemisphereLight(0xdedad0, 0x38332c, 0.55);
-const moon = new THREE.DirectionalLight(0xecebf0, 1.7);
+const sky = new THREE.HemisphereLight(0x9a8cff, 0x3a2c6e, 0.6);
+const moon = new THREE.DirectionalLight(0xbff6ff, 1.7);
 const MOON = new V3().addScaledVector(AWAY, 0.62).addScaledVector(CR, -0.78).normalize().multiplyScalar(0.84).add(new V3(0, 0.54, 0)).normalize();
 moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 90 });
 moon.shadow.radius = 3.5; moon.shadow.bias = -0.0008; moon.shadow.normalBias = 0.03;
-const lamp = new THREE.PointLight(0xfff0dc, 10, 20, 1.5);       // the hero's own light
+const lamp = new THREE.PointLight(0xe9e2ff, 10, 20, 1.5);       // the hero's own light: never warm, or the earth would turn the colour of a foe
 const flash = new THREE.PointLight(0xffd27a, 0, 16, 1.4);       // blasts
 const fireL = new THREE.PointLight(0xffc25a, 0, 13, 1.4);       // the burning ring
 const altarL = new THREE.PointLight(0xffd48a, 11, 9, 1.5);      // the candles of the calvary
 scene3.add(sky, moon, moon.target, lamp, flash, fireL, altarL);
+
+// What stands between the camera and the hero opens in dither round him, and firelight paints the world
+// gold instead of bending its hue: `mundano` gives both to a material of the world.
+const ventana = { uVe: { value: new V3() } };
+const mundano = (mat, antes) => { mat.onBeforeCompile = s => {
+  if (antes) antes(s); Object.assign(s.uniforms, ventana);
+  s.fragmentShader = 'uniform vec3 uVe;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
+    { vec3 v = -vViewPosition - uVe; float hueco = v.z > .5 ? 1. - smoothstep(1.1, 2., length(v.xy * vec2(1., .85))) : 0.; vec2 c = floor(gl_FragCoord.xy);
+      if (hueco > .02 && fract(dot(mod(c, 2.), vec2(.5, .75)) + dot(mod(floor(c * .5), 2.), vec2(.125, .1875))) < hueco * .94) discard;
+      vec3 l = outgoingLight / max(diffuseColor.rgb, vec3(.004)); float m = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+      outgoingLight = mix(outgoingLight, vec3(1., .52, .06) * m, smoothstep(.34, .72, (l.r - l.b) / max(l.r, .001)) * step(l.b, l.g)); }
+    #include <opaque_fragment>`);
+}; return mat; };
 
 // ---- Camera and picking --------------------------------------------------------------------
 let viewH = 19, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
@@ -147,7 +190,7 @@ function draw3D(o = {}) {
   const a = ALPHA, hx = lerp(me.px, me.x, a), hz = lerp(me.pz, me.z, a), t = fxs.time, u = finalPass.uniforms;
   placeCamera(o.x ?? hx, o.z ?? hz, o.view || tune.view_height, o.right || 0, o.up ?? -1.1, true);
   const T = tune.run_length, dawn = state.won ? 1 : clamp((state.t - (T - 25)) / 25, 0, 1);
-  sky.intensity = 0.55 + dawn * 1.3; moon.intensity = 1.7 + dawn * 1.1; moon.color.setRGB(0.84 + dawn * 0.16, 0.83, 0.87 - dawn * 0.42);
+  sky.intensity = 0.6 + dawn * 1.2; moon.intensity = 1.7 + dawn * 1.1; moon.color.setRGB(0.5 + dawn * 0.5, 0.92 - dawn * 0.34, 1 - dawn * 0.35);
   moon.target.position.set(Math.round(camT.x), 0, Math.round(camT.z)); moon.position.copy(moon.target.position).addScaledVector(MOON, 45);
   lamp.position.set(hx - AWAY.x * 1.7, 4.8, hz - AWAY.z * 1.7); lamp.intensity = 13 * (1 + Math.sin(t * 9) * 0.03); flash.intensity = fxs.flash;
   const z0 = zones[zones.length - 1]; fireL.intensity = z0 ? 13 * Math.min(1, z0.t) * (0.85 + Math.sin(t * 31) * 0.15) : 0; if (z0) fireL.position.set(z0.x, 3, z0.z);
@@ -165,6 +208,7 @@ function draw3D(o = {}) {
     if (f.st === 'stun') ring(x, z, f.r + 0.5 + Math.sin(t * 8) * 0.12, TINT.gold);
   }
   if (!o.noHero) drawHero(hx, hz);
+  for (const q of posadas.splice(0)) figura(...q); // what drawFigure asked for since the last frame
   for (const k in herds) herds[k].end();
   if (me.aim) ring(hx, hz, N('melee_range'), [0.7, 0.62, 0.48]);
   for (const m of markers) { const k = m.t / 0.32; ring(m.x, m.z, 0.15 + k * 0.62, m.tint); ring(m.x, m.z, 0.08 + k * 0.26, m.tint); }
@@ -189,6 +233,8 @@ function draw3D(o = {}) {
   printMesh.count = pn; printMesh.instanceMatrix.needsUpdate = true;
   for (const c of arcs) if (c.t > 0) { const k = c.t / c.life; c.m.position.set(c.x, c.y, c.z); c.m.rotation.y = c.yaw; c.m.scale.setScalar(c.r * (1 + c.grow * (1 - k))); c.m.material.opacity = c.hold ? 0.95 : Math.min(1, k * 1.5) * c.soft; }
 
+  ventana.uVe.value.set(hx - camera.position.x, 1.25 - camera.position.y, hz - camera.position.z); { const v = ventana.uVe.value, x = v.dot(CR), y = v.dot(CU), z = -v.dot(CF); v.set(x, y, z); }
+  figU.uGolpe.value.set(flash.position.x, flash.position.y, flash.position.z, fxs.flash); figU.uFuego.value.set(fireL.position.x, fireL.position.y, fireL.position.z, fireL.intensity);
   camera.updateMatrixWorld();
   renderer.setRenderTarget(rtScene); renderer.render(scene3, camera);
   const bloom = CHEAP ? 0 : tune.fx_bloom;
@@ -196,7 +242,8 @@ function draw3D(o = {}) {
     brightPass.uniforms.px.value.set(1 / LW, 1 / LH); blit(brightPass, rtA);
     for (const w of [1, 2.2]) { blurPass.uniforms.tex.value = rtA.texture; blurPass.uniforms.dir.value.set(w / rtA.width, 0); blit(blurPass, rtB); blurPass.uniforms.tex.value = rtB.texture; blurPass.uniforms.dir.value.set(0, w / rtA.height); blit(blurPass, rtA); }
   }
-  u.ext.value.set(halfW, halfH); u.hero.value.set(hx, 0, hz); u.time.value = t; u.dith.value = tune.dither; u.expo.value = tune.exposure; u.dawn.value = dawn; u.pain.value = fxs.pain;
+  const raya = clamp(Math.round(LH / viewH * 0.09), 1, 4); u.raya.value.set(raya, Math.max(1, raya - 1)); u.res.value.set(LW, LH); // the line keeps its weight when the camera comes closer
+  u.ext.value.set(halfW, halfH); u.hero.value.set(hx, 0, hz); u.time.value = t; u.dith.value = tune.dither; u.expo.value = tune.exposure; u.viveza.value = CONFIG.fx_color ? tune.fx_color : 1; u.dawn.value = dawn; u.pain.value = fxs.pain;
   u.aoK.value = CHEAP ? 0 : tune.fx_ao; u.fogK.value = tune.fx_fog; u.bloomK.value = bloom;
   blit(finalPass, null);
 }

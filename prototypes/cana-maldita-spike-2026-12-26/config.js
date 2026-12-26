@@ -2,7 +2,7 @@
 // Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito?
 // Date: 2026-12-26
 // Every tuning value lives here, each with value, min, max and step. The game reads them live
-// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+// through tune.<name> (js/base.js); the tweak panel, an add-on, writes them back here.
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
 
@@ -10,8 +10,31 @@ window.CONFIG = {
   hit_grace: { value: 0.28, min: 0, max: 1, step: 0.02 },        // s untouchable after a hit
   crowd_slow: { value: 0.4, min: 0, max: 0.9, step: 0.05 },      // share of speed lost inside the crowd
   aa_heal: { value: 0.4, min: 0, max: 5, step: 0.1 },            // life won back per enemy cut
-  melee_windup: { value: 0.09, min: 0.02, max: 0.5, step: 0.01 }, // s standing still before a blow lands
-  // --- Swordsman, El Machetero
+  kill_refund: { value: 0.12, min: 0, max: 1, step: 0.01 },      // s off Q W E R D per kill (and off the beer)
+  d_cd: { value: 5, min: 0.2, max: 60, step: 0.5 },              // Swordsman's dash; the others have theirs below
+  d_dist: { value: 5.5, min: 2, max: 12, step: 0.5 },
+  f_cd: { value: 26, min: 1, max: 120, step: 1 },                // the cure of everyone but the Swordsman
+  f_heal: { value: 40, min: 5, max: 200, step: 5 },
+  // --- Where a blow counts. Wider than the body for the enemies, narrower for the hero
+  z_hit: { value: 0.64, min: 0.2, max: 2, step: 0.02 },          // cane cutter; its body is 0.42
+  c_hit: { value: 0.68, min: 0.2, max: 2, step: 0.02 },          // ciguapa; 0.46
+  b_hit: { value: 1.4, min: 0.4, max: 3, step: 0.05 },           // bacá; 1.1
+  hero_hit: { value: 0.3, min: 0.1, max: 1, step: 0.02 },        // the hero; 0.4
+  pick_slack: { value: 0.14, min: 0, max: 1, step: 0.02 },       // units round a figure where the mouse still points at it
+  pick_stick: { value: 0.3, min: 0, max: 1, step: 0.02 },        // more, once it is the one pointed at
+  // --- The blow
+  melee_windup: { value: 0.07, min: 0.02, max: 0.5, step: 0.01 }, // s before the blade leaves
+  sweep_time: { value: 0.12, min: 0.03, max: 0.5, step: 0.01 },  // s it takes to cross its arc
+  combo_time: { value: 0.9, min: 0.2, max: 3, step: 0.05 },      // s without a blow and the chain starts over
+  lunge: { value: 0.9, min: 0, max: 3, step: 0.1 },              // units he steps in so as not to fall short
+  knock: { value: 7.5, min: 0, max: 40, step: 0.5 },               // units/s a plain blow pushes
+  fin_damage: { value: 1.8, min: 1, max: 5, step: 0.1 },         // the third blow of the chain, times the first
+  fin_knock: { value: 2.2, min: 1, max: 5, step: 0.1 },
+  stagger: { value: 0.15, min: 0, max: 1, step: 0.01 },          // s an enemy loses to a plain blow
+  baca_poise: { value: 7, min: 1, max: 40, step: 1 },            // plain blows in a row before the bacá gives
+  shock_pass: { value: 0.55, min: 0, max: 1, step: 0.05 },       // share of the push an enemy hands on to the one behind
+
+  // --- Swordsman, Aguesto Rodríguez
   sw_hp: { value: 110, min: 20, max: 400, step: 5 }, // life
   sw_speed: { value: 6.6, min: 3, max: 12, step: 0.1 }, // units/s
   sw_melee_range: { value: 3.0, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
@@ -19,20 +42,91 @@ window.CONFIG = {
   sw_melee_period: { value: 0.42, min: 0.15, max: 2, step: 0.02 }, // s between blows
   sw_melee_arc: { value: 95, min: 20, max: 180, step: 5 }, // degrees to each side
   sw_shot_range: { value: 5.5, min: 2, max: 18, step: 0.5 }, // units
-  sw_shot_damage: { value: 13, min: 1, max: 100, step: 1 },
+  sw_shot_damage: { value: 13, min: 1, max: 100, step: 1 }, // what one body takes at mid range: a third in each pellet
   sw_shot_period: { value: 0.95, min: 0.1, max: 3, step: 0.02 }, // s between shots
-  // --- Archer, La Gavillera
+  sw_pellets: { value: 7, min: 1, max: 24, step: 1 },
+  sw_spread: { value: 17, min: 1, max: 60, step: 1 },            // degrees to each side
+  // El jumo: the beer
+  sw_beer_cd: { value: 14, min: 1, max: 60, step: 1 },
+  sw_beer_heal: { value: 28, min: 0, max: 200, step: 2 },
+  sw_jumo_time: { value: 14, min: 2, max: 60, step: 1 },         // s it lasts; another beer starts it over
+  sw_jumo_damage: { value: 0.12, min: 0, max: 1, step: 0.01 },   // melee damage each beer adds
+  sw_jumo_arc: { value: 0.08, min: 0, max: 0.5, step: 0.01 },    // arc and reach each beer adds
+  sw_cold_time: { value: 4, min: 0, max: 20, step: 0.5 },        // s the cold bottle slows whoever touches him
+  sw_cold_slow: { value: 0.55, min: 0, max: 0.95, step: 0.05 },
+  // Q: Tajo de San Miguel (piercing wave)
+  q_cd: { value: 3, min: 0.2, max: 15, step: 0.1 },
+  q_damage: { value: 30, min: 1, max: 200, step: 1 },
+  q_range: { value: 12, min: 3, max: 25, step: 0.5 },
+  q_width: { value: 1.7, min: 0.5, max: 5, step: 0.1 },          // half width
+  q_speed: { value: 24, min: 5, max: 60, step: 1 },
+  // W: Los dos cañones (cone, knockback)
+  w_cd: { value: 5.5, min: 0.2, max: 20, step: 0.1 },
+  w_damage: { value: 26, min: 1, max: 200, step: 1 },
+  w_range: { value: 7.5, min: 2, max: 16, step: 0.5 },
+  w_arc: { value: 32, min: 10, max: 90, step: 1 },               // degrees to each side
+  w_knock: { value: 23, min: 0, max: 60, step: 1 },
+  // E: Quema de caña (fire ring; a shot sets it off)
+  e_cd: { value: 9, min: 0.5, max: 30, step: 0.5 },
+  e_dps: { value: 22, min: 1, max: 200, step: 1 },
+  e_radius: { value: 3.2, min: 1, max: 8, step: 0.1 },
+  e_time: { value: 4.5, min: 1, max: 12, step: 0.5 },            // s burning
+  e_range: { value: 9, min: 2, max: 20, step: 0.5 },
+  e_blast: { value: 60, min: 0, max: 300, step: 5 },             // damage when it is set off
+  // R: Diluvio de machetes
+  r_cd: { value: 38, min: 1, max: 120, step: 1 },
+  r_damage: { value: 70, min: 1, max: 400, step: 5 },
+  r_radius: { value: 6.5, min: 2, max: 14, step: 0.5 },
+  r_blades: { value: 18, min: 3, max: 24, step: 1 },
+  r_range: { value: 11, min: 2, max: 20, step: 0.5 },
+
+  // --- Archer, Rudecindo Caldeiro
   ar_hp: { value: 80, min: 20, max: 400, step: 5 }, // life
   ar_speed: { value: 7.8, min: 3, max: 12, step: 0.1 }, // units/s
   ar_melee_range: { value: 2.3, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
-  ar_melee_damage: { value: 11, min: 1, max: 100, step: 1 },
+  ar_melee_damage: { value: 12, min: 1, max: 100, step: 1 },
   ar_melee_period: { value: 0.4, min: 0.15, max: 2, step: 0.02 }, // s between blows
   ar_melee_arc: { value: 75, min: 20, max: 180, step: 5 }, // degrees to each side
   ar_shot_range: { value: 12.5, min: 2, max: 18, step: 0.5 }, // units
-  ar_shot_damage: { value: 20, min: 1, max: 100, step: 1 },
+  ar_shot_damage: { value: 24, min: 1, max: 100, step: 1 },
   ar_shot_period: { value: 0.34, min: 0.1, max: 3, step: 0.02 }, // s between shots
-  // --- Heavy, El Calderero
+  ar_pierce: { value: 1, min: 0, max: 10, step: 1 },             // bodies a bolt goes through before it stops
+  // The reload
+  ar_mag: { value: 6, min: 1, max: 30, step: 1 },                // bolts
+  ar_reload: { value: 1.5, min: 0.3, max: 5, step: 0.1 },        // s
+  ar_mark: { value: 0.17, min: 0.02, max: 0.6, step: 0.01 },     // share of the bar that is golden
+  ar_jam: { value: 0.6, min: 0, max: 3, step: 0.1 },             // s more when it is missed
+  ar_light: { value: 0.14, min: 0, max: 1, step: 0.01 },         // speed each perfect reload adds, up to three
+  ar_light_time: { value: 5, min: 1, max: 30, step: 0.5 },       // s
+  ar_quick: { value: 0.25, min: 0, max: 2, step: 0.05 },         // faster fire of the next magazine
+  // Q: Tesis de grado (goes through the whole line)
+  ar_q_cd: { value: 3.5, min: 0.2, max: 15, step: 0.1 },
+  ar_q_damage: { value: 38, min: 1, max: 200, step: 1 },
+  ar_q_range: { value: 17, min: 3, max: 30, step: 0.5 },
+  ar_q_width: { value: 0.55, min: 0.1, max: 3, step: 0.05 },     // half width
+  // W: Espantá (back, and a fan of seven)
+  ar_w_cd: { value: 6, min: 0.2, max: 20, step: 0.1 },
+  ar_w_damage: { value: 20, min: 1, max: 200, step: 1 },         // each bolt
+  ar_w_back: { value: 4.8, min: 0, max: 12, step: 0.2 },         // units
+  ar_w_arc: { value: 27, min: 5, max: 90, step: 1 },             // degrees to each side
+  // E: Barricada (barbed wire)
+  ar_e_cd: { value: 9, min: 0.5, max: 30, step: 0.5 },
+  ar_e_time: { value: 6, min: 1, max: 20, step: 0.5 },
+  ar_e_long: { value: 8, min: 2, max: 16, step: 0.5 },           // units
+  ar_e_deep: { value: 2.2, min: 0.5, max: 6, step: 0.1 },
+  ar_e_dps: { value: 20, min: 1, max: 200, step: 1 },
+  ar_e_slow: { value: 0.65, min: 0, max: 0.95, step: 0.05 },
+  ar_e_range: { value: 8, min: 2, max: 20, step: 0.5 },
+  // R: Paro indefinido. D: La corrida
+  ar_r_cd: { value: 36, min: 1, max: 120, step: 1 },
+  ar_r_time: { value: 5, min: 1, max: 20, step: 0.5 },           // s without reloading
+  ar_r_rate: { value: 2, min: 1, max: 5, step: 0.1 },            // times the rate of fire
+  ar_d_cd: { value: 3, min: 0.2, max: 60, step: 0.5 },
+  ar_d_dist: { value: 7.5, min: 2, max: 14, step: 0.5 },
+
+  // --- Heavy, La Masa Pérez
   he_hp: { value: 170, min: 20, max: 400, step: 5 }, // life
+  he_guard: { value: 0.5, min: 0, max: 0.9, step: 0.05 }, // share of each blow he shrugs off
   he_speed: { value: 5.4, min: 3, max: 12, step: 0.1 }, // units/s
   he_melee_range: { value: 2.8, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
   he_melee_damage: { value: 26, min: 1, max: 100, step: 1 },
@@ -41,48 +135,82 @@ window.CONFIG = {
   he_shot_range: { value: 7.0, min: 2, max: 18, step: 0.5 }, // units
   he_shot_damage: { value: 26, min: 1, max: 100, step: 1 },
   he_shot_period: { value: 1.15, min: 0.1, max: 3, step: 0.02 }, // s between shots
-  // --- Mago, La Rezadora
+  he_shot_blast: { value: 2.1, min: 0.5, max: 6, step: 0.1 },    // units the canister bursts
+  // The ovation: 0 to 100
+  he_cheer_hit: { value: 2.4, min: 0, max: 20, step: 0.1 },      // per enemy hit
+  he_cheer_hurt: { value: 1.3, min: 0, max: 20, step: 0.1 },     // per point of life lost
+  he_cheer_damage: { value: 45, min: 1, max: 300, step: 5 },
+  he_cheer_radius: { value: 3.6, min: 1, max: 10, step: 0.1 },
+  // Q: Martinete (cone, lifts and stuns)
+  he_q_cd: { value: 4.5, min: 0.2, max: 20, step: 0.1 },
+  he_q_damage: { value: 34, min: 1, max: 200, step: 1 },
+  he_q_range: { value: 6.5, min: 2, max: 16, step: 0.5 },
+  he_q_arc: { value: 36, min: 10, max: 180, step: 1 },           // degrees to each side
+  he_q_stun: { value: 0.8, min: 0, max: 4, step: 0.1 },
+  // W: Gas lacrimógeno (held stream)
+  he_w_cd: { value: 7, min: 0.2, max: 20, step: 0.1 },
+  he_w_time: { value: 1.2, min: 0.2, max: 5, step: 0.1 },
+  he_w_dps: { value: 55, min: 1, max: 300, step: 5 },
+  he_w_range: { value: 6.5, min: 2, max: 16, step: 0.5 },
+  he_w_arc: { value: 24, min: 5, max: 90, step: 1 },             // degrees to each side
+  he_w_push: { value: 7, min: 0, max: 30, step: 0.5 },           // units/s
+  he_w_walk: { value: 0.45, min: 0, max: 1, step: 0.05 },        // share of his speed while he holds it
+  // E: Tope suicida (through them all, untouchable)
+  he_e_cd: { value: 8, min: 0.5, max: 30, step: 0.5 },
+  he_e_dist: { value: 10, min: 2, max: 20, step: 0.5 },
+  he_e_speed: { value: 22, min: 5, max: 60, step: 1 },
+  he_e_damage: { value: 40, min: 1, max: 300, step: 5 },
+  he_e_width: { value: 0.9, min: 0.2, max: 3, step: 0.1 },       // half width
+  // R: Desde la tercera cuerda (he jumps, and lands on everyone). D: Paso pesado
+  he_r_cd: { value: 40, min: 1, max: 120, step: 1 },
+  he_r_wait: { value: 0.5, min: 0.1, max: 2, step: 0.05 },       // s in the air
+  he_r_radius: { value: 7, min: 2, max: 14, step: 0.5 },
+  he_r_damage: { value: 130, min: 1, max: 600, step: 5 },
+  he_d_cd: { value: 5, min: 0.2, max: 60, step: 0.5 },
+  he_d_dist: { value: 3.6, min: 1, max: 12, step: 0.2 },
+
+  // --- Mago, El Gurú Pedrito
   ma_hp: { value: 85, min: 20, max: 400, step: 5 }, // life
   ma_speed: { value: 6.3, min: 3, max: 12, step: 0.1 }, // units/s
-  ma_melee_range: { value: 2.6, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
-  ma_melee_damage: { value: 10, min: 1, max: 100, step: 1 },
-  ma_melee_period: { value: 0.6, min: 0.15, max: 2, step: 0.02 }, // s between blows
+  ma_melee_range: { value: 2.3, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
+  ma_melee_damage: { value: 12, min: 1, max: 100, step: 1 },
+  ma_melee_period: { value: 0.66, min: 0.15, max: 2, step: 0.02 }, // s between blows
   ma_melee_arc: { value: 180, min: 20, max: 180, step: 5 }, // degrees to each side
   ma_shot_range: { value: 9.0, min: 2, max: 18, step: 0.5 }, // units
-  ma_shot_damage: { value: 16, min: 1, max: 100, step: 1 },
+  ma_shot_damage: { value: 18, min: 1, max: 100, step: 1 },
   ma_shot_period: { value: 0.62, min: 0.1, max: 3, step: 0.02 }, // s between shots
-  // --- The keys (Swordsman until each class has its own)
-  // --- Q: Tajo de San Miguel (piercing wave)
-  q_cd: { value: 3, min: 0.2, max: 15, step: 0.1 },
-  q_damage: { value: 30, min: 1, max: 200, step: 1 },
-  q_range: { value: 12, min: 3, max: 25, step: 0.5 },
-  q_width: { value: 1.7, min: 0.5, max: 5, step: 0.1 },          // half width
-  q_speed: { value: 24, min: 5, max: 60, step: 1 },
-  // --- W: Recortada bendita (cone, knockback)
-  w_cd: { value: 5.5, min: 0.2, max: 20, step: 0.1 },
-  w_damage: { value: 26, min: 1, max: 200, step: 1 },
-  w_range: { value: 7.5, min: 2, max: 16, step: 0.5 },
-  w_arc: { value: 32, min: 10, max: 90, step: 1 },               // degrees to each side
-  w_knock: { value: 17, min: 0, max: 40, step: 1 },
-  // --- E: Zafra en llamas (fire ring; the W detonates it)
-  e_cd: { value: 9, min: 0.5, max: 30, step: 0.5 },
-  e_dps: { value: 22, min: 1, max: 200, step: 1 },
-  e_radius: { value: 3.2, min: 1, max: 8, step: 0.1 },
-  e_time: { value: 4.5, min: 1, max: 12, step: 0.5 },            // s burning
-  e_range: { value: 9, min: 2, max: 20, step: 0.5 },
-  e_blast: { value: 60, min: 0, max: 300, step: 5 },             // damage when the W sets it off
-  // --- R: Diluvio de machetes
-  r_cd: { value: 38, min: 1, max: 120, step: 1 },
-  r_damage: { value: 70, min: 1, max: 400, step: 5 },
-  r_radius: { value: 6.5, min: 2, max: 14, step: 0.5 },
-  r_blades: { value: 18, min: 3, max: 24, step: 1 },
-  r_range: { value: 11, min: 2, max: 20, step: 0.5 },
-  // --- D: Paso de galipote (dash) and F: Trago de mamajuana (heal)
-  d_cd: { value: 5, min: 0.2, max: 60, step: 0.5 },
-  d_dist: { value: 5.5, min: 2, max: 12, step: 0.5 },
-  f_cd: { value: 26, min: 1, max: 120, step: 1 },
-  f_heal: { value: 40, min: 5, max: 200, step: 5 },
-  kill_refund: { value: 0.12, min: 0, max: 1, step: 0.01 },      // s off Q W E R D per kill
+  ma_shot_splash: { value: 1.3, min: 0, max: 5, step: 0.1 },     // units the flare lights: half damage round the one it hits
+  ma_novena: { value: 9, min: 1, max: 60, step: 1 },             // souls for a free key
+  // Q: Cadena de oración (jumps from one to the next)
+  ma_q_cd: { value: 3.2, min: 0.2, max: 15, step: 0.1 },
+  ma_q_damage: { value: 30, min: 1, max: 200, step: 1 },
+  ma_q_jumps: { value: 7, min: 1, max: 40, step: 1 },
+  ma_q_range: { value: 9.5, min: 3, max: 20, step: 0.5 },
+  ma_q_jump: { value: 4.6, min: 1, max: 12, step: 0.2 },         // units from one to the next
+  // W: Limpia con sal (blow all round, then a circle that slows and burns)
+  ma_w_cd: { value: 9, min: 0.2, max: 20, step: 0.1 },
+  ma_w_damage: { value: 24, min: 1, max: 200, step: 1 },
+  ma_w_radius: { value: 3.5, min: 1, max: 10, step: 0.1 },
+  ma_w_time: { value: 4, min: 0.5, max: 15, step: 0.5 },
+  ma_w_dps: { value: 16, min: 1, max: 200, step: 1 },
+  ma_w_slow: { value: 0.5, min: 0, max: 0.95, step: 0.05 },
+  // E: Altar en vivo (shoots on its own)
+  ma_e_cd: { value: 12, min: 0.5, max: 40, step: 0.5 },
+  ma_e_time: { value: 8, min: 1, max: 30, step: 0.5 },
+  ma_e_period: { value: 0.36, min: 0.05, max: 3, step: 0.02 },
+  ma_e_damage: { value: 18, min: 1, max: 200, step: 1 },
+  ma_e_reach: { value: 9, min: 2, max: 20, step: 0.5 },          // units it shoots
+  ma_e_range: { value: 7, min: 1, max: 20, step: 0.5 },          // units he can set it at
+  // R: Despertar colectivo (draws them in, then bursts). D: Viaje astral
+  ma_r_cd: { value: 40, min: 1, max: 120, step: 1 },
+  ma_r_time: { value: 1.8, min: 0.3, max: 6, step: 0.1 },
+  ma_r_pull: { value: 6.5, min: 0, max: 30, step: 0.5 },         // units/s
+  ma_r_radius: { value: 7.5, min: 2, max: 16, step: 0.5 },
+  ma_r_blast: { value: 4.6, min: 1, max: 14, step: 0.2 },        // radius of the burst
+  ma_r_damage: { value: 110, min: 1, max: 600, step: 5 },
+  ma_r_range: { value: 10, min: 1, max: 20, step: 0.5 },
+  ma_d_cd: { value: 5.5, min: 0.2, max: 60, step: 0.5 },
+  ma_d_dist: { value: 6.5, min: 2, max: 14, step: 0.5 },
 
   // --- The horde
   run_length: { value: 210, min: 30, max: 900, step: 10 },       // s until the rooster crows
@@ -93,9 +221,12 @@ window.CONFIG = {
   surge_every: { value: 32, min: 8, max: 120, step: 1 },         // s between bell surges
   surge_size: { value: 22, min: 0, max: 80, step: 1 },
   zombie_hp: { value: 24, min: 1, max: 200, step: 1 },
-  zombie_speed: { value: 2.7, min: 0.5, max: 8, step: 0.1 },
-  zombie_speed_gain: { value: 1.3, min: 0, max: 5, step: 0.1 },  // added by the end
-  zombie_damage: { value: 6, min: 0, max: 50, step: 1 },
+  zombie_speed: { value: 3.4, min: 0.5, max: 8, step: 0.1 },
+  zombie_speed_gain: { value: 2.0, min: 0, max: 5, step: 0.1 },  // added by the end
+  zombie_damage: { value: 12, min: 0, max: 50, step: 1 },
+  zombie_warn: { value: 0.26, min: 0.05, max: 2, step: 0.02 },     // s with the arm up before it lands
+  zombie_start: { value: 1.2, min: 0.2, max: 3, step: 0.02 },   // units past its own body where it raises the arm
+  zombie_reach: { value: 1.2, min: 0.2, max: 3, step: 0.05 },   // units past its own body
   // --- Ciguapa
   cig_first: { value: 32, min: 0, max: 200, step: 1 },           // s
   cig_every: { value: 15, min: 3, max: 90, step: 1 },
@@ -114,11 +245,14 @@ window.CONFIG = {
   view_height: { value: 17, min: 10, max: 40, step: 0.5 },       // units seen top to bottom
   dither: { value: 1, min: 0, max: 1, step: 0.05 },              // 0 flat bands, 1 full pattern
   exposure: { value: 1, min: 0.3, max: 3, step: 0.05 },          // before the ACES curve
+  fx_color: { value: 1, min: 0.4, max: 1.8, step: 0.05 },        // strength of the colour
   fx_normal: { value: 1, min: 0, max: 3, step: 0.1 },            // normal mapping on the earth
   fx_ao: { value: 1, min: 0, max: 3, step: 0.1 },                // ambient occlusion
   fx_fog: { value: 1, min: 0, max: 3, step: 0.1 },               // volumetric fog near the ground
   fx_bloom: { value: 1, min: 0, max: 3, step: 0.1 },             // emissive bloom: fire, eyes, gold
+  aro: { value: 1, min: 0, max: 1, step: 0.05 },                 // strength of the coloured ring where each enemy is hit
   shake: { value: 1, min: 0, max: 3, step: 0.1 },
-  hitstop: { value: 0.045, min: 0, max: 0.2, step: 0.005 },      // s the world freezes on a big hit
+  hitstop: { value: 0.045, min: 0, max: 0.2, step: 0.005 },      // s the world freezes on a solid blow; 0.09 at most
+  hitstop_share: { value: 0.05, min: 0, max: 0.4, step: 0.01 },  // share of the time it may stay frozen when the blows never stop
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
 };

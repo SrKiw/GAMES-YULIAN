@@ -42,14 +42,15 @@ const [rtNormal, rtAlbedo, rtRough] = [0, 1, 2].map(() => new THREE.WebGLRenderT
   blit(deriv(`float t = .1 + .34 * smoothstep(.25, .75, fbm(p * .33)) + .2 * (fbm(p * 4.) - .5) + .07 * (noise(p * 15.) - .5);
     t += .14 * smoothstep(.86, .92, noise(p * 4.3 + 80.)) * (1. - L.g);
     t *= .74 * (1. - .7 * L.b) * (.85 + .35 * L.a) * mix(1., .34, L.g);
-    gl_FragColor = vec4(vec3(1., .93, .82) * clamp(t, .015, 1.), 1.);`), rtAlbedo);
+    vec3 tinte = mix(vec3(.38, .36, .86), vec3(.74, .42, .80), smoothstep(.36, .64, fbm(p * .19 + 5.) + .12 * (noise(p * 5.) - .5))); // indigo and mauve in big soft patches
+    gl_FragColor = vec4(mix(tinte, vec3(.16, .6, .7), L.g * .75) * clamp(t, .015, 1.), 1.);`), rtAlbedo);
   blit(deriv(`gl_FragColor = vec4(0., clamp(mix(.86 + .2 * (fbm(p * 3.) - .5), .17, L.g), .05, 1.), 0., 1.);`), rtRough);
 }
-const groundMat = new THREE.MeshStandardMaterial({ map: rtAlbedo.texture, normalMap: rtNormal.texture, roughnessMap: rtRough.texture, metalness: 0 });
+const groundMat = mundano(new THREE.MeshStandardMaterial({ map: rtAlbedo.texture, normalMap: rtNormal.texture, roughnessMap: rtRough.texture, metalness: 0 }));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND).rotateX(-Math.PI / 2), groundMat);
 ground.receiveShadow = true; scene3.add(ground);
 
-const lamD = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const lamD = mundano(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 const wr = gen((Number(params.get('seed')) || CONFIG.seed) * 31 + 7); // the field: its own dice
 const SOLIDS = []; // { x, z, r }: what stops a hero, a horde and a charging bacá
 function prop(parts, x, z, yaw, r, mat = lam) {
@@ -57,31 +58,31 @@ function prop(parts, x, z, yaw, r, mat = lam) {
   world.add(m); if (r) SOLIDS.push({ x, z, r }); return m;
 }
 { // the calvary: three crosses dressed for the dead, candles still lit
-  const cross = (x, h, w) => [P('box', [0.2, h, 0.2], [x, h / 2 + 0.3, 0], '#b7aa8e'), P('box', [w, 0.2, 0.2], [x, h * 0.72 + 0.3, 0], '#b7aa8e')];
-  prop([P('cyl', [4.2, 0.36, 2.8], [0, 0.18, 0], '#857b69'), P('cyl', [3.2, 0.34, 2.0], [0, 0.46, 0], '#968b77'),
+  const cross = (x, h, w) => [P('box', [0.2, h, 0.2], [x, h / 2 + 0.3, 0], '#a893e0'), P('box', [w, 0.2, 0.2], [x, h * 0.72 + 0.3, 0], '#a893e0')];
+  prop([P('cyl', [4.2, 0.36, 2.8], [0, 0.18, 0], '#5f529c'), P('cyl', [3.2, 0.34, 2.0], [0, 0.46, 0], '#7263b2'),
     ...cross(-1.15, 2.5, 1.2), ...cross(0, 3.5, 1.7), ...cross(1.15, 2.5, 1.2),
-    P('box', [0.9, 0.5, 0.08], [0, 2.5, 0.14], '#f2c24e', [0, 0, 0.12]), P('box', [0.18, 1.1, 0.07], [-0.42, 2.0, 0.15], '#f2c24e', [0, 0, 0.08]), P('box', [0.18, 0.9, 0.07], [0.44, 2.1, 0.15], '#f2c24e', [0, 0, -0.1])],
+    P('box', [0.9, 0.5, 0.08], [0, 2.5, 0.14], '#ffbe2e', [0, 0, 0.12]), P('box', [0.18, 1.1, 0.07], [-0.42, 2.0, 0.15], '#ffbe2e', [0, 0, 0.08]), P('box', [0.18, 0.9, 0.07], [0.44, 2.1, 0.15], '#ffbe2e', [0, 0, -0.1])],
   0, -4.4, 0.35, 1.75);
   const wax = []; for (let i = 0; i < 9; i++) wax.push(P('cyl', [0.09, 0.2 + (i % 3) * 0.08, 0.09], [-1.3 + i * 0.32, 0.74, 0.72 + (i % 2) * 0.14], '#ffc04a'));
   prop(wax, 0, -4.4, 0.35, 0, glowMat); altarL.position.set(0.5, 1.6, -3.0);
 }
 { // the ox cart, its load never delivered
-  const wheel = x => [P('cyl', [1.7, 0.14, 1.7], [x, 0.85, 0], '#8a7f6a', [0, 0, Math.PI / 2]), P('cyl', [0.4, 0.3, 0.4], [x, 0.85, 0], '#3a332a', [0, 0, Math.PI / 2]), P('cyl', [1.3, 0.16, 1.3], [x, 0.85, 0], '#3a332a', [0, 0, Math.PI / 2])];
-  const cart = [...wheel(-0.95), ...wheel(0.95), P('box', [1.6, 0.16, 3.0], [0, 1.0, 0], '#9a8f79'), P('box', [0.12, 0.7, 3.0], [-0.78, 1.35, 0], '#857b69'), P('box', [0.12, 0.7, 3.0], [0.78, 1.35, 0], '#857b69'), P('box', [0.14, 0.12, 2.4], [0, 0.75, 2.4], '#857b69', [0.2, 0, 0])];
-  for (let i = 0; i < 14; i++) cart.push(P('cyl', [0.12, 3.3, 0.12], [-0.6 + (i % 7) * 0.2, 1.25 + Math.floor(i / 7) * 0.18 + wr() * 0.1, wr() * 0.5 - 0.2], i % 3 ? '#b9ad90' : '#8f866f', [Math.PI / 2 + (wr() - 0.5) * 0.1, 0, (wr() - 0.5) * 0.12]));
+  const wheel = x => [P('cyl', [1.7, 0.14, 1.7], [x, 0.85, 0], '#6a5aa6', [0, 0, Math.PI / 2]), P('cyl', [0.4, 0.3, 0.4], [x, 0.85, 0], '#2c2356', [0, 0, Math.PI / 2]), P('cyl', [1.3, 0.16, 1.3], [x, 0.85, 0], '#2c2356', [0, 0, Math.PI / 2])];
+  const cart = [...wheel(-0.95), ...wheel(0.95), P('box', [1.6, 0.16, 3.0], [0, 1.0, 0], '#7a68b8'), P('box', [0.12, 0.7, 3.0], [-0.78, 1.35, 0], '#5f529c'), P('box', [0.12, 0.7, 3.0], [0.78, 1.35, 0], '#5f529c'), P('box', [0.14, 0.12, 2.4], [0, 0.75, 2.4], '#5f529c', [0.2, 0, 0])];
+  for (let i = 0; i < 14; i++) cart.push(P('cyl', [0.12, 3.3, 0.12], [-0.6 + (i % 7) * 0.2, 1.25 + Math.floor(i / 7) * 0.18 + wr() * 0.1, wr() * 0.5 - 0.2], i % 3 ? '#63b89a' : '#3d8f8c', [Math.PI / 2 + (wr() - 0.5) * 0.1, 0, (wr() - 0.5) * 0.12]));
   for (const [x, z, a] of [[9.6, 6.0, 0.7], [-14.5, 11.2, 2.1], [15.2, -15.6, 1.2]]) prop(cart, x, z, a, 1.55);
 }
 { // what is left of the mill
-  prop([P('taper', [2.9, 9, 2.9], [0, 4.5, 0], '#8b7f6b'), P('cyl', [2.3, 0.4, 2.3], [0, 8.8, 0], '#a89c84'), P('box', [4.6, 1.5, 0.5], [1.4, 0.75, 1.8], '#7a6f5d'), P('box', [0.5, 2.4, 3.2], [-1.6, 1.2, 0.6], '#7a6f5d'), P('box', [2.2, 0.8, 0.5], [3.4, 0.4, 0.2], '#6a604f', [0, 0.7, 0])], -17.4, -17.2, 0.4, 2.5);
+  prop([P('taper', [2.9, 9, 2.9], [0, 4.5, 0], '#63549f'), P('cyl', [2.3, 0.4, 2.3], [0, 8.8, 0], '#8674c4'), P('box', [4.6, 1.5, 0.5], [1.4, 0.75, 1.8], '#574992'), P('box', [0.5, 2.4, 3.2], [-1.6, 1.2, 0.6], '#574992'), P('box', [2.2, 0.8, 0.5], [3.4, 0.4, 0.2], '#4a3e80', [0, 0.7, 0])], -17.4, -17.2, 0.4, 2.5);
 }
 { // palms at the crossings: what a bacá should be made to hit
   const palm = []; let bx = 0, y = 0;
-  for (let i = 0; i < 7; i++) { palm.push(P('cyl', [0.4 - i * 0.028, 0.92, 0.4 - i * 0.028], [bx, y + 0.44, 0], i % 2 ? '#988d78' : '#857b68', [0, 0, -0.03 * i])); bx += 0.03 * i; y += 0.84; }
+  for (let i = 0; i < 7; i++) { palm.push(P('cyl', [0.4 - i * 0.028, 0.92, 0.4 - i * 0.028], [bx, y + 0.44, 0], i % 2 ? '#7565ae' : '#62549a', [0, 0, -0.03 * i])); bx += 0.03 * i; y += 0.84; }
   for (let i = 0; i < 15; i++) { // each frond rises, then falls: two spines with their blades hanging
-    const a = i / 15 * TAU + wr() * 0.2, t = 0.75 + (i % 3) * 0.24, l = 1.35, c = i % 2 ? '#7d735f' : '#625a49', out = Math.sin(t) * l, up = Math.cos(t) * l;
+    const a = i / 15 * TAU + wr() * 0.2, t = 0.75 + (i % 3) * 0.24, l = 1.35, c = i % 2 ? '#2f9a8c' : '#23717c', out = Math.sin(t) * l, up = Math.cos(t) * l;
     palm.push(P('leaf', [0.3, l * 1.12, 1], [bx, y - 0.1, 0], c, [t, a, 0]), P('leaf', [0.46, l * 1.25, 1], [bx + Math.sin(a) * out * 0.8, y - 0.1 + up * 0.8, Math.cos(a) * out * 0.8], c, [t + 0.95, a, 0]));
   }
-  palm.push(P('ball', [0.36, 0.36, 0.36], [bx + 0.2, y - 0.25, 0.16], '#5a5044'), P('ball', [0.34, 0.34, 0.34], [bx - 0.16, y - 0.28, 0.2], '#5a5044'));
+  palm.push(P('ball', [0.36, 0.36, 0.36], [bx + 0.2, y - 0.25, 0.16], '#4a3b7c'), P('ball', [0.34, 0.34, 0.34], [bx - 0.16, y - 0.28, 0.2], '#4a3b7c'));
   const spots = [];
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i || j) spots.push([i * PLOT + (wr() < 0.5 ? -1 : 1) * 2.5, j * PLOT + (wr() < 0.5 ? -1 : 1) * 2.5]);
   spots.push([-6.6, 4.4], [6.9, -5.4]);
@@ -94,8 +95,7 @@ function prop(parts, x, z, yaw, r, mat = lam) {
 
 // The cane itself: it sways, leans away from the hero, hides what walks in it, and can be cut.
 const caneU = { uT: { value: 0 }, uHero: { value: new THREE.Vector2() } };
-const caneMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-caneMat.onBeforeCompile = s => {
+const caneMat = mundano(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), s => {
   Object.assign(s.uniforms, caneU);
   s.vertexShader = 'uniform float uT; uniform vec2 uHero;\n' + s.vertexShader.replace('#include <project_vertex>', `
     vec4 mvPosition = vec4(transformed, 1.);
@@ -108,7 +108,7 @@ caneMat.onBeforeCompile = s => {
     #endif
     mvPosition = modelViewMatrix * mvPosition;
     gl_Position = projectionMatrix * mvPosition;`);
-};
+});
 const canes = [], caneCells = new Map(), CELL = 2;
 const cellKey = (x, z) => Math.floor(x / CELL) * 512 + Math.floor(z / CELL);
 for (let x = -42; x <= 42; x += 1.32) for (let z = -42; z <= 42; z += 1.35) {
@@ -121,10 +121,10 @@ const caneMesh = (() => {
   const g = gen(12), parts = [];
   for (let i = 0; i < 6; i++) {
     const x = (g() - 0.5) * 0.8, z = (g() - 0.5) * 0.8, h = 1.5 + g() * 0.6, tx = (g() - 0.5) * 0.12, tz = (g() - 0.5) * 0.12;
-    parts.push(P('stalk', [0.1, h, 0.1], [x, h / 2, z], i % 2 ? '#7d745f' : '#645c4b', [tx, 0, tz]));
+    parts.push(P('stalk', [0.1, h, 0.1], [x, h / 2, z], i % 2 ? '#2a7f86' : '#226a78', [tx, 0, tz]));
     for (let j = 0; j < 4; j++) { const a = g() * TAU, t = 0.45 + g() * 0.75, l = 0.8 + g() * 0.5; // up, then over: two blades make one leaf
-      const y0 = h * (0.62 + g() * 0.32), x1 = x + Math.sin(a) * Math.sin(t) * l * 0.62, z1 = z + Math.cos(a) * Math.sin(t) * l * 0.62, y1 = y0 + Math.cos(t) * l * 0.62, c = g() < 0.5 ? '#a89d84' : '#8a806a';
-      parts.push(P('leaf', [0.12, l * 0.7, 1], [x, y0, z], c, [t, a, 0]), P('leaf', [0.12, l * 0.75, 1], [x1, y1, z1], c, [t + 1.0, a, 0])); }
+      const y0 = h * (0.62 + g() * 0.32), x1 = x + Math.sin(a) * Math.sin(t) * l * 0.62, z1 = z + Math.cos(a) * Math.sin(t) * l * 0.62, y1 = y0 + Math.cos(t) * l * 0.62, c = g() < 0.5 ? '#2f9c92' : '#25808a';
+      parts.push(P('leaf', [0.12, l * 0.7, 1], [x, y0, z], c, [t, a, 0]), P('leaf', [0.12, l * 0.75, 1], [x1, y1, z1], g() < 0.55 ? '#e2f25a' : c, [t + 1.0, a, 0])); }
   }
   const m = instanced(geo(parts), caneMat, canes.length, true); m.count = canes.length; m.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   world.add(m); return m;
