@@ -1,0 +1,109 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito? -->
+<!-- Date: 2026-12-26 -->
+
+# Contrato entre las piezas
+
+Cinco piezas se construyen a la vez. Cada una tiene sus ficheros y solo toca esos. Lo que una
+necesita de otra está escrito aquí; si falta algo, se añade sin romper lo que hay.
+
+## Lo que pidió la persona (manda sobre todo lo demás)
+
+- Horda frenética con los controles de League of Legends. 3D isométrico con dither. Cañaveral dominicano.
+- «estilo de diseño de personaje parecido a ABSOLUM» (dirección, nunca copia de sus personajes).
+- «Siento que las hitbox y atacar personajes le falta.»
+- «todos los personajes deberian de tener ataques a melee y a distancia obviamente dependiendo la clase
+  tendra mas distancia. El swordman siendo el que tiene menos y el archer el que mas.»
+- «Necesito que los elementos que te digo sean apoyados narrativamente dentro de la historia (lore)».
+- «Creemos una hoja de personaje por todos los personajes que tenemos ahora. EL enemigo base basico es un zombie.»
+- «una funcion de recarga que agregue velociadad si recarga bien al archer que tambien sera el personaje
+  mas rapido. Su rapidez tambien la recarga son habilidades pasivas.»
+- «EL swordsman deberia de incluir algo de si se bebe una cerveza (referencia indirecta a la cerveza presidente)»
+- «subir de stats al matar enemegios (experiencia) y ahi integrar mejoras. Bajas de cooldow. Mejoras de vida
+  (el sistema de mejoras por stats) 3 cartas por nivel subido que agrega un objeto mejora permanente».
+
+## Dueños
+
+| Pieza | Ficheros |
+|---|---|
+| Figuras | `js/motor.js`, `js/figuras.js`, `js/mundo.js` |
+| Combate | `js/clases.js`, `js/combate.js`, `js/efectos.js`, `config.js` |
+| Mejoras | `js/mejoras.js` |
+| Interfaz | `js/interfaz.js`, `js/juego.js`, `index.html` |
+| Historia | `js/fichas.js`, `js/voces.js` (nuevo), `historia.md`, `personajes/*.md` |
+
+`js/base.js` (dados con semilla, pantalla, ratón, teclas, sonido) no lo toca nadie; un sonido nuevo se
+añade desde el fichero propio: `sfx.nombre = () => {...}`.
+
+Los `<script>` cargan en este orden y comparten un mismo ámbito global: fichas, base, motor, figuras,
+mundo, efectos, mejoras, clases, combate, interfaz, juego. Al cargar, un fichero solo usa lo de los
+anteriores; dentro de funciones, lo de todos.
+
+## Reglas de código
+
+- Números de diseño en `config.js` con value, min, max y step, leídos con `tune.x` cada vez. Mejoras
+  guarda los suyos en su propio fichero, en una tabla.
+- El azar que decide el juego sale de `rng()`; el que solo adorna, de `vr()`. Nunca `Math.random`.
+- Todo ocurre en el paso fijo (`update(dt)`), nunca con temporizadores.
+- Texto para la persona en español, con tildes. Ningún emoji. Texto de 14 px o más en 1280x720.
+- Paleta con significado: hueso = el mundo; rojo = peligro, solo de los enemigos; dorado = lo sagrado y
+  los efectos del héroe. Cada héroe tiene además el color de su promesa: gold (Bebo), green (Casilda),
+  violet (Theophilus), blue (Celimèn).
+- Código compacto y claro como el que hay, con un comentario corto donde haga falta. Cabecera de tres líneas.
+
+## Estado compartido
+
+```js
+me.cls                 // 'sword' | 'archer' | 'heavy' | 'mage'      elegida = la clase escogida
+N('hp')                // número de esta clase en config: hp, speed, melee_range, melee_damage, melee_period,
+                       // melee_arc, shot_range, shot_damage, shot_period
+maxVida()              // vida máxima con mejoras
+me.x, me.z, me.yaw, me.mv, me.walk      // sitio, rumbo (0 mira a +z), si anda, fase del paso
+me.anim = { name, t, dur }              // lo que hace el cuerpo; k = t / dur, de 0 a 1
+   // idle run m1 m2 m3 (golpes de melee, m3 el remate) tiro recarga Q W E R dash beber herido
+me.cd.KeyQ ...         // segundos que faltan     SKILLS[code] = { key, cd(), go() } de la clase actual
+me.combo               // 0, 1, 2: qué golpe toca
+// recursos de clase (Combate los escribe, Interfaz los dibuja, Figuras los puede mostrar)
+me.balas, me.cargador, me.recarga = null | { t, dur, a, b, fallo }   // a y b: la marca dorada, de 0 a 1
+me.veloz, me.velozT    // cargas de velocidad por recargar bien (0 a 3) y segundos que quedan
+me.jumo, me.jumoT      // cervezas encima (0 a 3)
+me.presion             // 0 a 100      me.novena // 0 a 9      me.gratis // la siguiente habilidad es gratis
+me.nivel, me.xp, xpSiguiente(), me.objetos, me.mods    // Mejoras
+
+foes[] = { id, k: 'z'|'c'|'b', x, z, px, pz, y, yaw, r, hp, max, st, t, rise, dead, hid, flash, walk, shade,
+           lean, leanA, sq }   // lean 0..1 cuánto se dobla por un golpe, leanA hacia dónde, sq -1..1 aplastado
+   // st: walk wind rest hit (tambaleo) leap charge stun dead
+tiros[] = { tipo, x, z, px, pz, dx, dz, ... }          // proyectiles del héroe, los dibuja Combate
+```
+
+## Funciones que se pueden llamar desde cualquier pieza
+
+```js
+strike(f, dano, kx, kz, op)   // un golpe. op: { tipo: 'melee'|'tiro'|'Q'|'W'|'E'|'R'|'efecto', quiet, aturde }
+alive(f), near(f)             // vivo y golpeable; distancia al héroe
+say(grande, pequeno, seg)     // cartel     pop(x, y, z, valor, color, tamano)   // número que sube
+burst(...), spark(...), stain(...), ring(x, z, r, TINT.x), shake(0..1), blastLight(x, z, fuerza)
+impacto(x, y, z, tamano, tinte)      // la estrella de tinta donde entra el golpe (efectos.js)
+drawFigure(id, x, z, yaw, escala, anim, k)   // cualquier figura posada: selección, fichas, retratos
+```
+
+## Ganchos (mejoras.js los define, Combate los llama)
+
+| Gancho | Cuándo | Recibe |
+|---|---|---|
+| `golpe` | tras cada golpe del héroe que hace daño | `{ f, dmg, kx, kz, tipo }` |
+| `muerte` | al morir un enemigo | `{ f, kx, kz, tipo }` |
+| `herida` | tras recibir daño | `{ d, x, z }` |
+| `mortal` | la vida llega a 0; si alguno devuelve true, no muere | — |
+| `dash` | al empezar una esquiva | `{ x, z, dx, dz }` |
+| `habilidad` | tras lanzar una tecla | `{ code }` |
+| `paso` | cada paso de simulación | `dt` |
+
+`me.mods` (Mejoras los cambia, Combate los respeta). Multiplican, 1 es nada: `vida vel dano melee tiro
+cadencia enfria area alcance empuje cura xp marca presion`. Suman, 0 es nada: `robo armadura critico
+proyectiles perfora regen cargador jumo novena`. `enfria` multiplica la espera: 0.9 es un 10 % menos.
+
+## Cómo se trabaja
+
+Cada pieza trabaja en su copia y al acabar copia solo sus ficheros a la carpeta del juego.
+Quien integra prueba el conjunto.

@@ -1,0 +1,202 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito?
+// Date: 2026-12-26
+// The 3D view: a low-resolution scene, then occlusion, fog, bloom, ACES and the dither. The camera and the picking.
+'use strict';
+
+// ---- 3D: a low-resolution scene, then ambient occlusion, fog, bloom, ACES and the dither ------
+const V3 = THREE.Vector3;
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: false, powerPreference: 'high-performance' }); }
+catch (err) { document.body.textContent = 'Caña Maldita necesita WebGL y este navegador no lo tiene activado.'; throw err; }
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = !CHEAP;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+
+// The camera never turns: an isometric view from above. Its axes are constants.
+const YAW = Math.PI / 4, ELEV = 50 * Math.PI / 180, CAM_D = 45, NEAR = 1, FAR = 110;
+const CF = new V3(-Math.sin(YAW) * Math.cos(ELEV), -Math.sin(ELEV), -Math.cos(YAW) * Math.cos(ELEV));
+const CR = new V3(Math.cos(YAW), 0, -Math.sin(YAW));
+const CU = CR.clone().cross(CF);
+const AWAY = new V3(CF.x, 0, CF.z).normalize(); // "up the screen", along the ground
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, NEAR, FAR);
+camera.position.copy(CF).multiplyScalar(-CAM_D); camera.lookAt(0, 0, 0);
+const camT = new V3(); let halfW = 16, halfH = 9;
+
+const half = { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
+const soft = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+const rtScene = new THREE.WebGLRenderTarget(LW, LH, half);
+rtScene.depthTexture = new THREE.DepthTexture(LW, LH);
+const rtA = new THREE.WebGLRenderTarget(LW >> 2, LH >> 2, soft), rtB = new THREE.WebGLRenderTarget(LW >> 2, LH >> 2, soft);
+window.sizeTargets = () => {
+  renderer.setSize(LW, LH, false);
+  rtScene.setSize(LW, LH); rtA.setSize(LW >> 2, LH >> 2); rtB.setSize(LW >> 2, LH >> 2);
+};
+const NOISE = `
+  float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+  float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+const brightPass = pass(`varying vec2 vUv; uniform sampler2D tex; uniform vec2 px;
+  void main(){ vec3 s = vec3(0.); // only what is brighter than white glows
+    for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) s += max(texture2D(tex, vUv + (vec2(x, y) - 1.5) * px).rgb - 1., 0.);
+    gl_FragColor = vec4(min(s / 16., vec3(6.)), 1.); }`, { tex: { value: rtScene.texture }, px: { value: new THREE.Vector2() } });
+const blurPass = pass(`varying vec2 vUv; uniform sampler2D tex; uniform vec2 dir;
+  void main(){ vec3 s = texture2D(tex, vUv).rgb * .227; vec2 a = dir * 1.38, b = dir * 3.23;
+    s += (texture2D(tex, vUv + a).rgb + texture2D(tex, vUv - a).rgb) * .316;
+    s += (texture2D(tex, vUv + b).rgb + texture2D(tex, vUv - b).rgb) * .07;
+    gl_FragColor = vec4(s, 1.); }`, { tex: { value: null }, dir: { value: new THREE.Vector2() } });
+const hex3 = h => { const v = parseInt(h.slice(1), 16); return new V3((v >> 16) / 255, (v >> 8 & 255) / 255, (v & 255) / 255); };
+const INK = '#080706', BONE = '#f2e8cf', RED = '#e02a1c', GOLD = '#dea32a';
+const PALETTE = [ // dark to light: bone for the world, red for danger, gold for the sacred
+  INK, '#2b2622', '#6b6155', '#b5a88e', BONE,
+  INK, '#3d0808', '#8f1010', RED, '#ff8a66',
+  INK, '#3a2606', '#8a5a10', GOLD, '#ffe9a0'].map(hex3);
+const finalPass = pass(`varying vec2 vUv; ${NOISE}
+  uniform sampler2D tex, dep, glow; uniform vec3 pal[15], T, R, U, F, hero;
+  uniform vec2 ext, off, res; uniform float time, dith, expo, aoK, fogK, bloomK, dawn, pain;
+  float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
+  float b4(vec2 a){ return b2(.5 * a) * .25 + b2(a); }
+  vec3 wpos(vec2 uv){ float z = ${NEAR.toFixed(1)} + texture2D(dep, uv).r * ${(FAR - NEAR).toFixed(1)};
+    vec2 n = (uv * 2. - 1.) * ext; return T + R * n.x + U * n.y + F * (z - ${CAM_D.toFixed(1)}); }
+  float aces(float x){ return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
+  void main(){
+    vec2 cell = floor(gl_FragCoord.xy) + off; // the pattern sticks to the ground, not to the glass
+    float b = b4(cell) + .03125;
+    vec3 c = texture2D(tex, vUv).rgb, P = wpos(vUv);
+    float lit = max(c.r, max(c.g, c.b));
+    if (aoK > 0.) { // ambient occlusion from the depth of the neighbours
+      vec3 N = normalize(cross(dFdx(P), dFdy(P))); if (dot(N, F) > 0.) N = -N;
+      float s = 0.;
+      for (int i = 0; i < 12; i++) { float r = (float(i) + .5) / 12., a = b * 6.283 + float(i) * 2.399;
+        vec3 v = wpos(vUv + vec2(cos(a), sin(a)) * r * 1.1 / (2. * ext)) - P; float d2 = dot(v, v);
+        s += max(dot(v, N) - .07, 0.) / (d2 + .12) * (1. - smoothstep(1., 2.4, d2)); }
+      c *= mix(clamp(1. - s * .2 * aoK, .12, 1.), 1., smoothstep(1., 2., lit));
+    }
+    vec3 own = c; // the colour family is read before the fog, so a warning never fades to gold
+    if (fogK > 0.) { // height fog: thick at the ground, drifting, thinner around the hero's light
+      float n = fbm(P.xz * .13 + vec2(time * .07, time * .045));
+      float open = mix(.18, 1., smoothstep(3.5, 13., distance(P.xz, hero.xz)));
+      float f = 1. - exp(-pow(max(0., 1.5 - P.y), 1.4) * .95 * fogK * smoothstep(.32, .74, n) * open);
+      vec3 fog = mix(vec3(.105, .1, .088), vec3(.34, .27, .15), dawn);
+      c = mix(c, fog * (1. + .5 * n), f * (1. - smoothstep(1., 2., lit)));
+    }
+    vec3 halo = texture2D(glow, vUv).rgb * bloomK; c += halo; own += halo;
+    vec2 q = vUv - .5; c *= 1. - dot(q, q) * .75;
+    c += vec3(.55, .01, .01) * pain * smoothstep(.16, .55, dot(q, q) * 1.6);
+    own += vec3(.55, .01, .01) * pain * smoothstep(.16, .55, dot(q, q) * 1.6);
+    float mx = max(own.r, max(own.g, own.b)), mn = min(own.r, min(own.g, own.b));
+    float v = pow(aces(max(c.r, max(c.g, c.b)) * expo), .4545);                    // ACES first, the dither last
+    float sat = mx > .0005 ? (mx - mn) / mx : 0.;
+    int ramp = sat + (b - .5) * .14 > .66 ? (own.g < own.r * .2 ? 1 : 2) : 0;
+    int k = int(clamp(floor(v * 4. + mix(.5, b, dith)), 0., 4.));
+    gl_FragColor = vec4(pal[ramp * 5 + k], 1.);
+  }`, {
+  tex: { value: rtScene.texture }, dep: { value: rtScene.depthTexture }, glow: { value: rtA.texture },
+  pal: { value: PALETTE }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
+  ext: { value: new THREE.Vector2() }, off: { value: new THREE.Vector2() }, res: { value: new THREE.Vector2() },
+  time: { value: 0 }, dith: { value: 1 }, expo: { value: 1 }, aoK: { value: 1 }, fogK: { value: 1 }, bloomK: { value: 1 }, dawn: { value: 0 }, pain: { value: 0 },
+});
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), quadScene = new THREE.Scene();
+quad.frustumCulled = false; quadScene.add(quad);
+function blit(mat, target) { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); }
+
+const scene3 = new THREE.Scene();
+scene3.background = new THREE.Color(0x000000);
+const sky = new THREE.HemisphereLight(0xdedad0, 0x38332c, 0.55);
+const moon = new THREE.DirectionalLight(0xecebf0, 1.7);
+const MOON = new V3().addScaledVector(AWAY, 0.62).addScaledVector(CR, -0.78).normalize().multiplyScalar(0.84).add(new V3(0, 0.54, 0)).normalize();
+moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
+Object.assign(moon.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 90 });
+moon.shadow.radius = 3.5; moon.shadow.bias = -0.0008; moon.shadow.normalBias = 0.03;
+const lamp = new THREE.PointLight(0xfff0dc, 10, 20, 1.5);       // the hero's own light
+const flash = new THREE.PointLight(0xffd27a, 0, 16, 1.4);       // blasts
+const fireL = new THREE.PointLight(0xffc25a, 0, 13, 1.4);       // the burning ring
+const altarL = new THREE.PointLight(0xffd48a, 11, 9, 1.5);      // the candles of the calvary
+scene3.add(sky, moon, moon.target, lamp, flash, fireL, altarL);
+
+// ---- Camera and picking --------------------------------------------------------------------
+let viewH = 19, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+function placeCamera(x, z, view, right = 0, up = -1.1, shaken = false) { // moves in whole dots, so the picture never crawls
+  viewH = view; const hh = view / 2 * viewScaleY, hw = view / 2 * W / H * viewScaleX;
+  if (hh !== halfH || hw !== halfW || camera.top !== hh) { halfH = hh; halfW = hw; Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh }); camera.updateProjectionMatrix(); }
+  const dot = 2 * halfH / LH, sh = shaken ? fxs.shake * fxs.shake * tune.shake * 0.42 : 0;
+  camT.set(x, 0, z).addScaledVector(AWAY, up).addScaledVector(CR, right);
+  const r = camT.dot(CR), u = camT.dot(CU), rr = Math.round((r + Math.sin(fxs.time * 83) * sh) / dot), uu = Math.round((u + Math.sin(fxs.time * 97 + 1) * sh) / dot);
+  camT.addScaledVector(CR, rr * dot - r).addScaledVector(CU, uu * dot - u);
+  finalPass.uniforms.off.value.set((rr % 8 + 8) % 8, (uu % 8 + 8) % 8);
+  camera.position.copy(camT).addScaledVector(CF, -CAM_D);
+}
+function hudToWorld(mx, my, h = 0) {
+  const k = viewH / H, r = (mx - W * viewScaleX / 2) * k, u = (H * viewScaleY / 2 - my) * k;
+  const t = (h - camT.y - CU.y * u) / CF.y; return { x: camT.x + CR.x * r + CU.x * u + CF.x * t, z: camT.z + CR.z * r + CU.z * u + CF.z * t };
+}
+function worldToHud(x, y, z) {
+  const k = H / viewH, dx = x - camT.x, dy = y - camT.y, dz = z - camT.z;
+  return { x: W * viewScaleX / 2 + (dx * CR.x + dz * CR.z) * k, y: H * viewScaleY / 2 - (dx * CU.x + dy * CU.y + dz * CU.z) * k };
+}
+function pickFoe() {
+  let best = 0, bd = 0; const k = H / viewH;
+  for (const f of foes) { if (!alive(f) || f.hid) continue; const s = worldToHud(f.x, f.k === 'b' ? 1.2 : 0.9, f.z), d = Math.hypot(s.x - mouse.x, s.y - mouse.y) - (f.r + 0.34) * k; if (d < bd) { bd = d; best = f.id; } }
+  return best;
+}
+
+function draw3D(o = {}) {
+  const a = ALPHA, hx = lerp(me.px, me.x, a), hz = lerp(me.pz, me.z, a), t = fxs.time, u = finalPass.uniforms;
+  placeCamera(o.x ?? hx, o.z ?? hz, o.view || tune.view_height, o.right || 0, o.up ?? -1.1, true);
+  const T = tune.run_length, dawn = state.won ? 1 : clamp((state.t - (T - 25)) / 25, 0, 1);
+  sky.intensity = 0.55 + dawn * 1.3; moon.intensity = 1.7 + dawn * 1.1; moon.color.setRGB(0.84 + dawn * 0.16, 0.83, 0.87 - dawn * 0.42);
+  moon.target.position.set(Math.round(camT.x), 0, Math.round(camT.z)); moon.position.copy(moon.target.position).addScaledVector(MOON, 45);
+  lamp.position.set(hx - AWAY.x * 1.7, 4.8, hz - AWAY.z * 1.7); lamp.intensity = 13 * (1 + Math.sin(t * 9) * 0.03); flash.intensity = fxs.flash;
+  const z0 = zones[zones.length - 1]; fireL.intensity = z0 ? 13 * Math.min(1, z0.t) * (0.85 + Math.sin(t * 31) * 0.15) : 0; if (z0) fireL.position.set(z0.x, 3, z0.z);
+  altarL.intensity = 11 * (0.9 + Math.sin(t * 13) * 0.06 + Math.sin(t * 29) * 0.05);
+  caneU.uT.value = t; caneU.uHero.value.set(hx, hz); groundMat.normalScale.setScalar(tune.fx_normal);
+
+  for (const k in herds) herds[k].begin();
+  ringN = 0; for (const s of strips) for (const m of s) m.visible = false; stripN = 0;
+  for (const f of foes) {
+    if (f.hid) continue; const x = lerp(f.px, f.x, a), z = lerp(f.pz, f.z, a); drawFoe(f, x, z);
+    if (f.dead) continue;
+    if (f.id === me.hover) ring(x, z, f.r + 0.32, TINT.red);
+    if (f.st === 'wind' && f.k === 'b') strip(x, z, f.yaw, 15, 2.2, 1 - f.t / tune.baca_warn);
+    if (f.st === 'wind' && f.k === 'c') strip(x, z, f.yaw, 9, 1, 1 - f.t / tune.cig_warn);
+    if (f.st === 'stun') ring(x, z, f.r + 0.5 + Math.sin(t * 8) * 0.12, TINT.gold);
+  }
+  if (!o.noHero) drawHero(hx, hz);
+  for (const k in herds) herds[k].end();
+  if (me.aim) ring(hx, hz, N('melee_range'), [0.7, 0.62, 0.48]);
+  for (const m of markers) { const k = m.t / 0.32; ring(m.x, m.z, 0.15 + k * 0.62, m.tint); ring(m.x, m.z, 0.08 + k * 0.26, m.tint); }
+  for (const q of zones) ring(q.x, q.z, tune.e_radius, TINT.ember);
+  let bn = 0;
+  for (const b of blades) {
+    if (b.wait > 0) { if (b.wait < 0.5) ring(b.x, b.z, 2.1 * (1 - b.wait * 0.6), TINT.gold); continue; }
+    const y = b.fall > 0 ? b.fall / 0.3 * 15 : -0.35 - Math.max(0, b.stuck - 0.85) * 7;
+    if (bn < 30) bladeMesh.setMatrixAt(bn++, _m.compose(_p.set(b.x, y, b.z), _q.setFromEuler(_e.set(0.12, b.yaw, 0.1)), _s.setScalar(1)));
+  }
+  bladeMesh.count = bn; bladeMesh.instanceMatrix.needsUpdate = true;
+  ringMesh.count = ringN; ringMesh.instanceMatrix.needsUpdate = true; ringMesh.instanceColor.needsUpdate = true;
+  let n = 0;
+  for (const s of sparks) {
+    if (s.t <= 0) continue; const k = s.size * Math.min(1, s.t / s.life * 1.7);
+    if (s.long) { const v = Math.hypot(s.vx, s.vz); _q.setFromEuler(_e.set(-Math.atan2(s.vy, v), Math.atan2(s.vx, s.vz), 0, 'YXZ')); _s.set(k, k, s.long); }
+    else { _q.setFromEuler(_e.set(s.a, s.a * 0.7, 0)); _s.setScalar(k); }
+    sparkMesh.setMatrixAt(n, _m.compose(_p.set(s.x, s.y, s.z), _q, _s)); sparkMesh.setColorAt(n++, _c.setRGB(...s.tint));
+  }
+  sparkMesh.count = n; sparkMesh.instanceMatrix.needsUpdate = true; sparkMesh.instanceColor.needsUpdate = true;
+  let pn = 0; for (const p of prints) if (p.t > 0) { const k = Math.min(1, p.t / 0.8) * 1.25; printMesh.setMatrixAt(pn++, _m.compose(_p.set(p.x, 0.06, p.z), _q.setFromEuler(_e.set(0, p.yaw, 0)), _s.set(k, 1, k))); }
+  printMesh.count = pn; printMesh.instanceMatrix.needsUpdate = true;
+  for (const c of arcs) if (c.t > 0) { const k = c.t / c.life; c.m.position.set(c.x, c.y, c.z); c.m.rotation.y = c.yaw; c.m.scale.setScalar(c.r * (1 + c.grow * (1 - k))); c.m.material.opacity = c.hold ? 0.95 : Math.min(1, k * 1.5) * c.soft; }
+
+  camera.updateMatrixWorld();
+  renderer.setRenderTarget(rtScene); renderer.render(scene3, camera);
+  const bloom = CHEAP ? 0 : tune.fx_bloom;
+  if (bloom > 0) {
+    brightPass.uniforms.px.value.set(1 / LW, 1 / LH); blit(brightPass, rtA);
+    for (const w of [1, 2.2]) { blurPass.uniforms.tex.value = rtA.texture; blurPass.uniforms.dir.value.set(w / rtA.width, 0); blit(blurPass, rtB); blurPass.uniforms.tex.value = rtB.texture; blurPass.uniforms.dir.value.set(0, w / rtA.height); blit(blurPass, rtA); }
+  }
+  u.ext.value.set(halfW, halfH); u.hero.value.set(hx, 0, hz); u.time.value = t; u.dith.value = tune.dither; u.expo.value = tune.exposure; u.dawn.value = dawn; u.pain.value = fxs.pain;
+  u.aoK.value = CHEAP ? 0 : tune.fx_ao; u.fogK.value = tune.fx_fog; u.bloomK.value = bloom;
+  blit(finalPass, null);
+}
