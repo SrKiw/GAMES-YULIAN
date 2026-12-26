@@ -1,0 +1,39 @@
+time	2026-12-26 16:46:36
+not_assessed	keep	no brief.md
+webgl	ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+browser	HeadlessChrome/159.0.0.0
+console	play	1995	[.WebGL-0x29640037f000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+scene	play	0	title
+scene	play	1	play
+digits	log	bold 20px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 17px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 38px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 36px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 21px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 30px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 19px Georgia, "Times New Roman", serif	tabular	0
+digits	log	bold 22px Georgia, "Times New Roman", serif	tabular	0
+measure	step-time	play	0.107	5.400	624
+lane	play	stop	10.4	2630
+console	play	0	[.WebGL-0x29640037f000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+console	play	0	[.WebGL-0x29640037f000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+uncaught	play	0
+text	play	canvas	580,258,601,272	28.5	6.93	inside	42
+text	play	canvas	477,652,489,666	22.5	16.50	inside	Q
+text	play	canvas	537,652,553,664	22.5	16.50	inside	W
+text	play	canvas	602,652,612,663	22.5	16.50	inside	E
+text	play	canvas	644,633,664,648	28.5	16.50	inside	32
+text	play	canvas	663,652,675,663	22.5	8.58	inside	R
+text	play	canvas	720,633,745,648	28.5	16.50	inside	1.0
+text	play	canvas	741,652,752,664	22.5	8.58	inside	D
+text	play	canvas	804,652,814,663	22.5	16.50	inside	F
+text	play	canvas	609,681,672,694	24.0	16.50	inside	100 / 100
+text	play	canvas	606,18,674,45	51.0	16.50	inside	3:19
+text	play	canvas	558,56,721,72	24.0	12.64	inside	para que cante el gallo
+text	play	canvas	34,21,51,46	48.0	16.50	inside	9
+text	play	canvas	34,56,149,69	24.0	12.64	inside	almas devueltas
+text	play	canvas	502,566,609,581	28.5	8.99	inside	Clic derecho
+text	play	canvas	624,566,786,581	28.5	16.50	inside	 en el suelo: camina
+screen	play	drawn
+shot	play	prototypes/cana-maldita-spike-2026-12-26/evidence/play.png
+responds	changed	64
