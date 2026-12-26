@@ -165,7 +165,7 @@ const OBJETOS = [
   { id: 'cuarzos', nombre: 'Los cuarzos', r: 'clase', cls: 'mage', tags: 'sal', max: 2, v: 7, oye: { testimonios: (d, o, n) => { curar(o.v * n); burst(me.x, 1, me.z, 20, 4, SALINO, 0.1, 6); } }, dice: o => `Cada vez que completas los testimonios te curas ${o.v}.`, chiste: 'Se cargan con la luna. La luna no da recibo.' },
   // Pacts: the devil keeps the books of the mill
   { id: 'contrato', nombre: 'El contrato indefinido', r: 'pacto', tags: '', max: 1, por: { dano: 1.6, cura: 0 }, dice: o => `Todo lo que haces pega un ${pct(o.por.dano - 1)} más.`, precio: () => 'Sin derecho a descanso: la F ya no te cura.', mide: ['dano', 'cura'], chiste: 'La duración la pone el contable.' },
-  { id: 'pluma', nombre: 'La pluma del contable', r: 'pacto', tags: '', max: 1, por: { enfria: 0.6 }, v: 4, oye: { habilidad: (d, o) => { state.hp = Math.max(1, state.hp - o.v); pop(me.x, 2.6, me.z, '-' + o.v, '#ff5a4a', 20); } }, dice: o => `Todas tus habilidades vuelven un ${pct(1 - o.por.enfria)} antes.`, precio: o => `Cada habilidad te cuesta ${o.v} de vida.`, mide: 'enfria', chiste: 'Tinta roja. No preguntes de quién.' },
+  { id: 'pluma', nombre: 'La pluma del contable', r: 'pacto', tags: '', max: 1, por: { enfria: 0.6 }, v: 2, oye: { habilidad: (d, o) => { state.hp = Math.max(1, state.hp - o.v); pop(me.x, 2.6, me.z, '-' + o.v, '#ff5a4a', 20); } }, dice: o => `Todas tus habilidades vuelven un ${pct(1 - o.por.enfria)} antes.`, precio: o => `Cada habilidad te cuesta ${o.v} de vida.`, mide: 'enfria', chiste: 'Tinta roja. No preguntes de quién.' },
   { id: 'extra', nombre: 'Las horas extra', r: 'pacto', tags: '', max: 1, suma: { cadencia: 0.4, xp: 0.3 }, v: 0.4, oye: { paso: (dt, o) => { if (horde.owed >= 0) horde.owed += o.v * dt * lerp(numero('spawn_start', 3), numero('spawn_end', 13), clamp(state.t / numero('run_length', 210), 0, 1)); } }, dice: o => `Pegas un ${pct(o.suma.cadencia)} más rápido y cobras un ${pct(o.suma.xp)} más de jornal.`, precio: o => `Llegan un ${pct(o.v)} más de muertos, hasta que cante el gallo.`, mide: 'cadencia', chiste: 'Voluntarias, dice aquí.' },
   { id: 'adelanto', nombre: 'El adelanto', r: 'pacto', tags: '', max: 1, por: { xp: 0.65 }, toma: () => { mj.elecciones.splice(1, 0, { nivel: me.nivel }, { nivel: me.nivel }); }, dice: () => 'Dos cartas más, ahora mismo.', precio: o => `El resto de la noche cobras un ${pct(1 - o.por.xp)} menos de jornal.`, mide: 'xp', chiste: 'Con intereses. Y los intereses, con los suyos.' },
   { id: 'seguro', nombre: 'El seguro de vida', r: 'pacto', tags: '', max: 1, por: { vida: 0.8 }, v: 1, oye: { mortal: (d, o) => levanta(o, 'SINIESTRO APROBADO', 'El contable firma. De mala gana.') }, dice: () => 'Si mueres te levantas con la vida entera, una vez.', precio: o => `La prima: un ${pct(1 - o.por.vida)} de tu vida máxima.`, mide: 'vida', chiste: 'El beneficiario es el ingenio.' },
@@ -179,7 +179,7 @@ const OBJETOS = [
     oye: { paso: (dt, o) => { mj.quieto = Math.hypot(me.x - me.px, me.z - me.pz) > 0.8 * dt ? 0 : (mj.quieto || 0) + dt; if (mj.quieto < 1) return; state.hp = Math.max(1, state.hp - o.v * dt); me.yaw += Math.sin(tickN * 1.9) * 0.09; if (tickN % 40 === 0) pop(me.x, 2.7, me.z, '¡Camina!', LIMA, 20); if (vr() < 0.3) spark(me.x, 1.2, me.z, (vr() - 0.5) * 3, 2.5, (vr() - 0.5) * 3, 0.4, 0.07, ACIDO, 5); } } },
   { id: 'toro', nombre: 'Toro Prieto', r: 'guali', fam: 'fue', grado: 1, max: 1, tags: '', suma: { dano: 0.2, empuje: 0.5 }, por: { cura: 0.5 }, dice: o => `Pegas un ${pct(o.suma.dano)} más y empujas un ${pct(o.suma.empuje)} más.`, precio: () => 'La F te cura la mitad.', mide: ['dano', 'cura'], chiste: 'Te pone la mano como puerta de banco.' },
   { id: 'pilon', nombre: 'Mano de Pilón', r: 'guali', fam: 'fue', grado: 2, max: 1, tags: '', suma: { dano: 0.15, melee: 0.2, vida: 0.25 }, dice: o => `Un ${pct(o.suma.vida)} más de vida máxima, y pegas un ${pct(o.suma.dano + o.suma.melee)} más de cerca.`, precio: () => 'Cada golpe que das te arrastra un paso adelante.', mide: ['vida', 'melee'], chiste: 'El que lo probó todavía está pegando.',
-    oye: { golpe: d => { if (cerca(d) && mj.arrastra !== tickN) { mj.arrastra = tickN; me.kx += Math.sin(me.yaw) * 8; me.kz += Math.cos(me.yaw) * 8; } } } },
+    oye: { golpe: d => { if (cerca(d) && mj.arrastra !== tickN) { mj.arrastra = tickN; me.kx += Math.sin(me.yaw) * 6; me.kz += Math.cos(me.yaw) * 6; } } } },
   { id: 'quijada', nombre: 'Quijá de Burro', r: 'guali', fam: 'fue', grado: 3, max: 1, tags: '', suma: { dano: 0.35, empuje: 0.5, vida: 0.15 }, seg: 1.1, dice: o => `Pegas un ${pct(o.suma.dano)} más, empujas un ${pct(o.suma.empuje)} más y ganas un ${pct(o.suma.vida)} de vida máxima.`, precio: () => 'Después de cada habilidad te quedas sin aire: un segundo a media marcha.', mide: ['dano', 'vida'], chiste: 'Sansón no usó más que eso. Y mira.',
     oye: { habilidad: (d, o) => { mj.sinAire = o.seg; }, paso: dt => { if (mj.sinAire > 0) { mj.sinAire -= dt; if (tickN % 8 === 0) spark(me.x, 1.9, me.z, (vr() - 0.5), 1.2, (vr() - 0.5), 0.5, 0.16, [1.1, 1.1, 1.3], -2); } } }, vivo: m => { if (mj.sinAire > 0) m.vel *= 0.5; } },
   { id: 'ojo', nombre: 'Tercer Ojo', r: 'guali', fam: 'int', grado: 1, max: 1, tags: '', por: { enfria: 0.82 }, suma: { area: 0.18 }, dice: o => `Tus habilidades vuelven un ${pct(1 - o.por.enfria)} antes y todo abarca un ${pct(o.suma.area)} más.`, precio: () => 'De vez en cuando ves muertos que no están.', mide: ['enfria', 'area'], chiste: 'Ves más. Que exista todo lo que ves, eso ya es aparte.', oye: { paso: dt => espantos(dt) } },
@@ -574,7 +574,7 @@ const ahora = () => mj.elecciones[0], esGuali = () => ahora() && ahora().guali;
 const lugar = i => (esGuali() ? (i === 3 ? { x: GX, y: 628, w: GW * 3 + GH2 * 2, h: 54 } : { x: GX + i * (GW + GH2), y: GY, w: GW, h: GH }) : { x: CX + (3 - mj.mano.length) * (CW + HUECO) / 2 + i * (CW + HUECO), y: CY, w: CW, h: CH });
 const cuantas = () => mj.mano.length + (esGuali() ? 1 : 0);
 function abrir() {
-  const e = ahora(); if (!e) return volver(); const era = mj.guali; mj.guali = !!e.guali; mj.t = 0; mj.sale = 0; mj.elegida = -1; mj.foco = -1; mj.alza = [0, 0, 0, 0]; mj.frase = Math.floor(vr() * FRASES.length);
+  const e = ahora(); if (!e) return volver(); const era = mj.guali; mj.guali = !!e.guali; mj.t = 0; mj.sale = 0; mj.elegida = -1; mj.foco = -1; mj.mx = NaN; mj.alza = [0, 0, 0, 0]; mj.frase = Math.floor(vr() * FRASES.length);
   mj.mano = e.guali ? ofertaGuali(e.nivel) : repartir(e.nivel); mj.caras = []; scene = 'cartas'; if (e.guali) { mj.visita = GUALI.niveles.indexOf(e.nivel); mj.labia = Math.floor(rng() * 2); sfx.psst(); } else { sfx.reparte(); if (mj.mano.some(id => POR_ID[id].r === 'pacto')) sfx.pacto(); }
 }
 function volver() { scene = 'play'; mj.mano = []; mj.caras = []; me.grace = Math.max(me.grace, SUBIR.gracia); mouse.lhit = false; }
@@ -584,7 +584,7 @@ function elegir(i) { // one of the cards; with the Guali, the fourth is no
 }
 ESCENA_CARTAS = {
   update(dt) {
-    fxs.time += dt; fxs.shake = 0; fxs.flash *= Math.exp(-11 * dt); fxs.pain = Math.max(0, fxs.pain - dt * 3); mj.t += dt; const n = cuantas();
+    if (!ahora()) return volver(); fxs.time += dt; fxs.shake = 0; fxs.flash *= Math.exp(-11 * dt); fxs.pain = Math.max(0, fxs.pain - dt * 3); mj.t += dt; const n = cuantas();
     if (mj.elegida >= 0) { mj.sale += dt; if (mj.sale < MANO.sale) return; const e = mj.elecciones; if (e[0].guali && mj.elegida === 3) e[0] = { nivel: e[0].nivel }; else e.shift(); return abrir(); } // a no brings the plain hand of that level
     let f = -1; for (let i = 0; i < n; i++) { const r = lugar(i); if (mouse.x >= r.x && mouse.x < r.x + r.w && mouse.y >= r.y - 14 && mouse.y < r.y + r.h) f = i; }
     if (mouse.x !== mj.mx || mouse.y !== mj.my) { if (f !== mj.foco && f >= 0 && mj.t > MANO.entra) sfx.asoma(); mj.foco = f; mj.mx = mouse.x; mj.my = mouse.y; }
@@ -593,10 +593,10 @@ ESCENA_CARTAS = {
     if (mj.t < MANO.entra) return; // a click that was already on its way chooses nothing
     if (AUTO) return elegir(Math.min(AUTO - 1, mj.mano.length - 1));
     for (let i = 0; i < n; i++) if (pressed('Digit' + (i + 1)) || pressed('Numpad' + (i + 1))) return elegir(i);
-    if (mj.foco >= 0 && (mouse.lhit || pressed('Enter') || pressed('Space'))) elegir(mj.foco);
+    if (mouse.lhit) return elegir(f); if (mj.foco >= 0 && pressed('Enter')) elegir(mj.foco); // never the space bar: the student hammers it to reload
   },
   draw() {
-    scenes.play.draw(); if (typeof cursor === 'function') cursor('move'); const c = ctx, q = canvas.width / W, G = esGuali() || (mj.elegida === 3 && mj.guali), quien = G ? pintarFavor : pintarCarta;
+    scenes.play.draw(); if (!ahora()) return; if (typeof cursor === 'function') cursor('move'); const c = ctx, q = canvas.width / W, G = esGuali() || (mj.elegida === 3 && mj.guali), quien = G ? pintarFavor : pintarCarta;
     if (!mj.caras.length || mj.q !== q) { mj.q = q; mj.caras = mj.mano.map((id, i) => quien(id, i)); } const sale = mj.elegida >= 0 ? clamp(mj.sale / MANO.sale, 0, 1) : 0, entra = clamp(mj.t / MANO.entra, 0, 1);
     c.save(); c.globalAlpha = Math.min(1, entra * 1.6) * (mj.elecciones.length > 1 ? 1 : 1 - sale * 0.6); noche(c, G); c.globalAlpha = Math.min(1, entra * 1.4) * (1 - sale);
     if (G) puesto(c); else { const y = 38 - (1 - entra) * 20; titulo(c, `Nivel ${ahora().nivel}`, W / 2, y, 27, ORO); letra(c, FRASES[mj.frase], W / 2, y + 34, 20, '#d8d0ff', { peso: 'normal', cur: true, borde: 4 }); caja3(c, W / 2 - 215, 624, 430, 32, 'rgba(12,9,32,.86)'); letra(c, mj.elecciones.length > 1 ? `Elige con el clic o con su número. Te quedan ${mj.elecciones.length}.` : 'Elige con el clic o con su número', W / 2, 641, 18, CREMA); }
