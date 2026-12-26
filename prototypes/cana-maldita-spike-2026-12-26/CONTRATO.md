@@ -21,6 +21,9 @@ necesita de otra está escrito aquí; si falta algo, se añade sin romper lo que
 - «EL swordsman deberia de incluir algo de si se bebe una cerveza (referencia indirecta a la cerveza presidente)»
 - «subir de stats al matar enemegios (experiencia) y ahi integrar mejoras. Bajas de cooldow. Mejoras de vida
   (el sistema de mejoras por stats) 3 cartas por nivel subido que agrega un objeto mejora permanente».
+- (17:30, manda sobre lo anterior) «necesito hitbox de colores al rededor de los enemigos y tambien que se
+  diferencien mas del ambiente y que haiga variaciones de colores no muy grande para ver los grupos de enemigos
+  una paleta de colores saturada pero mas colorida».
 
 ## Dueños
 
@@ -46,9 +49,19 @@ anteriores; dentro de funciones, lo de todos.
 - El azar que decide el juego sale de `rng()`; el que solo adorna, de `vr()`. Nunca `Math.random`.
 - Todo ocurre en el paso fijo (`update(dt)`), nunca con temporizadores.
 - Texto para la persona en español, con tildes. Ningún emoji. Texto de 14 px o más en 1280x720.
-- Paleta con significado: hueso = el mundo; rojo = peligro, solo de los enemigos; dorado = lo sagrado y
-  los efectos del héroe. Cada héroe tiene además el color de su promesa: gold (Bebo), green (Casilda),
-  violet (Theophilus), blue (Celimèn).
+- PALETA NUEVA, saturada y colorida, con dither. Se acabó el hueso y negro. El mundo es frío y oscuro: tierra
+  añil y malva, caña verde azulada con puntas lima, luna turquesa. Los enemigos son cálidos y claros y saltan
+  sobre él: carmín, naranja y fucsia. Dorado = lo sagrado y los efectos del héroe. Cada héroe lleva el color
+  de su promesa: gold (Bebo), green (Casilda), violet (Theophilus), blue (Celimèn), siempre más claro y más
+  saturado que el suelo. Regla de valores: el mundo vive en los tonos bajos; los cuerpos, en los altos.
+- CUADRILLAS: los zombis van por grupos de color parecido, para verlos venir como grupo. En la historia, el
+  ingenio pintaba a cada cuadrilla de un color para contarla de lejos. Son tres vecinas:
+  `const CUADRILLAS = [{ nombre: 'roja', hex: '#ff2e4d' }, { nombre: 'anaranjada', hex: '#ff7a1f' }, { nombre: 'fucsia', hex: '#ff3fa4' }]`
+  La define Figuras en js/motor.js. Combate pone `f.cuad` (0, 1 o 2) al crear el enemigo: el mismo para los que
+  llegan juntos. La ciguapa es turquesa (`#2fe0d0`) y el bacá rojo puro (`#ff1a1a`): `f.hex` lo da `colorDe(f)`,
+  también de Figuras.
+- AROS: cada enemigo vivo y visible lleva siempre su caja de daño dibujada en el suelo con su color: un aro del
+  radio exacto donde recibe golpes. Lo dibuja Combate. Figuras le pone el contorno del cuerpo del mismo color.
 - Código compacto y claro como el que hay, con un comentario corto donde haga falta. Cabecera de tres líneas.
 
 ## Estado compartido
