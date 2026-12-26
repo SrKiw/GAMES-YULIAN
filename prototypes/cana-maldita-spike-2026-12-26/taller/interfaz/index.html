@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<!-- Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito? -->
+<!-- Date: 2026-12-26 -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caña Maldita</title>
+<meta name="claude:search" content="Caña Maldita: prueba de un juego de acción isométrico en 3D con dither. Un machetero con escopeta aguanta una noche contra hordas de muertos en un cañaveral dominicano maldito, con la ciguapa y el bacá. Se juega con ratón y teclado, con los controles de League of Legends: clic derecho para moverse y Q, W, E, R, D, F para las habilidades. Horda, ARPG, roguelike, zombis.">
+<style>
+  html, body { margin: 0; height: 100%; background: #080706; overflow: hidden; }
+  body { font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+  #stage { position: absolute; overflow: hidden; }
+  #stage canvas { position: absolute; left: 0; top: 0; display: block; }
+  #gl { image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas></div>
+<script src="vendor/three.js"></script>
+<script src="config.js"></script>
+<script src="js/fichas.js"></script>
+<script src="js/voces.js"></script>
+<script src="js/base.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/figuras.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/efectos.js"></script>
+<script src="js/mejoras.js"></script>
+<script src="js/clases.js"></script>
+<script src="js/combate.js"></script>
+<script src="js/interfaz.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>
