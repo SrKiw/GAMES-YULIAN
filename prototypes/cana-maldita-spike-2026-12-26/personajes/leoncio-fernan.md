@@ -44,6 +44,7 @@ Apela al razonamiento, nunca a la emoción. Frases largas que se subordinan a s�
 - **El Gurú.** Toma apuntes. Al Doctor le halaga y le preocupa.
 - **La Sra. Mechi.** Le lleva el plato y le cobra la luz. Él la llama «la sociedad civil».
 - **El Guali.** «El sector informal».
+- **Balaguer.** Se consideran colegas. Conversan durante horas sin que ninguno diga nada.
 - **El cañero.** «Un electorado paciente».
 - **La ciguapa.** Se para a oírlo. El Doctor la cuenta como audiencia.
 - **El bacá.** «Un mecanismo de garantía».

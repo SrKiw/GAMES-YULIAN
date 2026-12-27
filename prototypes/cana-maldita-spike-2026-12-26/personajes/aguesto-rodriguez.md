@@ -16,11 +16,11 @@
 
 ## Quién es
 
-Sargento de infantería de pies a cabeza: duerme vestido y aun así plancha. La noche que se cayó todo custodiaba con nueve hombres la planta de Puntual, y la orden era que no saliera nadie. Le prometió a San Miguel no beber más si salían vivos. Salió él. El santo, que no había cumplido y llevaba siglos al sol con un pie encima del diablo, aceptó hablarlo: ahora Aguesto pone la boca y San Miguel, la sed.
+Sargento de infantería de pies a cabeza: duerme vestido y aun así plancha. Hace cinco años, la noche que se cayó todo, custodiaba con nueve hombres la planta de Puntual, y la orden era que no saliera nadie. Le prometió a San Miguel no beber más si salían vivos. Salió él. El santo, que no había cumplido y llevaba siglos al sol con un pie encima del diablo, aceptó hablarlo: ahora Aguesto pone la boca y San Miguel, la sed.
 
 ## Cómo se le reconoce
 
-Hombros de armario, casco con la correa suelta y botas que todavía brillan. En sombra, un machete largo a un lado y dos cañones cortos al otro. Brazalete dorado y, donde iría la cantimplora, una botella verde.
+Boina, abrigo largo de campaña roto por abajo, charretera y pañuelo dorados. En sombra, un machete enorme al hombro y dos cañones cortos en la otra mano. Botella verde al cinto, donde iría la cantimplora.
 
 ## Cómo habla
 
@@ -43,7 +43,7 @@ De usted y en corto, como quien reparte la guardia. No dice «matar»: dice «re
 | W, Los dos cañones | La escopeta era reglamentaria. Recortarla fue idea suya |
 | E, Quema de caña | El aire de un ingenio lleva polvo de azúcar. Con fuego y un tiro, revienta |
 | R, Diluvio de machetes | Los que el ingenio recogía cada tarde. El santo los tenía guardados |
-| D, Paso de galipote | Su abuelo se volvía perro. A él le sale un paso |
+| D, Paso de galipote | Su abuelo se volvió perro una noche y no lo encontraron. A él le sale un paso |
 | F, Una bien fría | Mandataria vestida de novia. Al muerto que lo toca, el frío lo frena: se acuerda de lo que es |
 
 ## Con los demás
@@ -54,9 +54,9 @@ De usted y en corto, como quien reparte la guardia. No dice «matar»: dice «re
 - **La Sra. Mechi.** Su hijo era uno de los nueve. Ella no pregunta. Le sirve doble.
 - **El Guali.** Le dijo que no a la primera. El Guali le guarda respeto, y le guarda una.
 - **El Dr. Fernán.** Se cuadra cuando suena la cadena nacional. Luego baja el volumen.
+- **Balaguer.** Lo saluda por el rango. No le ha dado nunca la espalda.
+- **Trujillo.** Lo odia por el apellido. Ver su hoja: el abuelo no se volvió perro porque sí.
 - **El cañero.** Los del fusil llevan el uniforme de los nueve, y siguen cumpliendo la orden que les dio él.
-- **La ciguapa.** Su abuela le dijo que no la mirara a los ojos. Le mira los pies y se marea.
-- **El bacá.** Lo trata como a la artillería: apartarse y esperar a que recargue.
 
 ## Final posible
 

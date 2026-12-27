@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | **Clase** | Zombi base. Del color de su cuadrilla |
-| **De cerca / de lejos** | La mano que cortaba / honda, escupitajo o fusil, según el oficio |
+| **De cerca / de lejos** | La mano que cortaba / piedra, escupitajo, fusil y lo que traiga, según el oficio |
 | **Edad y origen** | De catorce a setenta años. De aquí, de Haití y de las islas |
 | **Canon** | Zombi, virus, batata y tallas: Establecido. Lo demás: Provisional |
 
@@ -19,7 +19,7 @@ Alguien que murió trabajando para La Puntual sin que nadie tocara la campana de
 
 ## Cómo se le reconoce
 
-Una joroba con piernas, brazos demasiado largos y la caña saliéndole por la espalda: no se sabe si la carga o le ha crecido. Ojos encendidos y un aro de su color a los pies. El color se lo puso el ingenio hace un siglo; el calibre, la empresa este año. La firma es la misma.
+Una joroba con piernas, brazos demasiado largos y la caña saliéndole por la espalda: no se sabe si la carga o le ha crecido. Ojos encendidos y un aro de su color a los pies. El color se lo puso el ingenio hace un siglo; el calibre, la empresa hace cinco años. La firma es la misma.
 
 | Cuadrilla | El nombre que se dieron ellos |
 |---|---|
@@ -33,7 +33,7 @@ Una joroba con piernas, brazos demasiado largos y la caña saliéndole por la es
 | Normal | **Comercial.** El del folleto. Rinde sin descanso |
 | Grande, lento | **Jumbo.** Ya tiene dentro más batata que persona. Pesa por cuatro y cobra por ninguno |
 
-Los que pegan de lejos conservan el oficio. **El pajarero** (honda) espantaba pájaros; ya no quedan. **El catador** (escupe) probaba la cosecha; ahora la devuelve. **El vigilante** (fusil) tenía orden de que no saliera nadie: son los nueve de Aguesto, y otros como ellos.
+Los que pegan de lejos conservan el oficio. **El ex alumno** tira piedras; tiene hoja propia, como **el bachatero** y **el dembowsero**. **El catador** (escupe) probaba la cosecha; ahora la devuelve. **El vigilante** (fusil) tenía orden de que no saliera nadie: son los nueve de Aguesto, y otros como ellos.
 
 ## En el juego
 
@@ -57,7 +57,6 @@ No habla. Con la sal se acuerda, y entonces dice una frase, casi siempre de trab
 - **Aguesto.** Es el único que le dice que ya puede irse.
 - **Rudecindo.** Le pregunta en qué año murió. Es la primera pregunta que le hacen.
 - **La Masa.** Lo cuenta hasta tres. Alguno se queda abajo a la segunda, por no hacerlo esperar.
-- **El Gurú.** Le pide perdón. No entiende de qué.
 - **La Sra. Mechi.** Le deja un plato en la puerta de atrás y no lo apunta.
 - **El Guali.** Le cede el paso. Trabajan en la misma casa, en otro departamento.
 - **El Dr. Fernán.** «Ciudadanía con horario extendido».

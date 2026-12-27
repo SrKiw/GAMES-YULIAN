@@ -15,7 +15,7 @@
 
 ## Quién es
 
-Tuvo un puesto de comida, luego un colmado, y ahora tiene el mismo colmado con sacos de arena entre los de arroz. Da de comer antes de cobrar y lo apunta todo en la libreta del fiao. Es el reverso exacto del auditor de abajo: él apunta y no perdona; ella apunta y perdona casi todo. Siempre deja un plato sin borrar. La deuda de comida se cobra antes que ninguna, y mientras le deban un plato la empresa no se los puede quedar. Por eso los cuatro vuelven. Fue también la primera en desconfiar de la batata: no se ablandaba ni con tres horas de candela.
+Tuvo un puesto de comida, luego un colmado, y ahora tiene el mismo colmado con sacos de arena entre los de arroz. Da de comer antes de cobrar y lo apunta todo en la libreta del fiao. Es el reverso exacto de la Cuenta: la de abajo apunta y no perdona; ella apunta y perdona casi todo. Siempre deja un plato sin borrar. La deuda de comida se cobra antes que ninguna, y mientras le deban un plato la empresa no se los puede quedar. Por eso los cuatro vuelven. Fue también la primera en desconfiar de la batata: no se ablandaba ni con tres horas de candela.
 
 ## Cómo se la reconoce
 
@@ -43,6 +43,7 @@ Manda sin alzar la voz. Ordena preguntando, y lo primero que pregunta es si han 
 - **El Gurú.** Le hace probar la comida antes de bendecirla.
 - **El Guali.** Le saca el plato a la calle. Es el único que paga al contado, y ella sabe lo que eso quiere decir.
 - **El Dr. Fernán.** Le presta el almacén. La luz se la cobra.
+- **Balaguer.** Es el único al que no le fía. Para perdonar una deuda, dice, primero hay que reconocerla.
 - **El cañero.** Cada noche deja platos en la puerta de atrás. Por la mañana están vacíos. No los apunta: le da vergüenza cobrarle a un muerto.
 - **La ciguapa.** Le deja un peine en la ventana.
 - **El bacá.** Le dio un hueso. Lo apuntó.

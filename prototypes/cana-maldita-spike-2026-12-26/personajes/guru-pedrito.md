@@ -16,11 +16,11 @@
 
 ## Quién es
 
-Vendía cursos para despertar la conciencia: ocho módulos y un testimonio de regalo. La noche que se cayó todo estaba en directo con el último. Dijo «despierten», se fue la señal y se levantaron los muertos. Desde entonces todo lo que vendía funciona, y él es el más asustado de los cuatro. La razón es de oficina: el ángel que revisaba las peticiones está abajo, haciendo una auditoría, y arriba se aprueba todo sin mirar.
+Vendía cursos para despertar la conciencia: ocho módulos y un testimonio de regalo. Hace cinco años estaba en directo con el último. Dijo «despierten», se fue la señal y se levantaron los muertos. Desde entonces todo lo que vendía funciona, y él es el más asustado de los cuatro. Hace bien: hay algo abajo que le aprueba las peticiones una por una, y las apunta.
 
 ## Cómo se le reconoce
 
-Lino azul, collares, y un aro de luz de grabar vídeos atado a la espalda. De lejos es una aureola; de cerca lleva la pegatina del precio. No se ha quitado el micrófono de diadema, que ya no conecta con nada. El incensario cuelga de una cadena y gira con él.
+Un aro de luz de grabar vídeos a la espalda: de lejos es una aureola; de cerca lleva la pegatina del precio. Moño, barba afilada, collar de cuentas blancas, chaleco y falda negra con franjas azules. Flota a un palmo del suelo y no lo ha comentado con nadie. El incensario cuelga de una cadena.
 
 ## Cómo habla
 
@@ -54,12 +54,12 @@ Empieza vendiendo y termina confesando, a menudo en la misma frase. Dice «módu
 - **La Sra. Mechi.** Le bendijo el colmado gratis. Ella le cobró el plato.
 - **El Guali.** Competencia: uno vendía despertares y el otro, sueños. Compartían clientes.
 - **El Dr. Fernán.** Es el único que escucha el discurso entero. Toma apuntes.
-- **El cañero.** Les pide perdón en voz baja antes de cada tecla.
+- **Balaguer.** Intentó una sesión de espiritismo. Balaguer ya estaba sentado a su lado.
+- **Drácula.** Le ofreció el curso de constelaciones familiares. El conde preguntó cuántas sillas hacían falta.
 - **La ciguapa.** Le leyó el aura. Ella le enseñó los talones.
-- **El bacá.** Le ofreció un descuento. No era buen momento.
 
 ## Final posible
 
-Se planta delante del auditor de ruedas y ojos y le hace la única pregunta que nadie le había hecho: qué está sumando. Vendía cursos para despertar la conciencia y al final despierta una, la que faltaba. Luego devuelve el dinero de los cursos, casa por casa. Ya no vale nada; lo devuelve igual.
+Se planta delante de la Cuenta y pide, por primera vez, que no le concedan algo. Vendía cursos para despertar a la gente y se gana la vida, por fin, dando las buenas noches. Luego devuelve el dinero de los cursos, casa por casa. Ya no vale nada; lo devuelve igual.
 
 *Vida, velocidad y daño: `config.js`. Textos en el juego: `js/fichas.js` y `js/voces.js`. Mundo: `historia.md`.*

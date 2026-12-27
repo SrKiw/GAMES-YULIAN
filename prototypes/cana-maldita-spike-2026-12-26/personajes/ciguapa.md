@@ -19,7 +19,7 @@ No está muerta ni trabaja para nadie. Guarda un monte que primero fue leña, lu
 
 ## Cómo se le reconoce
 
-Pelo hasta el suelo que la tapa entera, una cara pálida en medio y los pies al revés. En sombra, una cortina con dos garras. Es turquesa, el único color frío entre los enemigos, porque es la única a la que no pintó nadie.
+Una mujer morena detrás de un pelo que le llega al suelo y la tapa entera, y los pies al revés. En sombra, una cortina con dos garras. Es turquesa, el único color frío entre los enemigos, porque es la única a la que no pintó nadie.
 
 ## En el juego
 

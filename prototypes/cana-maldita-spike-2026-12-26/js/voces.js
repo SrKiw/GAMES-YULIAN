@@ -1,7 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito?
 // Date: 2026-12-26
-// Every line the game says out loud. Banners are pairs [big, small], ready for say(big, small, seconds):
+// Every line the game says out loud. The people in it are fiction or long dead; no voice imitates a real one. Banners are pairs [big, small], ready for say(big, small, seconds):
 // big up to 34 characters, small up to 70. Rudecindo's printed sheet tells the story, so they are its headlines.
 'use strict';
 
@@ -37,9 +37,11 @@ const VOCES = {
     ['Jumbo', 'Pesa por cuatro. Cobra por ninguno.'],
   ],
   oficios: { // the ones who hit from afar (f.oficio)
-    honda: ['El pajarero', 'Lo pusieron a espantar pájaros. Nadie le dijo que ya no quedan.'],
+    honda: ['El ex alumno', 'Tira piedras por costumbre. El paro acabó hace cinco años.'],
     escupe: ['El catador', 'Probaba la cosecha. Ahora la devuelve.'],
     fusil: ['El vigilante', 'Tenía orden de que no saliera nadie. Sigue vigente.'],
+    bachatero: ['El bachatero', 'Canta lo que le duele. En la segunda estrofa le duele a usted.'],
+    dembow: ['El dembowsero', 'Dispara de lado, como en el video. A veces acierta.'],
   },
   ciguapa: ['La ciguapa', 'Lee las huellas al revés: va hacia donde apuntan los talones.'],
   baca: ['El bacá', 'Embiste recto y no frena. Que se encuentre una palma.'],
@@ -79,20 +81,21 @@ const VOCES = {
   ],
   // These come every few seconds: the big one alone, over the hero; the pair, only the first time.
   recargaPerfecta: ['Cum laude', 'Cargó en la marca. Corre más que el gas.'],
-  recargaFallida: ['A repetir la materia', 'El muelle se traba. Ya le pasó en Paleografía.'],
+  recargaFallida: ['A repetir la materia', 'El muelle se traba. Ya le pasó en Lógica, dos veces.'],
+  casiOvacion: ['¡Oh sí, hermano!', 'El público ya está de pie. Falta el golpe.'], // "La Masa", when the ovation is almost full
   presionLlena: ['El público se pone de pie', 'No hay público. Revienta igual.'],
   novenaCompleta: ['Nueve testimonios', 'Clientes satisfechos. La próxima habilidad sale gratis.'],
   definitiva: { // the R of each one
     sword: ['Diluvio de machetes', 'En el arca no queda sitio.'],
-    archer: ['Paro indefinido', 'La recarga se suma al paro.'],
+    archer: ['Paro de Fenatranque', 'Paran todas las guaguas. Encima de alguien.'],
     heavy: ['Desde la tercera cuerda', 'No hay ring. Sube igual.'],
     mage: ['Despertar colectivo', 'Cierra los ojos: la última vez funcionó demasiado.'],
   },
   // What each one says to himself. In another language, number 3 of the archer needs another pun (carrera: degree, run).
   frases: {
     sword: ['Queda usted relevado. Váyase a su casa.', 'Cuéntense. Uno, dos, tres, cuatro. Así se quedan.', 'La sed es del santo. La resaca es mía.',
-      'El miedo se queda cuidando el camión.', 'Si suena la campana, no contesten. No es para nosotros.', 'La orden era que no saliera nadie. Orden cancelada.'],
-    archer: ['No es huida. Es trabajo de campo.', 'Perdone, ¿en qué año murió? Es para una nota al pie.', 'Once años de carrera, y mírenme: corriendo.',
+      'El miedo se queda cuidando el avión.', 'Si suena la campana, no contesten. No es para nosotros.', 'La orden era que no saliera nadie. Orden cancelada.'],
+    archer: ['No es huida. Es trabajo de campo.', 'Perdone, ¿usted es, o solo está? Es para la tesis.', 'Once años de carrera, y mírenme: corriendo.',
       'De la batata ya avisé yo. En un volante.', 'La Masa, avise antes de tirar gas. Esta vez.', 'Me sacó un bombero enorme. Cada noche me acuerdo de más.'],
     heavy: ['Uno. Dos. Tres. Gracias por participar.', 'Señoras y señores… Perdón. Es la costumbre.', 'Circulen, por favor. Bueno, ustedes ya no.',
       'Muchacho, póngase el pañuelo. Voy a tirar.', 'En el ring la campana suena dos veces.', '¿Los oyen? Arriba, al fondo. Están de pie.'],
@@ -114,12 +117,32 @@ const VOCES = {
     'Sin rencor, campeón. Yo no me voy a ningún lado. Eso es lo malo.', 'Haces bien. Lo mismo dijo el anterior, la primera vez.',
     'Esa cara la conozco. Es la de «una más y ya».', 'Te veo flojo, mi rey. Eso se arregla con otra cosa mía.',
   ],
+  // ---- Story mode -----------------------------------------------------------------------------
+  // Balaguer guides and never quite answers. 0-3 he shows the way, 4-7 he is asked, 8-9 Rudecindo is there, 10-11 after a death
+  balaguer: [
+    'Hacia abajo hay tres caminos. Los tres los inauguré yo.', 'La puerta de la izquierda tiene mejor prosa. La de la derecha, mejor botín.', 'No veo nada, amigo mío. Por eso me oriento tan bien.', 'Guárdese del cono. No le digo más, porque ya le he dicho bastante.',
+    'La pregunta está muy bien formulada. La conservaré.', 'De eso se habló en su momento. Yo no estaba. Estaba al lado.', 'Esa página está en blanco. Le agradezco que la haya encontrado.', '¿Que si yo lo sabía? Qué verbo tan rotundo.',
+    'Joven, me defiende usted mejor de lo que yo me atrevería.', 'Cite con cuidado. Las comillas también acusan.',
+    'Ha vuelto. Es una costumbre que yo cultivé mucho.', 'Caer es un trámite. Levantarse, una carrera.',
+  ],
+  trujillo: {
+    entrada: ['¡Firmes!', 'Exige que le lean sus cuarenta títulos. Empiece por el machete.'],
+    rio: ['Río Rojo', 'Sal del cono.'], // never a joke here, and never a word about whose bodies they are
+    aguesto: ['Rodríguez. Ese apellido me debe una orden.', '¡Sargento! ¿A usted quién le dio permiso para salir?', 'Un sargento no releva a nadie.'],
+    otros: ['¿Dónde está el Rodríguez?', 'De aquí no sale nadie. De aquí nunca ha salido nadie.'],
+    cae: ['Queda relevado', 'Volverá. Los de su clase siempre encuentran quien los levante.'],
+  },
+  dracula: ['¿Da usted su permiso?', 'He traído tierra de mi país. La de aquí no deja dormir a nadie.', 'Una vez me dijo que no. Vengo a oírlo otra vez, por si oí mal.', 'La cortesía es lo último que se pudre.'],
+  presidente: ['Yo solo quería que se despertara.', '¿Usted tiene hijos? Entonces no me explique el precio.', 'Era el diablo. Traía contrato, traía todo.', 'Baje la voz. Está dormida.'],
+  alba: ['¿A mí me preguntó alguien?', 'Tengo dos infancias y en ninguna me dejaron abrir la ventana.', 'Dígale al conde que no. Con cariño, pero que no.', 'Mi papá compró el mundo para que yo lo viera. Mire cómo está.'],
+  cuenta: ['Firme aquí.', 'Yo no miento. Pregunte usted mejor.', 'El diablo lee bien en todos los idiomas.', 'Faltan cuatro.'],
+  banda: 'Banda sonora: La Autoridad de la Cosa Irrevocablemente Juzgada',
   // Doctor Leoncio Fernán, spokesman. He adorns; what to press is written under him by the interface.
   // He never says the name of the company, and never fails to thank it for something.
   gobierno: {
     intro: [
       'Dominicanos y dominicanas, buenas noches. Seré breve: tres puntos, un marco histórico y una conclusión.',
-      'Primero. Se han caído los teléfonos y se han levantado los muertos. El origen, dicen los técnicos, es una batata.',
+      'Primero. Hace cinco años se cayeron los teléfonos y se levantaron los muertos. El origen, al parecer, es una batata.',
       'La empresa responsable no la nombraré, por prudencia. Este micrófono se lo agradezco, por educación.',
       'Segundo. Ustedes cuatro son, desde ahora, comisión de alto nivel. Bajen y averigüen qué le pasa al mundo.',
       'Aguanten hasta que cante el gallo. Y el tercer punto, que es el fundamental, paso a desarrollarlo ahora mis—',

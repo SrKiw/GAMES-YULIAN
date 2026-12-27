@@ -2,7 +2,7 @@
 <!-- Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito? -->
 <!-- Date: 2026-12-26 -->
 
-# La Masa Pérez, ex luchador, Policía Nacional
+# "La Masa" Pérez, ex luchador, Policía Nacional
 
 | | |
 |---|---|
@@ -16,17 +16,17 @@
 
 ## Quién es
 
-Campeón de un circuito de lucha que cerró y cabo de una policía que ya no tiene cuartel. Grande, lento y muy educado. Sigue oyendo al público: cuando pega o cuando aguanta, la ovación sube, y cuando el público se pone de pie, revienta todo lo que tiene cerca. Nadie más la oye. Hace meses que dejó de preguntar.
+Campeón de un circuito de lucha que cerró y cabo de una policía que ya no tiene cuartel. Grande, lento y muy educado. Sigue oyendo al público: cuando pega o cuando aguanta, la ovación sube, y cuando el público se pone de pie, revienta todo lo que tiene cerca. Nadie más la oye. Hace años que dejó de preguntar.
 
 ## Cómo se le reconoce
 
-Una puerta con capa. Uniforme gris y, encima, la capa violeta de los carteles; en la cintura, una correa vieja donde iba el cinturón de campeón. Tolete en una mano y, al hombro, el lanzador de gas.
+Una puerta con bigote. Uniforme gris con una sola hombrera, la capa violeta de los carteles hecha jirones y una correa vieja donde iba el cinturón de campeón. Tolete en una mano y el lanzador al hombro.
 
 ## Cómo habla
 
 Tiene dos voces. La suya, baja, de usted, casi pidiendo perdón. Y la del locutor: como ya no hay quien lo anuncie, se anuncia él, y le da vergüenza a mitad de frase.
 
-> «Entra La Masa por la izquierda, señoras y señores. Perdón. ¿Lo he dicho en voz alta?»  
+> «¡OH SÍ, HERMANO!» *(cuando la ovación está casi llena; luego baja la voz)*  
 > «Buena historia, la del bombero. ¿Queda arroz?»  
 > «Buenas noches, Gualberto. Las manos donde yo las vea. ¿Y su mamá?»  
 > «Toda pelea tiene dos campanas. Aquí falta una.»
@@ -38,7 +38,7 @@ Tiene dos voces. La suya, baja, de usted, casi pidiendo perdón. Y la del locuto
 
 | | |
 |---|---|
-| La ovación (pasiva) | El público ya no está; la costumbre, sí. Llena, revienta sola |
+| La ovación (pasiva) | El público ya no está; la costumbre, sí. Cerca del lleno grita «¡OH SÍ, HERMANO!»; llena, revienta sola |
 | Q, Martinete | La llave que le dio el título. El suelo nunca se ha quejado |
 | W, Gas lacrimógeno | Lo que le sobró de las protestas. Ahora avisa antes de tirar |
 | E, Tope suicida | El nombre es del cartel. Entre las cuerdas y a lo que haya detrás |
@@ -48,14 +48,13 @@ Tiene dos voces. La suya, baja, de usted, casi pidiendo perdón. Y la del locuto
 
 ## Con los demás
 
-- **Aguesto.** Le pide permiso para todo, también para saltar desde el techo del camión.
+- **Aguesto.** Le pide permiso para todo, también para saltar desde el ala del avión.
 - **Rudecindo.** Antes de tirar gas le dice que se ponga el pañuelo. Cada noche oye crecer al bombero y pide más arroz.
 - **El Gurú.** Hizo el curso entero y lleva el diploma doblado en la gorra. Dice que el módulo dos está muy bien.
 - **La Sra. Mechi.** Le guarda el cinturón detrás del mostrador, con un precio que nadie puede pagar, para que nadie se lo lleve.
 - **El Guali.** Lo arrestó más de una vez. Es el único que lo llama Gualberto.
-- **El Dr. Fernán.** Se pone de pie con la cadena nacional. Lleva de pie bastante rato.
-- **El cañero.** Los cuenta hasta tres, por si se levantan. Es lo reglamentario.
-- **La ciguapa.** Espera a que salte ella primero. Por deportividad.
+- **Balaguer.** Le abre la puerta aunque la atraviese.
+- **Trujillo.** No le cuenta hasta tres. A ese le cuenta hasta uno.
 - **El bacá.** El único que le aguanta un tope. Se saludan con la cabeza.
 
 ## Final posible
