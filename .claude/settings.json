@@ -7,6 +7,9 @@
   "worktree": {
     "baseRef": "head"
   },
+  "enabledPlugins": {
+    "social-media-skills@synced": false
+  },
   "permissions": {
     "defaultMode": "default",
     "allow": [
