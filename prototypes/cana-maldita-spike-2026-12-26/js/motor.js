@@ -84,12 +84,12 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
 
     // The ink falls on whatever lies behind an edge: thick round a body, with its gang's colour
     // outside it, and thinner between the limbs of one body.
-    bool clarea = false; int tinta = -1, r = raya.x + 2; float z0 = hondo(at), cerca = 1e3;
+    int gr = min(raya.x, 2); bool clarea = false; int tinta = -1, r = raya.x + 2; float z0 = hondo(at), cerca = 1e3;
     if (yo >= 0 || lit < 1.) for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) {
       int d2 = x * x + y * y; if (d2 == 0 || d2 > r * r) continue;
       ivec2 q = clamp(at + ivec2(x, y), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, q, 0).a); if (el < 0 || el == yo || (el & 7) == 0) continue; /* edge 0: a ghost has no line */
       int suya = el >> 3 & 15; float dz = z0 - hondo(q); // above 0: the neighbour is in front
-      if (yo < 0 || (el >> 7) != (yo >> 7)) { if (dz > (yo < 0 ? -.7 : .02) && float(d2) < cerca) { int e = d2 <= raya.x * raya.x ? 0 : d2 <= (raya.x + 1) * (raya.x + 1) ? el & 7 : (el & 7) == 7 ? 8 : -1; if (e >= 0) { cerca = float(d2); tinta = e; } } }
+      if (yo < 0 || (el >> 7) != (yo >> 7)) { if (dz > (yo < 0 ? -.7 : .02) && float(d2) < cerca) { int e = d2 <= gr * gr ? 0 : d2 <= (gr + 1) * (gr + 1) ? el & 7 : (el & 7) == 7 ? 8 : -1; if (e >= 0) { cerca = float(d2); tinta = e; } } }
       else if (cerca > 0. && suya != 15 && mia != 15 && suya != mia) { /* one dot between two pieces of a body, more where one stands clear of the other; black on black the line turns pale, as in the prints */ int w = raya.y + (dz > .16 ? 1 : 0); if (d2 <= w * w && (raya.x > 3 || abs(dz) > .045 || (suya == 3 || mia == 3)) && (abs(dz) < .1 ? suya > mia : dz > 0.)) { if (raw.r < .2 && texelFetch(tex, q, 0).r < .2) { if (raya.x > 3 && d2 <= raya.y * raya.y) clarea = true; } else { tinta = 0; cerca = 0.; } } }
     }
     if (tinta >= 0) { gl_FragColor = vec4(tinta == 8 ? suyo : filo[tinta], 1.); return; }

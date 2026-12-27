@@ -98,7 +98,7 @@ const cadena = {
   },
 };
 
-const SIGUE = OTRA, EMPIEZA = [900, 572, 332, 62], OLEADAS = [830, 536, 402, 62], HISTORIA = [830, 622, 402, 62], hayHistoria = () => typeof empezarViaje === 'function', LEVANTO = [64, 560, 290, 54], QUEDO = [370, 560, 230, 54];
+const SIGUE = OTRA, EMPIEZA = [474, 640, 332, 58], OLEADAS = [650, 640, 402, 58], HISTORIA = [232, 640, 402, 58], hayHistoria = () => typeof empezarViaje === 'function', LEVANTO = [64, 560, 290, 54], QUEDO = [370, 560, 230, 54];
 const all = {
   figures: { // every body side by side, for the outline check
     update(dt) { fxs.time += dt; state.t += dt; },
@@ -109,11 +109,11 @@ const all = {
     },
   },
   title: {
-    update(dt) { fxs.time += dt; for (const f of foes) f.walk += dt * 1.5; const H_ = hayHistoria(); if (H_ && (pressed('KeyH') || (mouse.lhit && encima(...HISTORIA)))) { despeja(false); sfx.baja(); return empezarViaje(); } if (pulsa('Enter', 'Space', 'NumpadEnter') || (mouse.lhit && (!H_ || encima(...OLEADAS)))) entraElegir(); },
-    draw() { // the four of them, side by side, and the name of the thing
-      cursor('move'); colorea(ORO); caja(0, 0, W, H, NEGRO); HEROES.forEach((id, i) => { ctx.save(); figura([[i * 320 + (i ? 44 : 0), 0], [i * 320 + 356, 0], [i * 320 + 284, H], [i * 320 - 28, H]]); ctx.clip(); lamina(id, i * 320 - 40, 0, 400, 560); ctx.restore(); });
-      figura([[0, 492], [W, 452], [W, H], [0, H]]); ctx.fillStyle = NEGRO; ctx.fill(); rotulo('Caña Maldita', 48, 580, 4); text('La Encomienda: baja y averigua qué le pasa al mundo.', 52, 652, 1, { c: LILA }); if (!hayHistoria()) return void boton(EMPIEZA, 'Enter', 'Elegir quién baja');
-      boton(OLEADAS, 'Enter', 'Oleadas'); text('Tres niveles, doce rondas', 1216, 567, 0, { al: 'right', c: NEGRO }); boton(HISTORIA, 'H', 'Modo historia'); text('Caes, vuelves y mejoras', 1216, 653, 0, { al: 'right', c: NEGRO });
+    update(dt) { fxs.time += dt; INICIO.paso(dt); for (const f of foes) f.walk += dt * 1.5; const H_ = hayHistoria(); if (H_ && (pressed('KeyH') || (mouse.lhit && encima(...HISTORIA)))) { despeja(false); sfx.baja(); return empezarViaje(); } if (pulsa('Enter', 'Space', 'NumpadEnter') || (mouse.lhit && (!H_ || encima(...OLEADAS)))) entraElegir(); },
+    draw() { // the four of them on the hill, and the name of the thing
+      cursor('move'); colorea(ORO); const k = INICIO.dibujar(), y = (1 - k) * 60; ctx.save(); ctx.globalAlpha = k; rotulo('Caña Maldita', W / 2, 584 + y, 4, { al: 'center' }); ctx.restore(); if (k < 1) return;
+      if (!hayHistoria()) return void boton(EMPIEZA, 'Enter', 'Elegir quién baja');
+      boton(HISTORIA, 'H', 'Modo historia'); text('Caes, vuelves y mejoras', HISTORIA[0] + 386, HISTORIA[1] + 29, 0, { al: 'right', c: NEGRO }); boton(OLEADAS, 'Enter', 'Oleadas'); text('Tres niveles, doce rondas', OLEADAS[0] + 386, OLEADAS[1] + 29, 0, { al: 'right', c: NEGRO });
     },
   },
   elegir: { // the four of the squad, and the file of whoever is called
