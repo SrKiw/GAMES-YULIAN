@@ -81,14 +81,14 @@ window.CONFIG = {
   r_range: { value: 11, min: 2, max: 20, step: 0.5 },
 
   // --- Archer, Rudecindo Caldeiro
-  ar_hp: { value: 80, min: 20, max: 400, step: 5 }, // life
+  ar_hp: { value: 95, min: 20, max: 400, step: 5 }, // life
   ar_speed: { value: 7.8, min: 3, max: 12, step: 0.1 }, // units/s
   ar_melee_range: { value: 2.3, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
-  ar_melee_damage: { value: 12, min: 1, max: 100, step: 1 },
+  ar_melee_damage: { value: 14, min: 1, max: 100, step: 1 },
   ar_melee_period: { value: 0.4, min: 0.15, max: 2, step: 0.02 }, // s between blows
   ar_melee_arc: { value: 75, min: 20, max: 180, step: 5 }, // degrees to each side
   ar_shot_range: { value: 12.5, min: 2, max: 18, step: 0.5 }, // units
-  ar_shot_damage: { value: 24, min: 1, max: 100, step: 1 },
+  ar_shot_damage: { value: 29, min: 1, max: 100, step: 1 },
   ar_shot_period: { value: 0.34, min: 0.1, max: 3, step: 0.02 }, // s between shots
   ar_pierce: { value: 1, min: 0, max: 10, step: 1 },             // bodies a bolt goes through before it stops
   // The reload
@@ -109,18 +109,26 @@ window.CONFIG = {
   ar_w_damage: { value: 20, min: 1, max: 200, step: 1 },         // each bolt
   ar_w_back: { value: 4.8, min: 0, max: 12, step: 0.2 },         // units
   ar_w_arc: { value: 27, min: 5, max: 90, step: 1 },             // degrees to each side
-  // E: Barricada (barbed wire)
-  ar_e_cd: { value: 9, min: 0.5, max: 30, step: 0.5 },
-  ar_e_time: { value: 6, min: 1, max: 20, step: 0.5 },
-  ar_e_long: { value: 8, min: 2, max: 16, step: 0.5 },           // units
-  ar_e_deep: { value: 2.2, min: 0.5, max: 6, step: 0.1 },
-  ar_e_dps: { value: 20, min: 1, max: 200, step: 1 },
-  ar_e_slow: { value: 0.65, min: 0, max: 0.95, step: 0.05 },
-  ar_e_range: { value: 8, min: 2, max: 20, step: 0.5 },
-  // R: Paro indefinido. D: La corrida
-  ar_r_cd: { value: 36, min: 1, max: 120, step: 1 },
-  ar_r_time: { value: 5, min: 1, max: 20, step: 0.5 },           // s without reloading
-  ar_r_rate: { value: 2, min: 1, max: 5, step: 0.1 },            // times the rate of fire
+  // E: Barricada (a wall of tyres: nothing dead gets through)
+  ar_e_cd: { value: 8, min: 0.5, max: 30, step: 0.5 },            
+  ar_e_time: { value: 7, min: 1, max: 20, step: 0.5 },            
+  ar_e_long: { value: 8, min: 2, max: 16, step: 0.5 },             // units
+  ar_e_deep: { value: 1.1, min: 0.5, max: 6, step: 0.1 },         
+  ar_e_life: { value: 400, min: 10, max: 3000, step: 10 },         // what it stands before it comes down
+  ar_e_drop: { value: 24, min: 0, max: 200, step: 1 },           // to whoever is under it when it lands
+  ar_e_range: { value: 8, min: 2, max: 20, step: 0.5 },           
+  ar_e_dps: { value: 26, min: 1, max: 200, step: 1 },              // to whoever is against it once it burns
+  ar_e_heat: { value: 1.6, min: 0, max: 6, step: 0.1 },            // units the fire reaches
+  // R: Paro indefinido (the buses of a friend). D: La corrida
+  ar_r_cd: { value: 38, min: 1, max: 120, step: 1 },              
+  ar_r_time: { value: 5, min: 1, max: 20, step: 0.5 },             // s without reloading
+  ar_r_rate: { value: 1.7, min: 1, max: 5, step: 0.1 },            // times the rate of fire
+  ar_r_warn: { value: 0.85, min: 0.1, max: 4, step: 0.05 },        // s of horn before the first
+  ar_r_buses: { value: 4, min: 1, max: 12, step: 1 },             
+  ar_r_gap: { value: 0.55, min: 0.1, max: 3, step: 0.05 },         // s from one to the next
+  ar_r_speed: { value: 26, min: 5, max: 60, step: 1 },            
+  ar_r_wide: { value: 1.5, min: 0.5, max: 5, step: 0.1 },          // half width of what they run over
+  ar_r_damage: { value: 70, min: 1, max: 600, step: 5 },           // each bus
   ar_d_cd: { value: 3, min: 0.2, max: 60, step: 0.5 },
   ar_d_dist: { value: 7.5, min: 2, max: 14, step: 0.5 },
 
@@ -139,6 +147,7 @@ window.CONFIG = {
   // The ovation: 0 to 100
   he_cheer_hit: { value: 2.4, min: 0, max: 20, step: 0.1 },      // per enemy hit
   he_cheer_hurt: { value: 1.3, min: 0, max: 20, step: 0.1 },     // per point of life lost
+  he_cheer_shout: { value: 90, min: 1, max: 100, step: 1 },        // the mark where he shouts
   he_cheer_damage: { value: 45, min: 1, max: 300, step: 5 },
   he_cheer_radius: { value: 3.6, min: 1, max: 10, step: 0.1 },
   // Q: Martinete (cone, lifts and stuns)
@@ -170,16 +179,16 @@ window.CONFIG = {
   he_d_dist: { value: 3.6, min: 1, max: 12, step: 0.2 },
 
   // --- Mago, El Gurú Pedrito
-  ma_hp: { value: 85, min: 20, max: 400, step: 5 }, // life
+  ma_hp: { value: 100, min: 20, max: 400, step: 5 }, // life
   ma_speed: { value: 6.3, min: 3, max: 12, step: 0.1 }, // units/s
   ma_melee_range: { value: 2.3, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
-  ma_melee_damage: { value: 12, min: 1, max: 100, step: 1 },
+  ma_melee_damage: { value: 15, min: 1, max: 100, step: 1 },
   ma_melee_period: { value: 0.66, min: 0.15, max: 2, step: 0.02 }, // s between blows
   ma_melee_arc: { value: 180, min: 20, max: 180, step: 5 }, // degrees to each side
   ma_shot_range: { value: 9.0, min: 2, max: 18, step: 0.5 }, // units
   ma_shot_damage: { value: 18, min: 1, max: 100, step: 1 },
   ma_shot_period: { value: 0.62, min: 0.1, max: 3, step: 0.02 }, // s between shots
-  ma_shot_splash: { value: 1.3, min: 0, max: 5, step: 0.1 },     // units the flare lights: half damage round the one it hits
+  ma_shot_splash: { value: 1.7, min: 0, max: 5, step: 0.1 },     // units the flare lights: half damage round the one it hits
   ma_novena: { value: 9, min: 1, max: 60, step: 1 },             // souls for a free key
   // Q: Cadena de oración (jumps from one to the next)
   ma_q_cd: { value: 3.2, min: 0.2, max: 15, step: 0.1 },
@@ -193,7 +202,7 @@ window.CONFIG = {
   ma_w_radius: { value: 3.5, min: 1, max: 10, step: 0.1 },
   ma_w_time: { value: 4, min: 0.5, max: 15, step: 0.5 },
   ma_w_dps: { value: 16, min: 1, max: 200, step: 1 },
-  ma_w_slow: { value: 0.5, min: 0, max: 0.95, step: 0.05 },
+  ma_w_slow: { value: 0.6, min: 0, max: 0.95, step: 0.05 },
   // E: Altar en vivo (shoots on its own)
   ma_e_cd: { value: 12, min: 0.5, max: 40, step: 0.5 },
   ma_e_time: { value: 8, min: 1, max: 30, step: 0.5 },
@@ -266,6 +275,27 @@ window.CONFIG = {
   fusil_lock: { value: 0.3, min: 0, max: 2, step: 0.05 },          // s before the shot that the line stops following
   fusil_every: { value: 4.2, min: 0.5, max: 12, step: 0.1 },      
   fusil_damage: { value: 18, min: 0, max: 80, step: 1 },          
+  // bachatero: his bitterness is a ring. Inside it the hero drags his feet and the dead hurry
+  bachatero_life: { value: 0.5, min: 0.1, max: 4, step: 0.05 },    // times the plain one
+  bachatero_from: { value: 3, min: 1, max: 12, step: 1 },          // round, counting all: the third of the first level
+  bachatero_share: { value: 0.35, min: 0, max: 1, step: 0.05 },    // of the groups
+  bachatero_most: { value: 2, min: 0, max: 10, step: 1 },          // alive at once
+  bachata_radius: { value: 5.5, min: 1, max: 14, step: 0.5 },     
+  bachata_beat: { value: 0.46, min: 0.1, max: 2, step: 0.02 },     // s
+  bachata_slow: { value: 0.2, min: 0, max: 0.9, step: 0.05 },      // share of speed the hero loses
+  bachata_haste: { value: 1.25, min: 1, max: 3, step: 0.05 },      // times the speed of the dead
+  // dembow: a pistol, three at a time, and sideways to the beat in between
+  dembow_life: { value: 0.55, min: 0.1, max: 4, step: 0.05 },     
+  dembow_from: { value: 5, min: 1, max: 12, step: 1 },             // round: the second level
+  dembow_share: { value: 0.5, min: 0, max: 1, step: 0.05 },       
+  dembow_speed: { value: 1.3, min: 0.5, max: 4, step: 0.05 },     
+  dembow_warn: { value: 0.6, min: 0.1, max: 3, step: 0.05 },      
+  dembow_lock: { value: 0.2, min: 0, max: 2, step: 0.05 },        
+  dembow_every: { value: 3.6, min: 0.5, max: 12, step: 0.1 },     
+  dembow_shots: { value: 3, min: 1, max: 12, step: 1 },           
+  dembow_gap: { value: 0.14, min: 0.03, max: 1, step: 0.01 },     
+  dembow_bullet: { value: 17, min: 3, max: 60, step: 1 },          // units/s: it can be seen, and cut
+  dembow_damage: { value: 6, min: 0, max: 80, step: 1 },           // each
   // --- Ciguapa
   cig_first: { value: 32, min: 0, max: 200, step: 1 },           // s
   cig_every: { value: 15, min: 3, max: 90, step: 1 },

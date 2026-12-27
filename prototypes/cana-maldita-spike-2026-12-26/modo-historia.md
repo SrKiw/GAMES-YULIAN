@@ -2,9 +2,9 @@
 <!-- Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito? -->
 <!-- Date: 2026-12-27 -->
 
-# Modo historia: propuesta para aprobar
+# Modo historia: aprobado el 27 de diciembre
 
-**E**, establecido: lo dictó la persona. **P**, provisional: es propuesta. Nada de esto está construido. El modo de oleadas sigue siendo el juego principal **(E)** y no cambia. Los controles, las clases y las cartas son los que ya hay.
+**E**, establecido: lo dictó la persona. **P**, provisional: es propuesta nuestra, aprobada en conjunto y ajustable. Se está construyendo la primera porción (sección 9). El modo de oleadas sigue siendo el juego principal **(E)** y no cambia. Los controles, las clases y las cartas son los que ya hay.
 
 **En una frase.** Bajas, caes, vuelves al avión estrellado, mejoras algo, hablas con alguien y bajas otra vez **(E, como en Hades)**; y cada bajada cambia lo que sabes de una sola pregunta: quién despertó a Alba y qué quiere ella **(P)**.
 
@@ -124,9 +124,9 @@ Fuera de esa porción: armas, virus, ropa, aliados, zonas 2 a 4 y el diseñador.
 
 **Listo cuando:** se muere, se vuelve y se baja otra vez en menos de un minuto, sin que nadie lo explique; Trujillo se puede vencer sin mejoras; y el Río Rojo se esquiva mirando el suelo.
 
-## 10. Lo que necesito que decidas
+## 10. Lo decidido (E, 27 de diciembre)
 
-1. **¿Cartas en las puertas o al subir de nivel?** Has dicho que salen demasiadas mejoras. *Recomiendo* que en el modo historia las cartas salgan solo de las puertas, y que subir de nivel dé vida. En oleadas, igual que ahora.
-2. **¿Trujillo, primer jefe?** Es al que más veces verás, y así su odio a Aguesto crece bajada a bajada. *Recomiendo* que sí. La otra opción es guardarlo para el batey y que parezca más importante.
-3. **¿El final lo decide Alba?** *Recomiendo* que sí: tú llegas hasta ella, y ella dice qué pasa. Si prefieres que el jugador elija el final, hay que escribir más de uno.
-4. **¿Godot antes o después?** *Recomiendo* hacer esta porción en el navegador, con el código que ya hay, y pasar a Godot 4 cuando te guste. Pasar ahora es rehacer todo sin saber aún si el modo funciona.
+1. **Las cartas salen solo de las puertas**, y subir de nivel da vida. En oleadas, igual que siempre.
+2. **Trujillo es el primer jefe**, y su odio a Aguesto crece bajada a bajada.
+3. **El final lo decide Alba.** Tú llegas hasta ella, y ella dice qué pasa.
+4. **La primera porción se hace en el navegador**, con el código que ya hay. El paso a Godot 4 se decide cuando se haya jugado.

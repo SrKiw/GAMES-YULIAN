@@ -1,118 +1,80 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito?
-// Date: 2026-12-26
-// Everything drawn flat over the 3D view: the lettering, the paper, the icons and the HUD of each class.
+// Date: 2026-12-27
+// One system for every screen (see interfaz.md): two typefaces, five sizes, one cut-paper shape, one colour a meaning.
 'use strict';
 
 const INTERFAZ = (() => { // its own scope: only what is handed back at the end is shared with the other files
 
-// ---- Colour: a dark indigo ink, a cream, and the flare of each hero ----------------------------------
-const TINTA = '#0c0920', TINTA2 = '#1e1850', MALVA = '#6a60b0', LILA = '#cbc4ee', CREMA = '#fff3da', ORO = '#ffc83d', PAPEL = '#fbeac8', PAPEL2 = '#ecd19a', SEPIA = '#241436', PELIGRO = '#ff2e4d';
-const TONO = { gold: ['#ffc83d', '#8f5200'], green: ['#7dea54', '#17662c'], violet: ['#c096ff', '#5a2bab'], blue: ['#5ecbff', '#0b5796'], bone: [CREMA, SEPIA], red: ['#ff5a4d', '#a80f24'] }; // [on ink, on paper]
-const tono = (cls, i = 0) => (TONO[FICHAS[cls].color] || TONO.gold)[i];
+// ---- Colour: each one means one thing ------------------------------------------------------------------
+const NEGRO = '#0a0714', NOCHE = '#241a54', LILA = '#c9c0ec', CREMA = '#fff3d9', ORO = '#ffc83d', PELIGRO = '#ff2e4d'; // shapes; what is not ready; second voice; first voice; reward; danger
+const BENGALA = { gold: '#ffc83d', green: '#4fe07a', violet: '#b87cff', blue: '#56aeff', bone: CREMA, red: PELIGRO }; // the hero: his keys, his life, his name
+const tono = cls => BENGALA[FICHAS[cls].color] || ORO;
 const HEROES = Object.keys(FICHAS).filter(k => FICHAS[k].tipo === 'heroe');
+const nombreDe = cls => FICHAS[cls].nombre;
+let acento = ORO; // the hero on the screen
 
-// ---- Dots: whatever is big is cut in the same dots as the dithered world, once, and kept --------------
+// ---- Dots: the art's own grid -----------------------------------------------------------------------------
 let g = ctx; // where everything here draws: the screen, or a sheet being painted once
 const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16), bayer = (x, y) => B4[(y & 3) * 4 + (x & 3)];
-const rgba = h => { const v = parseInt(h.slice(1), 16); return (255 << 24 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0; };
 const grano = () => Math.max(1, Math.round(canvas.height / 360)), punto = () => grano() * W / canvas.width; // a dot, in device pixels and in HUD units
-const hojas = new Map(); let hojasW = 0;
+const guardadas = new Map(); let guardadasW = 0;
 function guarda(key, hace) { // painted once per window size
-  if (hojasW !== canvas.width) { hojas.clear(); hojasW = canvas.width; }
-  let s = hojas.get(key); if (s) hojas.delete(key); else { s = hace(); if (hojas.size > 700) hojas.delete(hojas.keys().next().value); } hojas.set(key, s); return s; // the least used goes first
+  if (guardadasW !== canvas.width) { guardadas.clear(); guardadasW = canvas.width; } let s = guardadas.get(key); if (!s) guardadas.set(key, s = hace()); return s;
 }
-function puntos(key, w, h, pinta) { // a sprite w by h units, dot by dot: pinta(dots, columns, rows, units per dot)
-  return guarda(key, () => { const u = punto(), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w / u)); c.height = Math.max(1, Math.round(h / u));
-    const q = c.getContext('2d'), d = q.createImageData(c.width, c.height); pinta(new Uint32Array(d.data.buffer), c.width, c.height, u); q.putImageData(d, 0, 0); return c; });
+function trama(a, c = NEGRO) { // dots of one colour, `a` of them on: the only shading there is
+  const p = guarda(`t${a}${c}`, () => { const t = document.createElement('canvas'); t.width = t.height = 4; const q = t.getContext('2d'); q.fillStyle = c; for (let i = 0; i < 16; i++) if (B4[i] < a) q.fillRect(i & 3, i >> 2, 1, 1); return t; });
+  const f = g.createPattern(p, 'repeat'), u = punto(); f.setTransform(new DOMMatrix([u, 0, 0, u, 0, 0])); g.imageSmoothingEnabled = false; return f;
 }
-function pon(c, x, y) { // at whole device pixels, so every dot stays square
-  const r = canvas.width / W, k = grano() / r; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x * r) / r, Math.round(y * r) / r, c.width * k, c.height * k);
-}
-function lienzo(key, w, h, pinta) { // a whole sheet, text and all, painted once at full size
-  return guarda(key, () => { const r = canvas.width / W, c = document.createElement('canvas'), old = g; c.width = Math.ceil(w * r); c.height = Math.ceil(h * r);
-    g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); try { pinta(); } finally { g = old; } return c; });
-}
-function extiende(c, x, y) { const r = canvas.width / W; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x * r) / r, Math.round(y * r) / r, c.width / r, c.height / r); }
+const caja = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const veil = a => caja(0, 0, W, H, trama(Math.round(a * 16) / 16)); // night over the picture
+const mota = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
 
-// ---- Lettering: our own, cut with a flat brush like a colmado sign, so it is the same on every machine --
-const LETRAS = { // width, then strokes on a grid ten high
-  A: [8, '0,10 4,0 8,10|1.6,6.7 6.4,6.7'], B: [6.4, '0,0 0,10|0,0 4.2,0 5.8,1.4 5.8,3.4 4.2,4.8 0,4.8|4.2,4.8 6.4,6.4 6.4,8.4 4.8,10 0,10'], C: [6.6, '6.4,2.2 4.8,0 2,0 0,2.2 0,7.8 2,10 4.8,10 6.6,7.8'],
-  D: [7, '0,0 0,10 4.4,10 7,7.6 7,2.4 4.4,0 0,0'], E: [5.6, '5.4,0 0,0 0,10 5.6,10|0,4.9 4.2,4.9'], F: [5.4, '5.4,0 0,0 0,10|0,4.9 4.2,4.9'], G: [6.8, '6.4,2 4.8,0 2,0 0,2.2 0,7.8 2,10 5,10 6.8,8.2 6.8,5.4 4.2,5.4'],
-  H: [7, '0,0 0,10|7,0 7,10|0,4.9 7,4.9'], I: [0, '0,0 0,10'], J: [4.2, '4.2,0 4.2,7.8 2.8,10 .8,10 -.4,8.4'], K: [6.6, '0,0 0,10|6.2,0 0,5.8|2.2,3.8 6.8,10'], L: [5.2, '0,0 0,10 5.2,10'],
-  M: [9, '0,10 .5,0 4.5,6.6 8.5,0 9,10'], N: [7, '0,10 0,0 7,10 7,0'], O: [7.4, '2.2,0 5.2,0 7.4,2.4 7.4,7.6 5.2,10 2.2,10 0,7.6 0,2.4 2.2,0'], P: [6.2, '0,0 0,10|0,0 4.4,0 6.2,1.6 6.2,4 4.4,5.6 0,5.6'],
-  Q: [7.4, '2.2,0 5.2,0 7.4,2.4 7.4,7.6 5.2,10 2.2,10 0,7.6 0,2.4 2.2,0|4.4,7.2 7.8,11.4'], R: [6.6, '0,0 0,10|0,0 4.4,0 6,1.5 6,3.6 4.4,5.1 0,5.1|3.2,5.1 6.8,10'], S: [5.8, '5.6,1.9 4.2,0 1.8,0 .2,1.7 .2,3.3 5.8,6.7 5.8,8.3 4.2,10 1.6,10 0,8.1'],
-  T: [7, '0,0 7,0|3.5,0 3.5,10'], U: [7, '0,0 0,7.8 2,10 5,10 7,7.8 7,0'], V: [7.6, '0,0 3.8,10 7.6,0'], W: [11, '0,0 2.6,10 5.5,2.4 8.4,10 11,0'], X: [7, '0,0 7,10|7,0 0,10'], Y: [7, '0,0 3.5,5.2 7,0|3.5,5.2 3.5,10'], Z: [6.4, '.2,0 6.4,0 0,10 6.4,10'],
-  0: [6, '1.8,0 4.2,0 6,2.2 6,7.8 4.2,10 1.8,10 0,7.8 0,2.2 1.8,0'], 1: [2.8, '0,2.2 2.6,0 2.6,10'], 2: [5.8, '0,2.2 1.6,0 4.2,0 5.8,1.9 5.8,3.6 0,10 6,10'], 3: [5.8, '0,1.4 1.6,0 4,0 5.4,1.4 5.4,3.4 3.8,4.7 2,4.7|3.8,4.7 5.8,6.2 5.8,8.4 4.2,10 1.4,10 0,8.6'],
-  4: [6.4, '4.6,10 4.6,0 0,7 6.4,7'], 5: [5.8, '5.4,0 .6,0 .4,4.4 3.8,4.1 5.8,5.8 5.8,8.2 4.2,10 1.4,10 0,8.6'], 6: [6, '5.4,1 3.8,0 2,0 0,2.4 0,7.8 1.8,10 4.2,10 6,8.2 6,6.2 4.4,4.6 1.8,4.6 0,6'], 7: [5.8, '0,0 5.8,0 1.8,10'],
-  8: [6, '1.6,0 4.4,0 5.7,1.3 5.7,3.4 4.2,4.7 1.8,4.7 .3,3.4 .3,1.3 1.6,0|1.8,4.7 0,6.2 0,8.5 1.7,10 4.3,10 6,8.5 6,6.2 4.2,4.7'], 9: [6, '6,4 4.2,5.4 1.6,5.4 0,3.8 0,1.8 1.8,0 4.2,0 6,2.2 6,7.6 4,10 2.2,10 .6,9'],
-  '.': [0, '0,9.7 0,10'], ',': [0.6, '.6,9.6 0,11.8'], ':': [0, '0,3.2 0,3.5|0,8.4 0,8.7'], '!': [0, '0,0 0,6.4|0,9.7 0,10'], '¡': [0, '0,2 0,2.3|0,5.6 0,12'], '?': [5.4, '0,1.8 1.4,0 4,0 5.4,1.5 5.4,3.4 2.6,5.4 2.6,6.8|2.6,9.7 2.6,10'], '¿': [5.4, '2.8,2 2.8,2.3|2.8,5.2 2.8,6.6 0,8.6 0,10.5 1.4,12 4,12 5.4,10.2'],
-  '×': [4.4, '0,3.6 4.4,8|4.4,3.6 0,8'], '-': [3.2, '0,5.4 3.2,5.4'], '/': [3.6, '0,11 3.6,-1'], '+': [5, '0,5.4 5,5.4|2.5,2.9 2.5,7.9'], '%': [8, '0,10 8,0|1.4,0 1.4,2.4|6.6,7.6 6.6,10'], '·': [0, '0,5.2 0,5.5'], "'": [0, '0,-.4 0,1.8'], ' ': [2.2, ''],
-};
-const TILDES = { 'Á': 'Aa', 'É': 'Ea', 'Í': 'Ia', 'Ó': 'Oa', 'Ú': 'Ua', 'È': 'Eg', 'À': 'Ag', 'Ñ': 'Nt', 'Ü': 'Ud', a: '-.8,-1.9 1.4,-3.6', g: '-1.4,-3.6 .8,-1.9', t: '-2.4,-2 -1,-3.2 1,-2.2 2.4,-3.4', d: '-1.6,-2.4 -1.6,-2.2|1.6,-2.4 1.6,-2.2' };
-const pluma = (w, h, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a) / 2, s = Math.sin(a) / 2; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => [x * c - y * s, x * s + y * c]); };
-const BROCHA = pluma(2.35, 1, -22), HUECO = 3.5; // the brush, and the air between letters
-function casco(pts) { // the convex outline of a few points: one brush stroke
-  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const side = l => { const o = []; for (const p of l) { while (o.length > 1 && turn(o[o.length - 2], o[o.length - 1], p) <= 0) o.pop(); o.push(p); } o.pop(); return o; }; return [...side(pts), ...side(pts.slice().reverse())];
+// ---- The shape: black paper cut by hand. Panels, buttons and key caps are all this ---------------------------
+function silueta(x, y, w, h, m, k) { // four corners, none of them square
+  const d = i => (mota(m, i) - 0.5) * 2 * k; g.beginPath(); g.moveTo(x + d(1), y + d(2)); g.lineTo(x + w + d(3), y - d(2)); g.lineTo(x + w - d(3), y + h + d(4)); g.lineTo(x - d(1), y + h - d(4)); g.closePath();
 }
-const anchoDe = ch => (LETRAS[(TILDES[ch] || ch)[0]] || LETRAS['-'])[0];
-const rotuloW = (s, cap, ancho = 1) => { let n = 0; for (const ch of s.toUpperCase()) n += anchoDe(ch) * ancho + HUECO; return Math.max(0, n - HUECO + 2.2) * cap / 10; };
-function trazos(s, ancho) { // every stroke of a word, as convex pieces on the ten-high grid
-  const out = []; let at = 1.1;
-  for (const ch of s) { const [b, t] = TILDES[ch] || [ch], L = LETRAS[b] || LETRAS['-'];
-    const add = (str, ox, k) => { for (const line of str.split('|')) { const p = line.split(' ').filter(Boolean).map(v => { const [x, y] = v.split(',').map(Number); return [at + ox + x * k, y]; }); for (let i = 0; i < p.length - 1; i++) out.push(casco([p[i], p[i + 1]].flatMap(q => BROCHA.map(n => [q[0] + n[0], q[1] + n[1]])))); } };
-    add(L[1], 0, ancho); if (t) add(TILDES[t], L[0] * ancho / 2, 1); at += L[0] * ancho + HUECO; }
-  return out;
+function corte(x, y, w, h, { c = NEGRO, m = 1, k = Math.min(9, h * 0.1), sombra = false } = {}) {
+  if (sombra) { silueta(x + 10, y + 10, w, h, m, k); g.fillStyle = trama(0.5); g.fill(); } silueta(x, y, w, h, m, k); g.fillStyle = c; g.fill();
 }
-function rotulo(s, x, y, cap, o = {}) { // a sign: y is the middle of the capitals; from 20 units up it is cut in dots
-  s = s.toUpperCase(); const { c = CREMA, c2 = '', align = 'center', edge = 1, ancho = 1, fondo = TINTA, fino = cap < 20 } = o, w = rotuloW(s, cap, ancho);
-  x -= align === 'center' ? w / 2 : align === 'right' ? w : 0; y -= cap / 2;
-  if (fino) { const p = guarda(`t${ancho}|${s}`, () => { const q = new Path2D(); for (const t of trazos(s, ancho)) { t.forEach(([a, b], i) => (i ? q.lineTo(a, b) : q.moveTo(a, b))); q.closePath(); } return q; }), k = cap / 10;
-    g.save(); g.translate(x, y); g.scale(k, k); if (edge) { g.lineJoin = 'round'; g.lineWidth = edge * 5 / k; g.strokeStyle = fondo; g.stroke(p); } g.fillStyle = c; g.fill(p); g.restore(); return w; }
-  const mx = cap * 0.2, my = cap * 0.55;
-  pon(puntos(`r${s}|${cap}|${c}|${c2}|${edge}|${ancho}|${fondo}`, w + mx * 2, cap + my * 2, (p, cols, rows, u) => {
-    const k = cap / 10 / u, A = rgba(c), B = c2 ? rgba(c2) : A, E = rgba(fondo), m = new Uint8Array(cols * rows);
-    for (const t of trazos(s, ancho)) { const q = t.map(([a, b]) => [a * k + mx / u, b * k + my / u]), ys = q.map(v => v[1]); // each piece is convex: one span a row
-      for (let j = Math.max(0, Math.floor(Math.min(...ys))), end = Math.min(rows - 1, Math.ceil(Math.max(...ys))); j <= end; j++) { let a = 1e9, b = -1e9; const yy = j + 0.5;
-        q.forEach(([x0, y0], i) => { const [x1, y1] = q[(i + 1) % q.length]; if ((y0 <= yy) !== (y1 <= yy)) { const v = x0 + (yy - y0) / (y1 - y0) * (x1 - x0); a = Math.min(a, v); b = Math.max(b, v); } });
-        for (let i = Math.max(0, Math.round(a)); i < Math.min(cols, Math.round(b)); i++) m[j * cols + i] = 1; } }
-    if (edge) for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (m[j * cols + i]) for (let dy = -edge; dy <= edge + 1; dy++) for (let dx = -edge; dx <= edge; dx++) { const a = i + dx, b = j + dy; if (a >= 0 && b >= 0 && a < cols && b < rows) p[b * cols + a] = E; }
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (m[j * cols + i]) p[j * cols + i] = c2 && bayer(i, j) < ((j - my / u) / (10 * k) - 0.38) * 1.5 ? B : A;
-  }), x - mx, y - my); return w;
-}
-function letrero(s, x, y, cap, w, o = {}) { // the same sign, narrowed until it fits in w
-  let ancho = o.ancho || 1; while (ancho > 0.64 && rotuloW(s, cap, ancho) > w) ancho -= 0.04; while (cap > 9 && rotuloW(s, cap, ancho) > w) cap -= 1; return rotulo(s, x, y, cap, { ...o, ancho });
-}
+const plate = (x, y, w, h) => corte(x, y, w, h, { sombra: true });
 
-// ---- Reading text ----------------------------------------------------------------------------------
-const MAQUINA = "'Courier New', Courier, monospace"; // the squad's files are typed
-function text(s, x, y, size, c = CREMA, align = 'center', edge = true, weight = 'bold', fam = FONT) {
-  g.font = `${weight} ${size}px ${fam}`; g.textAlign = align; g.textBaseline = 'middle';
-  if (edge) { g.lineJoin = 'round'; g.lineWidth = Math.max(4, size * 0.24); g.strokeStyle = TINTA; g.strokeText(s, x, y); }
-  g.fillStyle = c; g.fillText(s, x, y); return g.measureText(s).width;
+// ---- Letters: a stencil for signs, a plain one for reading; five sizes and no more --------------------------------
+const TAM = [16, 20, 27, 40, 92], ROTULO = "'Protest Guerrilla', 'Arial Narrow', sans-serif", TEXTO = "'Asap Condensed', 'Arial Narrow', sans-serif";
+function escribe(fam, s, x, y, px, c, al, borde) {
+  g.font = `${px}px ${fam}`; g.textAlign = al; g.textBaseline = 'alphabetic'; y += px * 0.35; if (borde) { g.lineJoin = 'round'; g.lineWidth = Math.max(4, px * 0.18); g.strokeStyle = NEGRO; g.strokeText(s, x, y); } g.fillStyle = c; g.fillText(s, x, y); return g.measureText(s).width;
 }
-function renglones(s, w, size, weight = 'normal', fam = FONT) { // cut into lines that fit
-  g.font = `${weight} ${size}px ${fam}`; const out = []; let l = '';
-  for (const p of s.split(' ')) { const t = l ? l + ' ' + p : p; if (l && g.measureText(t).width > w) { out.push(l); l = p; } else l = t; } if (l) out.push(l); return out;
+const ancho = (s, t, fam = TEXTO) => { g.font = `${TAM[t]}px ${fam}`; return g.measureText(s).width; };
+function rotulo(s, x, y, t = 2, { c = CREMA, al = 'left', borde = true, w = 0 } = {}) { // a sign, always in capitals. w: it steps down until it fits; only the poster size shrinks freely
+  s = s.toUpperCase(); let px = TAM[t]; if (w) { if (t === 4) { const a = ancho(s, 4, ROTULO); px = Math.max(TAM[3], Math.min(px, px * w / a)); } else while (t > 0 && ancho(s, t, ROTULO) > w) px = TAM[--t]; } return escribe(ROTULO, s, x, y, px, c, al, borde);
 }
-function parrafo(s, x, y, w, size, { c = CREMA, weight = 'normal', lh = 1.28, align = 'left', edge = false, fam = FONT } = {}) { // y: the middle of the first line; gives back the middle of the next
-  for (const l of renglones(s, w, size, weight, fam)) { text(l, x, y, size, c, align, edge, weight, fam); y += size * lh; } return y;
+const text = (s, x, y, t = 1, { c = CREMA, al = 'left', borde = false } = {}) => escribe(TEXTO, s, x, y, TAM[t], c, al, borde);
+const cifra = (s, x, y, px, c) => escribe(ROTULO, s.toUpperCase(), x, y, px, c, 'center', true); // the numbers that jump out of a blow are the one thing that grows
+function trozos(s) { return s.match(/\[[^\]]+\][^ ]*|[^ ]+/g) || []; }
+function anchoTrozo(p, t) { const m = p.match(/^\[([^\]]+)\](.*)$/); return m ? Math.max(TAM[t] * 1.3, ancho(m[1].toUpperCase(), t, ROTULO) + 14) + ancho(m[2], t) : ancho(p, t); }
+function renglones(s, w, t) { const out = [[]]; let n = 0; const e = ancho(' ', t); for (const p of trozos(s)) { const a = anchoTrozo(p, t); if (n && n + a > w) { out.push([]); n = 0; } out[out.length - 1].push(p); n += a + e; } return out; }
+const PASO = [20, 25, 32]; // line height of each reading size
+function parrafo(s, x, y, w, t = 1, { c = CREMA, cifras = '', borde = false, hasta = 1e9 } = {}) { // y: middle of the first line. "[Q]" is drawn as a key; cifras: a colour for the figures. Gives back the middle of the next line
+  const e = ancho(' ', t); for (const l of renglones(s, w, t)) { let at = x; for (const p of l) { if (hasta <= 0) return y; const m = p.match(/^\[([^\]]+)\](.*)$/); if (m) { at += tecla(m[1], at, y, t); if (m[2]) at += text(m[2], at, y, t, { c, borde }); at += e; } else { at += text(p.slice(0, hasta), at, y, t, { c: cifras && /\d/.test(p) ? cifras : c, borde }) + e; } hasta -= p.length + 1; } y += PASO[t]; } return y;
 }
-let acento = ORO; // the flare of the hero in play: frames, keys, life
-function tecla(s, x, y, size, c = acento, fondo = TINTA) { // a key cap; x is its left edge; gives back its width
-  g.font = `bold ${size}px ${FONT}`; const w = Math.max(size * 1.5, g.measureText(s).width + size * 0.8), h = size * 1.5; g.fillStyle = fondo; g.fillRect(x - 1, y - h / 2 - 1, w + 2, h + 4); g.fillStyle = c; g.fillRect(x, y - h / 2 + h - 1, w, 3);
-  g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(x + 1, y - h / 2 + 1, w - 2, h - 2); text(s, x + w / 2, y + 1, size, c, 'center', false); return w;
-}
-function keyLine(s, x, y, size, align = 'left', c = CREMA, edge = true) { // "[Q] tajo": what is in brackets is drawn as a key
-  const bits = s.split(/(\[[^\]]+\])/).filter(Boolean), wide = b => { g.font = `bold ${size}px ${FONT}`; return b[0] === '[' ? Math.max(size * 1.5, g.measureText(b.slice(1, -1)).width + size * 0.8) + 4 : g.measureText(b).width; };
-  const total = bits.reduce((n, b) => n + wide(b), 0); let at = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
-  for (const b of bits) { const w = wide(b); if (b[0] === '[') tecla(b.slice(1, -1), at + 1, y, size); else text(b, at, y + 1, size, c, 'left', edge); at += w; } return total;
+function tecla(s, x, y, t = 0, c = CREMA) { // a key cap: the shape in cream with the letter in black. x: its left edge
+  s = s.toUpperCase(); const px = TAM[t], w = Math.max(px * 1.3, ancho(s, t, ROTULO) + 12), h = px * 1.35; corte(x, y - h / 2, w, h, { c, m: s.charCodeAt(0), k: 2 }); rotulo(s, x + w / 2, y + 0.5, t, { c: NEGRO, al: 'center', borde: false }); return w + 2;
 }
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const sobre = (x, y, w, h) => mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h;
+function boton([x, y, w, h], letra, s, fuerte = true) { // fuerte: the one to press. Under the cursor it turns cream and leans out
+  const on = sobre(x, y, w, h), d = on ? 6 : 0, c = on ? CREMA : fuerte ? acento : NEGRO, t = fuerte && !on || on ? NEGRO : CREMA; corte(x + d, y, w, h, { c, m: w, sombra: true }); const k = tecla(letra, x + d + 16, y + h / 2, 0, t === NEGRO ? NEGRO : CREMA); if (t === NEGRO) rotulo(letra, x + d + 16 + (k - 2) / 2, y + h / 2 + 0.5, 0, { c, al: 'center', borde: false }); rotulo(s, x + d + 28 + k, y + h / 2, 2, { c: t, borde: false, w: w - k - 44 });
+}
 
-// ---- Icons: 16 by 16 marks, one letter a dot, rows parted by spaces ------------------------------------
-const INKS = { b: CREMA, g: ORO, y: '#fff3a6', o: '#d98a2b', d: '#b5703f', D: '#7a3b2e', s: '#b3bff0', m: '#7a70c8', n: '#352b86', w: '#ffffff', v: '#2fc46b', V: '#0f6d3d', i: '#b9f1ff', r: PELIGRO, x: TINTA }; // c and k: the light and the dark of the hero's flare
+// ---- The squad's art --------------------------------------------------------------------------------------------
+const ARTE = Object.fromEntries([['sword', 'aguesto'], ['archer', 'rudecindo'], ['heavy', 'masa'], ['mage', 'guru']].map(([k, n]) => { const i = new Image(); i.src = `arte/${n}.png`; return [k, i]; }));
+const MIRA = { sword: [150, 26], archer: [147, 24], heavy: [155, 44], mage: [150, 30] }; // on its 324 by 576 dots: the middle of the body, and where the head starts
+function lamina(cls, x, y, w, h, { baja = 0, lado = 0, zoom = 1 } = {}) { // dot for dot; whoever calls it cuts the shape with a clip
+  const i = ARTE[cls], [cx, cy] = MIRA[cls], u = punto() * zoom, sw = w / u, sh = h / u; if (!i.complete || !i.naturalWidth) return caja(x, y, w, h, NOCHE);
+  const q = i.naturalWidth / 324, sx = clamp(cx - sw / 2 - lado, 0, Math.max(0, 324 - sw)), sy = clamp(cy - 14 + baja, 0, Math.max(0, 576 - sh)); g.imageSmoothingEnabled = false; g.drawImage(i, Math.round(sx) * q, Math.round(sy) * q, sw * q, sh * q, x, y, w, h);
+}
+
+// ---- Icons: 16 by 16 marks, one letter a dot, rows parted by spaces ----------------------------------------------
 const ART = {
   // the sergeant
   tajo: '................ .........ccc.... .......ccyyc.... .....ccyycc..... ....cyycc....... ...cyyc.......b. ..cyyc.......bb. ..cyc.......bb.. ..cyc......bb... ..cyc.....bb.... ..cyyc...bb..... ...cyyc.db...... ....cyydd....... .....cddycc..... ......ddcyycc... ..........ccc...',
@@ -122,17 +84,15 @@ const ART = {
   galipote: '................ ................ ............c.c. ...........cccc. mmm........cxccc ..........cccccc .m..cccccccccc.. ..ccccccccccc... .c.ccccccccccc.. c..cccccccccc... ..ccc.cc..cccc.. .cc..cc.....ccc. cc..cc........cc .....c.......... ..mmmm...mmm.... ................',
   fria: '......bbbb...... ......gggg...... ......vvvv...... ......vwvv...... ......vwvv...... .....vvwvvv..... ....vvwvvvvv..i. ....vwvvvvvv.... .i..bbbbbbbb.... ....bggggggb.... ....bbggggbb.i.. ....bbbbbbbb.... ..i.vwvvvvvv.... ....vwvvvvVv.i.. ....VvvvvvVV.... .....VVVVVV.....',
   jumo: '................ ...wwwwwwww..... ..wwwwwwwwwww... ..wwwwwwwwwww... ..gwgwggwgggg... ..ggggggggggbbb. ..ggyggggyggb.bb ..gggggyggggb..b ..gyggggggygb..b ..ggggyggggg..bb ..ggyggggyggbbb. ..gggggggggg.... ..gggyggyggg.... ..bbbbbbbbbb.... ................ ................',
-  miguel: '.......bb....... .......bb....... .......bb....... c......bb......c cc.....bb.....cc ccc....bb....ccc cccc...bb...cccc .cccc..bb..cccc. .ccccggggggcccc. ..cccc.gg.cccc.. ...cc..gg..cc... .......gg....... ......gggg...... .......gg....... ................ ................',
   // the student
   tesis: '................ ...bbbbbbbb..... ...bmmmmbbbb.... ...bbbbbbbbb.... ...bmmmmmmmb.... ...bbbbbbbbb.s.. ...bmmmmmmmb.ss. c.cbbbbbbbbb.sss dddddddddddddsss c.cbbbbbbbbb.sss ...bmmmmmmmb.ss. ...bbbbbbbbb.s.. ...bmmmmbcbb.... ...bbbbbcccb.... ...bbbbbbcbb.... ................',
   espanta: '............ss.. ..........dsss.. ........dd.ss... ......dd........ ....dd........s. ...d..........ss ..dddddddddddsss ...d..........ss ....dd........s. ......dd........ ....c...dd.ss... ...cc.....dsss.. ..cccccc....ss.. ...cc...c....... ....c...c....... .......c........',
-  barricada: '.dd..........dd. .dd..s....s..dd. .ddsssssssssssd. .dd.s....s...dd. .dd..........dd. .dd.s...s..s.dd. .ddsssssssssssd. .dd..s.g.s...dd. .dd...gg..g..dd. .dd.g.gygg.g.dd. .dd.ggyyyggg.dd. .dd.gyybbygg.dd. .dd..gybbyg..dd. .DD.mmmmmmmm.DD. .DD..mmmmmm..DD. ................',
-  paro: '................ ...........bb... .........bbbb.c. .......bbbbbb..c .....bbbbbbbb.c. ..cccbbbbbbbb..c .ccccbbbbbbbb.c. .ccccbbbbbbbbc.c .ccccbbbbbbbb.c. ..cccbbbbbbbb..c ..dd.bbbbbbbb.c. ..dd...bbbbbb..c ..ddd....bbbb.c. ...dd......bb... ................ ................',
   corrida: '................ ................ ......bbb....... mmm...bbbbb..... ......bbbccb.... ..mm..bbbbccb... ......bbbbbbccb. mmmmm.bbbbbbbbbb ......ccbbbbbbbb .mmm..ccccbbbbbb ......bccccccccc ..mm..bbbbbbbbb. ......mmmmmmmmm. ................ ................ ................',
   greca: '.....i...i...... ......i...i..... .....i...i...... .......D........ ......sss....... .s.sssssssss.... ..ssssmsssss.DD. ...sssmsss.DD.D. ....ssmsss....D. ....ssmsss...DD. ....mmmmmm.DDD.. ....ssmsss...... ...sssmssss..... ...sssmssss..... ..ssssmsssss.... ..mmmmmmmmmm....',
   recargar: '.....ccccgg..... ...ccc....ggg... ..cc...s....gg.. .cc...sss....g.. .c...sssss...gg. cc.....d........ c......d........ c......d.....c.. c......d....ccc. c......d...ccccc cc.....d.....c.. .c....bdb...cc.. .cc...bdb..cc... ..cc..b.b.cc.... ...cccccccc..... .....cccc.......',
+  gomas: '......c......... .....cc..c...... .....ccc.cc..... ....cbbcccb..... ....cbbbbcc..... ...bbbbbbbbbb... ..bbbkkkkkkbbb.. ..bbbbbbbbbbbb.. ...bbbbbbbbbb... ................ .bbbbbb..bbbbbb. bbbkkbbbbbbkkbbb bbbbbbbbbbbbbbbb .bbbbbb..bbbbbb. ................ ................',
+  guagua: '................ .cccccccccccccc. .cbbbbbbbbbbbbc. .cbbbbbbbbbbbbc. .cbbbbbbbbbbbbc. .cbbbbbbbbbbbbc. .cccccccccccccc. .ccccccccccccccb bcccccccccccccc. .cybbkkkkkkbbyc. .cybbkkkkkkbbyc. .cccccccccccccc. .kkkkkkkkkkkkkk. ..kkk......kkk.. ..kkk......kkk.. ................',
   birrete: '................ .......cc....... .....cccccc..... ...cccccccccc... .cccccccgccccccc ...ccccccgggcc.. .....cccccc..g.. ...k...cc..k.g.. ...kkk....kk.g.. ...kkkkkkkkk.g.. ....kkkkkkk.ggg. ............ggg. mmmmm........... ..mmmmmmmm...... mmmmm........... ................',
-  diploma: '................ ..bbbbbbbbbb.... .bb........bbb.. .b.mmmmmmm..bb.. .b..........b... .b.mmmmmmm..b... .b..........b... .b.mmmmm....b... .b..........b... .bbbbbccccbbb... bbbbbccggccbbb.. .bbbbccggccbb... ......cccc...... .....cc..cc..... .....c....c..... ................',
   // the wrestler
   martinete: '....cc....cc.... ....cc....cc.... .....cc..cc..... .....cc..cc..... ......cccc...... .....bbbbbb..... ....bbbbbbbb.... ....b.bbbb.b.... ....b.bbbb.b.... ....b..bb..b.... ......cccc...... ......cxxc...... ..g...cccc...g.. g..g.gyyyyg.g..g mmmmmmmmmmmmmmmm .m..mm..m..mm.m.',
   gas: '................ ...........ccc.. .........cccccc. .......cccbccccc ..ss..ccbbbccccc .ssss.cccbccccc. .smms..ccccccccc .ssss.cccccbcccc .sggs.ccccbbbccc .sggs..ccccbccc. .ssss...ccccccc. .smms.....cccc.. .ssss........... .ssss........... ..ss............ ................',
@@ -141,7 +101,6 @@ const ART = {
   bota: '................ ....ddddd....... ....ddddd....... ....dbbdd....... ....ddddd....... ....dbbdd....... ....ddddddd..... ....ddddddddd... ....dddddddddd.. ....DDDDDDDDDD.. ....DDDDDDDDDD.. ..b..........b.. .bbb..bb..b.bbb. bbbbb.bbbbbbbbbb ................ ................',
   plato: '....i...i...i... .....i...i...i.. ....i...i...i... ................ .....bb..oo..... ...bbbbbDoooo... ..bbwbbbDDoodo.. .sbbbwbDDDDooos. ssbbbbDDDDDDooss s.ssbbDDDDDDss.s s...ssssssss...s .s............s. ..ss........ss.. ....ssssssss.... ................ ................',
   aplauso: '..g....g....g... ...g...g...g.... ................ .....b..b....... ....bb.bb.b..... ....bbbbbbb.b... .b..bbbbbbbbb... .bb.bbbbbbbbb... .bbbbbbbbbbb.... ..bbbbbbbbbb.... ...bbbbbbbb..... ....bbbbbbb..... .....cccccc..... .....cccccc..... .....cccccc..... ................',
-  cinturon: '................ ................ ......gggg...... ....ggyyyygg.... cc.ggyyggyygg.cc cccgyygccgyygccc cccgygccccgygccc cccgygccccgygccc cccgyygccgyygccc cc.ggyyggyygg.cc ....ggyyyygg.... ......gggg...... ................ ................ ................ ................',
   // the guru
   cadena: '..bbbbbbbbbbb... .bbbbbbbbbbbbb.. .bbbbbkkbbbbbb.. .bbbbbkkbbbbbb.. .bbbkkkkkkbbbb.. .bbbkkkkkkbbbb.. .bbbbbkkbbbbbb.. .bbbbbkkbbbbbb.. .bbbbbkkbbbbbb.. .bbbbbbbbbbbbb.. ..bbbbbbbbbbb... ...bbb......c... ...bb.......cc.. ...b..cccccccccc ............cc.. ............c...',
   sal: '.....ssssss..... .....swwwws..... ......wwww...... .......ww....... .......w........ ........w....... .......w........ ..c.c..ww..c.c.. c......ww......c ......wwww...... c....wwwwww....c c...wwwwwwww...c .c.wwwwwwwwww.c. ...c........c... .....c.cc.c..... ................',
@@ -150,7 +109,6 @@ const ART = {
   astral: '.....bbbbb...... ....bbbbbbb...c. ...bbbbbbbbb.... ...bbxbbbxbb.... ...bbxbbbxbb.... .c.bbbbbbbbb.... ...bbbbxbbbb..c. ...bbbbbbbbb.... ..b.bbbbbbb.b... .c.b.b.b.b.b..c. ..c.b.b.b.b.c... .c...c...c...c.. ...c...c...c.... .c...c...c...c.. ...c.......c.... ................',
   iman: '......cccc...... ......cccc...... ......iiii...... ....iiiiiiii.... ...iiwiiiiiii... ...iwiiiiiiii... ...iikkkkkkii... ...ikkiiiikki... ...ikkiiiikki... ...ikkiiiikki... ...ibbiiiibbi... ...iiiiiiiiii... ...iiiiiiiiii... ...iiiiiiiiii... ....iiiiiiii.... ................',
   estrellas: '................ .bbbbbbbbbbbbbb. bbbbbbbbbbbbbbbb bbokbbokbbokbbbb bbbbbbbbbbbbbbbb bbbbbbbbbbbbbbbb bbmmmmmmmmmmmbbb bbbbbbbbbbbbbbbb bbmmmmmmmmbbbbbb bbbbbbbbbbbbbbbb .bbbbbbbbbbbbbb. ...bbb.......... ...bb........... ...b............ ................ ................',
-  piramide: '.......gg....... .......gg....... ......cccc...... ......cccc...... .....cbbbbc..... .....bbxxbb..... ....cbxwxxbc.... ....cbbxxbbc.... ...cccbbbbccc... ...cccccccccc... ..cckkkkkkkkcc.. ..cccccccccccc.. .cckkkkkkkkkkcc. .cccccccccccccc. cckkkkkkkkkkkkcc ................',
   // cursors
   move: 'b............... bb.............. bcb............. bccb............ bcccb........... bccccb.......... bcccccb......... bccccccb........ bcccccccb....... bccccbbbbb...... bccbccb......... bcb.bccb........ bb..bccb........ b....bccb....... .....bbb........ ................',
   hit: 'bb.............. brb............. brrb............ .brrb........... ..brrb.......... ...brrb......... ....brrb........ .....brrb..b.... ......brrbbb.... .......brbb..... ........bbdb.... .......bb.ddb... .......b...ddb.. ............ddb. .............bb. ................',
@@ -158,73 +116,32 @@ const ART = {
 };
 for (const k in ART) ART[k] = ART[k].split(' ');
 const ICONO = { // which mark goes with each key, passive and vow
-  sword: { KeyQ: 'tajo', KeyW: 'recortada', KeyE: 'quema', KeyR: 'diluvio', KeyD: 'galipote', KeyF: 'fria', pasiva: 'jumo', promesa: 'miguel' },
-  archer: { KeyQ: 'tesis', KeyW: 'espanta', KeyE: 'barricada', KeyR: 'paro', KeyD: 'corrida', KeyF: 'greca', Space: 'recargar', pasiva: 'birrete', promesa: 'diploma' },
-  heavy: { KeyQ: 'martinete', KeyW: 'gas', KeyE: 'tope', KeyR: 'cuerda', KeyD: 'bota', KeyF: 'plato', pasiva: 'aplauso', promesa: 'cinturon' },
-  mage: { KeyQ: 'cadena', KeyW: 'sal', KeyE: 'altar', KeyR: 'despertar', KeyD: 'astral', KeyF: 'iman', pasiva: 'estrellas', promesa: 'piramide' },
+  sword: { KeyQ: 'tajo', KeyW: 'recortada', KeyE: 'quema', KeyR: 'diluvio', KeyD: 'galipote', KeyF: 'fria', pasiva: 'jumo' },
+  archer: { KeyQ: 'tesis', KeyW: 'espanta', KeyE: 'gomas', KeyR: 'guagua', KeyD: 'corrida', KeyF: 'greca', Space: 'recargar', pasiva: 'birrete' },
+  heavy: { KeyQ: 'martinete', KeyW: 'gas', KeyE: 'tope', KeyR: 'cuerda', KeyD: 'bota', KeyF: 'plato', pasiva: 'aplauso' },
+  mage: { KeyQ: 'cadena', KeyW: 'sal', KeyE: 'altar', KeyR: 'despertar', KeyD: 'astral', KeyF: 'iman', pasiva: 'estrellas' },
 };
-function bitmap(rows, scale, back, cls) { // a mark as a canvas; back: an ink edge round it
-  const c = document.createElement('canvas'), [l, d] = TONO[cls ? FICHAS[cls].color : 'gold'], ink = { ...INKS, c: l, k: d }; c.width = c.height = 16 * scale; const q = c.getContext('2d');
-  if (back) { q.fillStyle = TINTA; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) rows.forEach((row, y) => [...row].forEach((k, x) => { if (ink[k]) q.fillRect(x * scale + ox * 2, y * scale + oy * 2, scale, scale); })); }
+
+const TINTAS_ICONO = (l, d) => ({ b: CREMA, w: '#ffffff', y: CREMA, i: CREMA, s: CREMA, g: l, o: l, v: l, c: l, d, D: d, k: d, V: d, m: d, n: d, r: PELIGRO, x: NEGRO }); // cream, the hero's colour and its shade: every mark in three inks
+const INKS = TINTAS_ICONO(ORO, '#8a5a10');
+const sombraDe = h => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * 0.5 + 12).toString(16).padStart(2, '0')).join('');
+function bitmap(rows, scale, back, cls = 'sword') { // a mark as a canvas; back: a black edge round it
+  const c = document.createElement('canvas'), l = tono(cls), ink = TINTAS_ICONO(l, sombraDe(l)); c.width = c.height = 16 * scale; const q = c.getContext('2d');
+  if (back) { q.fillStyle = NEGRO; for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) rows.forEach((row, y) => [...row].forEach((k, x) => { if (ink[k]) q.fillRect(x * scale + ox * 2, y * scale + oy * 2, scale, scale); })); }
   rows.forEach((row, y) => [...row].forEach((k, x) => { if (ink[k]) { q.fillStyle = ink[k]; q.fillRect(x * scale, y * scale, scale, scale); } })); return c;
 }
 const iconos = {};
-function icono(cls, que, x, y, lado, alpha = 1) { // the mark of a key ('KeyQ'), of the passive or of the vow
-  const k = `${cls}|${que}`, c = iconos[k] || (iconos[k] = bitmap(ART[(ICONO[cls] || ICONO.sword)[que]] || ART.tajo, 1, false, cls)); g.save(); g.globalAlpha *= alpha; g.imageSmoothingEnabled = false; g.drawImage(c, x, y, lado, lado); g.restore();
+function icono(cls, que, x, y, lado, alfa = 1) { // the mark of a key ('KeyQ') or of the passive
+  const k = `${cls}|${que}`, c = iconos[k] || (iconos[k] = bitmap(ART[(ICONO[cls] || ICONO.sword)[que] || que] || ART.tajo, 1, false, cls)); g.save(); g.globalAlpha *= alfa; g.imageSmoothingEnabled = false; g.drawImage(c, x, y, lado, lado); g.restore();
 }
 const CURSORS = {}; let cursorNow = '';
-function cursor(k, cls = me ? me.cls : 'sword') { // it wears the hero's flare
-  const key = k + cls; if (key === cursorNow) return; cursorNow = key; stage.style.cursor = CURSORS[key] || (CURSORS[key] = `url(${bitmap(ART[k], 2, true, cls).toDataURL()}) ${k === 'aim' ? '15 15' : '1 1'}, crosshair`);
-}
+function cursor(k, cls = me ? me.cls : 'sword') { const key = k + cls; if (key === cursorNow) return; cursorNow = key; stage.style.cursor = CURSORS[key] || (CURSORS[key] = `url(${bitmap(ART[k], 2, true, cls).toDataURL()}) ${k === 'aim' ? '15 15' : '1 1'}, crosshair`); }
 
-// ---- Frames: the ink panel, the typed sheet and the holy card clipped to it ----------------------------
-const tinte = (h, a) => (rgba(h) & 0xffffff | Math.round(a * 255) << 24) >>> 0;
-const caja = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-function plate(x, y, w, h, alpha = 0.93, c = acento) { // a double rule, cut corners and a small flower in each
-  pon(puntos(`plate${w}|${h}|${alpha}|${c}`, w, h, (p, cols, rows) => {
-    const A = rgba(c), T = tinte(TINTA, alpha), T2 = tinte(TINTA2, alpha), M = rgba(MALVA), put = (i, j, v) => { p[j * cols + i] = v; };
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const dx = Math.min(i, cols - 1 - i), dy = Math.min(j, rows - 1 - j), e = Math.min(dx, dy), k = dx + dy; if (k < 3) continue;
-      put(i, j, e === 0 || k === 3 ? A : e === 2 && k > 9 ? M : e > 2 && bayer(i, j) < 0.42 - j / rows * 0.6 ? T2 : T); }
-    for (const a of [4, cols - 5]) for (const b of [4, rows - 5]) for (const [u, v] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) put(a + u, b + v, u || v ? A : rgba(ORO));
-  }), x, y);
-}
-const mota = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
-const mancha = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return lerp(lerp(mota(i, j), mota(i + 1, j), u), lerp(mota(i, j + 1), mota(i + 1, j + 1), u), v); };
-function papel(x, y, w, h, taza = null) { // a sheet of the squad's file: aged at the edges, folded once, a coffee ring where somebody left the cup
-  pon(puntos(`papel${w}|${h}|${taza}`, w + 8, h + 8, (p, cols, rows, u) => {
-    const A = rgba(PAPEL), B = rgba(PAPEL2), S = tinte(TINTA, 0.6), cw = Math.round(w / u), ch = Math.round(h / u);
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const e = Math.min(i, j, cw - 1 - i, ch - 1 - j), rough = mota(i >> 1, j >> 1) < 0.16 ? 1 : 0;
-      if (e < rough) { if (i > 3 && j > 3 && i < cw + 4 && j < ch + 4) p[j * cols + i] = S; continue; }
-      let t = Math.max(0, 1 - e / 13) * 0.62 + (mancha(i / 24, j / 24) - 0.62) * 1.1; if (Math.abs(j - Math.round(ch * 0.5)) < 1) t += 0.4;
-      if (taza) { const d = Math.hypot(i - taza[0] / u, j - taza[1] / u) * u; if (d > 33 && d < 39) t += 0.75 * mancha(i / 7 + 9, j / 7) + 0.15; }
-      p[j * cols + i] = bayer(i, j) < t ? B : A; }
-  }), x, y);
-}
-function estampita(cls, x, y) { // 100 by 128: the lace, the arch with its rays, and the sign of what was promised
-  const w = 100, h = 128;
-  pon(puntos(`santo${cls}`, w, h, (p, cols, rows) => { const [l, d] = [tono(cls), tono(cls, 1)].map(rgba), C = rgba(CREMA), cx = cols / 2, cy = rows * 0.47, ax = cols / 2 - 7, ay = rows * 0.36;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const dx = Math.min(i, cols - 1 - i), dy = Math.min(j, rows - 1 - j), e = Math.min(dx, dy), a = dy < dx ? i : j, n = dy < dx ? cols : rows, s = n / Math.round(n / 6), q = Math.hypot((a + 0.5) % s - s / 2, e - 2.6);
-      if (e < 3 && q > 3 || q < 0.9) continue; // scallops, each with its hole
-      const u = i + 0.5 - cx, v = j + 0.5 - cy, arch = k => Math.abs(u) < ax + k && j < rows - 8 + k && (j > ay || Math.hypot(u, j - ay) < ax + k), ray = Math.sin(Math.atan2(v, u) * 14) > 0 ? 0.3 : 0;
-      p[j * cols + i] = arch(0) ? (bayer(i, j) < 1.05 - Math.hypot(u, v) / rows * 1.9 - ray ? l : d) : arch(1.6) ? d : C; }
-  }), x, y);
-  const s = iconos[`s${cls}`] || (iconos[`s${cls}`] = bitmap(ART[(ICONO[cls] || ICONO.sword).promesa], 4, true, cls)); g.imageSmoothingEnabled = false; g.drawImage(s, x + w / 2 - 32, y + 28, 64, 64);
-}
-function sello(s, x, y, cap, c, giro = -0.1) { // a rubber stamp
-  g.save(); g.translate(x, y); g.rotate(giro); g.globalAlpha *= 0.82; const w = rotuloW(s, cap) + cap * 1.5, h = cap * 2.3; g.strokeStyle = c; g.lineWidth = 3; g.strokeRect(-w / 2, -h / 2, w, h); g.lineWidth = 1; g.strokeRect(-w / 2 + 4.5, -h / 2 + 4.5, w - 9, h - 9); rotulo(s, 0, 0, cap, { c, edge: 0, fino: true }); g.restore();
-}
-function sombra(x, y, w, h, fuerza, borde = 60) { // dithered dark behind words: solid in the middle, gone at both ends
-  pon(puntos(`sombra${w}|${h}|${fuerza}|${borde}`, w, h, (p, cols, rows, u) => { const T = tinte(TINTA, 0.94); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const e = Math.min(1, Math.min(i, cols - 1 - i) * u / borde), v = Math.min(1, Math.min(j, rows - 1 - j) / 4); if (bayer(i, j) < e * v * fuerza) p[j * cols + i] = T; } }), x, y);
-}
-function veil(a) { // night over the whole picture, in dots
-  pon(puntos(`veil${a}`, W + 4, H + 4, (p, cols, rows) => { const T = tinte(TINTA, 0.96); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (bayer(i, j) < a) p[j * cols + i] = T; }), 0, 0);
-}
-
-// ---- What the HUD remembers between steps: what was lost, what came back, how a reload ended -------------
 const hud = {};
 function hudReset() { Object.assign(hud, { v: 1, fantasma: 1, espera: 0, cd: {}, brillo: {}, tope: {}, veloz: 0, velozT: 0, jumo: 0, jumoT: 0, presion: 0, novena: 0, gratis: false, sube: 0, revienta: 0, avisa: 0, rec: null, fin: null, tiembla: 0 }); }
 hudReset();
 function hudStep(dt) {
+  ayudaStep(dt);
   const m = me, h = hud, v = clamp(state.hp / maxVida(), 0, 1), R = m.recarga || null; for (const k of ['sube', 'revienta', 'avisa', 'tiembla']) h[k] = Math.max(0, h[k] - dt);
   if (v < h.v - 0.001) h.espera = 0.4; h.v = v; h.espera -= dt; if (h.espera <= 0) h.fantasma -= dt * 0.8; h.fantasma = Math.max(v, h.fantasma);
   for (const c in m.cd) { if (h.cd[c] > 0 && m.cd[c] <= 0) h.brillo[c] = 0.4; h.cd[c] = m.cd[c]; h.brillo[c] = Math.max(0, (h.brillo[c] || 0) - dt); }
@@ -237,115 +154,88 @@ function hudStep(dt) {
 }
 
 // ---- The medal of each passive, left of the keys: jumo, reload, ovation, testimonies ---------------------
-const CUENTAS = { // small marks for counting: bottles, soles, bubbles
-  botella: ['..11..', '..11..', '.1111.', '.1111.', '111111', '122221', '122221', '111111', '111111', '111111', '.1111.'],
-  suela: ['.111...', '11111..', '111111.', '111111.', '.11111.', '..1111.', '...111.', '..1111.', '.11111.', '.11111.', '..111..'],
-  globo: ['.111.', '11111', '11111', '.111.', '.1...'],
+// ---- What each key does: one plain sentence, its harm and its wait, read from the real numbers ------------------------------
+const n0 = v => String(Math.round(v)), n1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+const pega = (k, tipo) => n0(typeof fuerza === 'function' && me && me.mods && scene !== 'elegir' ? fuerza(tune[k], tipo) : tune[k]);
+const HACE = {
+  sword: { KeyQ: ['Lanza una onda hacia el cursor que atraviesa a toda la fila.', () => pega('q_damage', 'Q')], KeyW: ['Escopetazo en abanico: de cerca pega más, y los manda a volar. Revienta la caña que arde.', () => pega('w_damage', 'W')], KeyE: ['Prende un círculo donde apuntas y quema a quien lo pisa. Dispárale con [W] y revienta.', () => `${pega('e_dps', 'E')} por segundo, ${pega('e_blast', 'E')} al reventar`], KeyR: ['Llueven machetes donde apuntas.', () => `${pega('r_damage', 'R')} cada machete`], KeyD: ['Esquiva hacia el cursor. Mientras corre no recibe daño.'], KeyF: [() => `Se bebe una fría: cura ${tune.sw_beer_heal} y durante ${n0(tune.sw_jumo_time)} s pega más fuerte y más ancho. Se suman hasta tres.`] },
+  archer: { KeyQ: ['Dispara un virote enorme hacia el cursor que atraviesa a todos.', () => pega('ar_q_damage', 'Q')], KeyW: ['Salta hacia atrás y suelta siete virotes en abanico.', () => `${pega('ar_w_damage', 'W')} cada virote`], KeyE: ['Levanta una muralla de gomas encendidas donde apuntas. Nadie la cruza hasta tumbarla, y quema a quien se arrima.', () => `${pega('ar_e_drop', 'E')} al caer, ${pega('ar_e_dps', 'E')} por segundo`], KeyR: [() => `Llegan ${CONFIG.ar_r_buses ? n0(tune.ar_r_buses) : ''} guaguas en fila por donde apuntas y arrollan a todos. Durante ${n0(tune.ar_r_time)} s dispara más rápido y sin recargar.`, () => `${pega('ar_r_damage', 'R')} cada guagua`], KeyD: ['Esquiva larga hacia el cursor. Mientras corre no recibe daño.'], KeyF: [() => `Un café: cura ${tune.f_heal}.`], Space: ['Recarga la ballesta. Púlsalo otra vez en la marca dorada: queda lista al instante y corre más.'] },
+  heavy: { KeyQ: ['Golpe al suelo hacia el cursor: levanta a los que tiene delante y los deja aturdidos.', () => pega('he_q_damage', 'Q')], KeyW: ['Echa gas hacia el cursor: empuja y quema a quien está delante. Puede andar mientras lo echa.', () => `${pega('he_w_dps', 'W')} por segundo`], KeyE: ['Corre hacia el cursor, atraviesa a todos y los empuja. No recibe daño mientras corre.', () => pega('he_e_damage', 'E')], KeyR: ['Salta y cae un instante después: aplasta a todos los que tiene alrededor.', () => pega('he_r_damage', 'R')], KeyD: ['Paso corto hacia el cursor. Mientras dura no recibe daño.'], KeyF: [() => `Un plato doble: cura ${tune.f_heal}.`] },
+  mage: { KeyQ: [() => `Un rayo que salta de muerto en muerto, hasta ${tune.ma_q_jumps}.`, () => pega('ma_q_damage', 'Q')], KeyW: ['Un círculo de sal a sus pies: los empuja y, a quien se queda, lo frena y lo quema.', () => `${pega('ma_w_damage', 'W')}, y ${pega('ma_w_dps', 'W')} por segundo`], KeyE: [() => `Planta un altar donde apuntas que dispara solo durante ${tune.ma_e_time} s.`, () => pega('ma_e_damage', 'E')], KeyR: ['Los junta a todos donde apuntas y los revienta de una vez.', () => pega('ma_r_damage', 'R')], KeyD: ['Desaparece y aparece donde apuntas.'], KeyF: [() => `Cura ${tune.f_heal}.`] },
 };
-const APAGADO = '#3b2a72';
-function medalla(x, y) { // x, y: the centre. Read at a glance: a ring for the time left, marks for the charges
-  const m = me, c = m.cls, R = 50, l = tono(c), n = { sword: m.jumo, archer: m.veloz, heavy: m.presion, mage: m.novena }[c] || 0;
-  const t = c === 'sword' ? (m.jumoT || 0) / (hud.tope.jumoT || 1) : c === 'archer' ? (m.velozT || 0) / (hud.tope.velozT || 1) : c === 'heavy' ? n / 100   : n / 9, q = Math.round(clamp(t, 0, 1) * 40);
-  const pide = typeof novenaPide === 'function' ? novenaPide() : 9, full = c === 'heavy' ? q > 35 : c === 'mage' ? !!m.gratis : n >= 3, hot = full && Math.floor(fxs.time * 8) % 2 === 1, sh = c === 'heavy' && n > 75 ? Math.sin(fxs.time * 60) * (n - 75) / 14 : 0;
-  pon(puntos(`med${c}|${pide}|${q}|${c === 'heavy' ? 0 : n}|${hot}|${full}`, R * 2, R * 2, (p, cols, rows) => {
-    const r0 = cols / 2, A = rgba(l), T = rgba(TINTA), T2 = rgba(TINTA2), M = rgba(MALVA), G = rgba(ORO), C = rgba(CREMA), O = rgba(APAGADO), put = (i, j, v) => { i = Math.round(i); j = Math.round(j); if (i >= 0 && j >= 0 && i < cols && j < rows) p[j * cols + i] = v; };
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = i + 0.5 - r0, b = j + 0.5 - r0, r = Math.hypot(a, b); if (r > r0) continue;
-      const th = (Math.atan2(a, -b) / TAU + 1) % 1, z = ((th + 0.5) % 1 - 0.14) / 0.72, dial = z >= 0 && z <= 1; // th: from the top, clockwise; z: along the gauge
-      let v = r > r0 - 1 ? T : r > r0 - 2 ? (hot ? C : A) : r > r0 - 3 ? T : bayer(i, j) < 0.36 - b / rows * 0.7 ? T2 : T;
-      if (c === 'heavy' && dial) { if (r < r0 - 4 && r > r0 - 9) v = z <= q / 40 ? (z > 0.8 ? G : A) : z > 0.8 ? rgba('#7a5510') : O; else if (r < r0 - 10 && r > r0 - 12 && (z * 10) % 1 < 0.14) v = M; }
-      if ((c === 'sword' || c === 'archer') && r < r0 - 4 && r > r0 - 7) v = n && th <= q / 40 ? A : O;
-      p[j * cols + i] = v; }
-    const dib = (dibujo, x0, y0, on, two) => dibujo.forEach((s, b) => [...s].forEach((ch, a) => { if (ch !== '.') put(x0 + a, y0 + b, ch === '2' ? two : on); }));
-    if (c === 'sword') for (let k = 0; k < 3; k++) dib(CUENTAS.botella, r0 - 11 + k * 8, r0 - 6 + (k === 1 ? -1 : 1), k < n ? rgba(INKS.v) : rgba('#33286e'), k < n ? C : rgba('#241c55'));
-    if (c === 'archer') for (let k = 0; k < 3; k++) dib(CUENTAS.suela, r0 - 12 + k * 8.5, r0 - 6 + (k === 1 ? -2 : 1), k < n ? A : rgba('#33286e'));
-    if (c === 'mage') for (let k = 0; k < pide; k++) { const a = k / pide * TAU; dib(CUENTAS.globo, r0 + Math.sin(a) * (r0 - 7) - 2.5, r0 - Math.cos(a) * (r0 - 7) - 2.5, full ? (hot ? C : G) : k < n ? A : O); }
-    if (c === 'heavy') { const a = (0.64 + q / 40 * 0.72) * TAU; for (let k = -3; k < r0 - 8; k += 0.5) for (const s of k < r0 - 14 ? [-0.8, 0, 0.8] : [0]) put(r0 + Math.sin(a) * k + Math.cos(a) * s - 0.5, r0 - Math.cos(a) * k + Math.sin(a) * s - 0.5, C); for (let b = -2; b < 2; b++) for (let e = -2; e < 2; e++) put(r0 + b, r0 + e, G); }
-  }), x - R + sh, y - R);
-  if (c === 'mage') icono(c, 'pasiva', x - 16, y - 16, 32, full ? 1 : 0.8);
-  if (c === 'heavy') rotulo(String(Math.round(n)), x + sh, y + 33, 12, { c: hot ? ORO : CREMA });
-  if (hud.sube > 0 || hud.revienta > 0) { const k = 1 - Math.max(hud.sube / 0.5, hud.revienta / 0.7); g.save(); g.globalAlpha *= 1 - k; g.strokeStyle = l; g.lineWidth = 5 * (1 - k) + 1; g.beginPath(); g.arc(x, y, R + k * 22, 0, TAU); g.stroke(); g.restore(); }
+const zonas = []; let quieto = 0, zonaDe = ''; // what the cursor can ask about in this picture
+const zona = (que, x, y, w, h) => { zonas.push([que, x, y, w, h]); };
+function ayudaStep(dt) { const z = zonas.find(q => sobre(q[1], q[2], q[3], q[4])), k = z ? z[0] : ''; quieto = k && k === zonaDe ? quieto + dt : 0; zonaDe = k; }
+function ayuda(cls, espera = 0, fijo = null) { // the little sheet over the key the cursor rests on: in a fight it waits a moment, and it never takes the click
+  const z = zonas.find(q => sobre(q[1], q[2], q[3], q[4])); if (!z || quieto < espera) return; const [que, x, y, w, h] = z, f = FICHAS[cls], pas = que === 'pasiva', [nombre, corto] = pas ? [f.pasiva.nombre, f.pasiva.texto] : f.teclas[que], [dice, dano] = pas ? [corto] : HACE[cls][que] || [], frase = (typeof dice === 'function' ? dice() : dice) || corto + '.';
+  const s = SKILLS[que], cd = !pas && que !== 'Space' && TECLAS[cls][que] ? TECLAS[cls][que].cd() * (scene === 'elegir' ? 1 : me.mods.enfria) : 0, datos = [dano && `Daño ${dano()}`, cd && `Espera ${n1(cd)} s`, !pas && `Tecla ${que === 'Space' ? 'Espacio' : que[3]}`].filter(Boolean).join('\u2003');
+  const an = 372, ls = renglones(frase, an - 40, 1).length, al = 58 + ls * 25 + (datos ? 30 : 6), px = fijo ? fijo[0] - 20 : clamp(x + w / 2 - an / 2, 16, W - an - 16), py = fijo ? fijo[1] - 28 : y - al - 16; if (!fijo) corte(px, py, an, al, { m: 3, sombra: true, k: 6 }); rotulo(nombre, px + 20, py + 28, 1, { c: tono(cls), borde: false, w: an - 40 }); parrafo(frase, px + 20, py + 56, an - 40, 1); if (datos) text(datos, px + 20, py + al - 20, 0, { c: LILA }); return true;
 }
-const CONTADOR = { // the line under the medal
-  sword: () => (me.jumo ? `jumo · ${Math.ceil(me.jumoT || 0)} s` : 'jumo'), archer: () => (me.veloz ? `corre · ${Math.ceil(me.velozT || 0)} s` : 'corre'),
-  heavy: () => 'ovación', mage: () => (me.gratis ? '¡gratis!' : `${me.novena || 0} de ${typeof novenaPide === 'function' ? novenaPide() : 9}`),
-};
 
-// ---- The student's bolts and his reload, at his feet: played without looking away from the horde ----------
-function pista(x, y, w, h, R, salto) { // the reload as a track: what has run, the golden mark, the runner
-  const k = clamp(R.t / R.dur, 0, 1), mal = R.fallo, dentro = !mal && k >= R.a && k <= R.b, hz = dentro ? h + salto : h, a = x + w * R.a, z = w * (R.b - R.a), mx = x + w * k, q = salto / 2 + 3;
-  caja(x, y - h / 2, w, h, '#241c55'); caja(x, y - h / 2, w * k, h, mal ? '#4a4085' : '#5a4fae');
-  caja(a - 2, y - hz / 2 - 2, z + 4, hz + 4, TINTA); caja(a, y - hz / 2, z, hz, mal ? '#6b5a8c' : dentro ? '#fff3a6' : ORO); if (!mal && !dentro) caja(a, y - hz / 2, z, 3, '#fff3a6');
-  if (mal) { g.strokeStyle = CREMA; g.lineWidth = 3; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(a + z / 2 - 7, y - 7 * s); g.lineTo(a + z / 2 + 7, y + 7 * s); } g.stroke(); }
-  caja(mx - 5, y - h / 2 - q, 10, h + q * 2, TINTA); caja(mx - 2.5, y - h / 2 - q + 2, 5, h + q * 2 - 4, mal ? LILA : '#ffffff'); return dentro;
+// ---- The passive: the same disc for the four. The ring is how far it has got, the number how many he carries -----------------
+function pasiva(x, y) {
+  const m = me, c = m.cls, l = tono(c), pide = typeof novenaPide === 'function' ? novenaPide() : 9, n = { sword: m.jumo, archer: m.veloz, heavy: m.presion, mage: m.novena }[c] || 0;
+  const t = clamp(c === 'sword' ? (m.jumoT || 0) / (hud.tope.jumoT || 1) : c === 'archer' ? (m.velozT || 0) / (hud.tope.velozT || 1) : c === 'heavy' ? n / 100 : n / pide, 0, 1), lleno = c === 'heavy' ? t > 0.89 : c === 'mage' ? !!m.gratis : n >= 3, pulso = lleno && Math.floor(fxs.time * 8) % 2;
+  const sh = c === 'heavy' && t > 0.75 ? Math.sin(fxs.time * 60) * (t - 0.75) * 7 : 0, arco = (r, a, b, w, col) => { g.beginPath(); g.arc(x + sh, y, r, a, b); g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+  g.beginPath(); g.arc(x + sh, y, 48, 0, TAU); g.fillStyle = lleno ? (pulso ? CREMA : l) : NEGRO; g.fill(); arco(40, 0, TAU, 8, NOCHE); if (t > 0) arco(40, -Math.PI / 2, -Math.PI / 2 + TAU * (lleno && c === 'mage' ? 1 : t), 8, lleno ? NEGRO : l);
+  if (c === 'mage' && !lleno) for (let i = 0; i < pide; i++) { const a = -Math.PI / 2 + TAU * i / pide; g.beginPath(); g.moveTo(x + Math.cos(a) * 35, y + Math.sin(a) * 35); g.lineTo(x + Math.cos(a) * 45, y + Math.sin(a) * 45); g.lineWidth = 3; g.strokeStyle = NEGRO; g.stroke(); }
+  if (lleno) { g.beginPath(); g.arc(x + sh, y, 34, 0, TAU); g.fillStyle = NEGRO; g.fill(); } icono(c, 'pasiva', x + sh - 22, y - 22, 44, n || lleno ? 1 : 0.45);
+  const num = c === 'heavy' ? n0(n) : c === 'mage' ? '' : n ? String(n) : ''; if (num) rotulo(num, x + 30 + sh, y + 34, 2, { al: 'center', c: lleno ? ORO : CREMA }); zona('pasiva', x - 48, y - 48, 96, 96);
+  const e = Math.max(hud.sube / 0.5, hud.revienta / 0.7); if (e > 0) { g.save(); g.globalAlpha *= e; arco(48 + (1 - e) * 24, 0, TAU, 5, l); g.restore(); }
+}
+
+// ---- The student's reload, at his feet: played without looking away from the horde ----------------------------------------------
+function pista(x, y, w, h, R, salto) { // what has run, the golden mark, the runner
+  const k = clamp(R.t / R.dur, 0, 1), mal = R.fallo, dentro = !mal && k >= R.a && k <= R.b, a = x + w * R.a, z = w * (R.b - R.a), hz = dentro ? h + salto : h; caja(x, y - h / 2, w, h, NOCHE); caja(x, y - h / 2, w * k, h, mal ? '#4a4085' : LILA); caja(a, y - hz / 2, z, hz, mal ? '#6b5a8c' : dentro ? CREMA : ORO); caja(x + w * k - 4, y - h / 2 - 5, 8, h + 10, NEGRO); caja(x + w * k - 2, y - h / 2 - 3, 4, h + 6, mal ? LILA : '#ffffff'); return dentro;
 }
 function dibujarRecarga() {
   const s = worldToHud(lerp(me.px, me.x, ALPHA), 0, lerp(me.pz, me.z, ALPHA)), x = Math.round(s.x), y = Math.round(s.y + 36), R = me.recarga, l = tono(me.cls), n = me.cargador || 6, b = me.balas ?? n, w = 168;
-  if (hud.fin) { const k = hud.fin.t / 0.6; g.save(); g.globalAlpha *= 1 - k; // how the last one ended
-    if (hud.fin.ok) { const h = 20 + k * 30, e = k * 56; caja(x - w / 2 - e, y - h / 2, w + e * 2, h * (1 - k * 0.6), k < 0.25 ? '#fffbe0' : ORO); g.strokeStyle = '#fff3a6'; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y - 34, 46 + k * 80, 24 + k * 40, 0, 0, TAU); g.stroke(); } else caja(x - w / 2, y - 7, w, 14, MALVA); g.restore(); }
-  if (R) { const x0 = x - w / 2 + (R.fallo ? Math.sin(fxs.time * 70) * hud.tiembla * 14 : 0); caja(x0 - 4, y - 11, w + 8, 22, TINTA); caja(x0 - 2, y - 9, w + 4, 18, R.fallo ? MALVA : CREMA);
-    const dentro = pista(x0, y, w, 14, R, 12); if (!R.fallo && (dentro || !horde.did.perfecta)) { g.font = `bold 16px ${FONT}`; tecla('Espacio', x - (g.measureText('Espacio').width + 13) / 2, y + 37, 16, dentro ? '#fff3a6' : l); } }
-  else if (!hud.fin) { const paso = Math.min(13, 150 / n), x0 = x - (n - 1) * paso / 2, poco = b <= n / 3 && Math.floor(fxs.time * 7) % 2; // the bolts left: one tick each
-    for (let i = 0; i < n; i++) { const u = x0 + i * paso; caja(u - 4, y - 10, 8, 21, TINTA); caja(u - 2, y - 8, 4, 17, i < b ? (poco ? '#fff3a6' : CREMA) : '#4a4085'); if (i < b) caja(u - 2, y - 8, 4, 5, l); } }
-  if (me.veloz) for (let i = 0; i < 3; i++) suela(x - 25 + i * 18, y + (R ? 54 : 16), i < me.veloz); // the light feet he has earned
-}
-function suela(x, y, on) {
-  const l = tono(me.cls); pon(puntos(`suela${on}|${l}`, 18, 26, (p, cols) => { for (const [k, dx, dy] of [[TINTA, 0, 1], [TINTA, 2, 1], [TINTA, 1, 0], [TINTA, 1, 2], [on ? l : '#4a4085', 1, 1]]) CUENTAS.suela.forEach((q, j) => [...q].forEach((ch, a) => { if (ch === '1' && a + dx < cols) p[(j + dy) * cols + a + dx] = rgba(k); })); }), x, y);
+  if (hud.fin) { const k = hud.fin.t / 0.6; g.save(); g.globalAlpha *= 1 - k; if (hud.fin.ok) { const h = 20 + k * 30; caja(x - w / 2 - k * 56, y - h / 2, w + k * 112, h * (1 - k * 0.6), k < 0.25 ? '#ffffff' : ORO); g.strokeStyle = ORO; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y - 34, 46 + k * 80, 24 + k * 40, 0, 0, TAU); g.stroke(); } else caja(x - w / 2, y - 7, w, 14, LILA); g.restore(); }
+  if (R) { const x0 = x - w / 2 + (R.fallo ? Math.sin(fxs.time * 70) * hud.tiembla * 14 : 0); caja(x0 - 4, y - 11, w + 8, 22, NEGRO); const d = pista(x0, y, w, 14, R, 14); if (!R.fallo && (d || !horde.did.perfecta)) tecla('Espacio', x - (ancho('ESPACIO', 0, ROTULO) + 12) / 2, y + 32, 0, d ? '#ffffff' : l); }
+  else if (!hud.fin) { const paso = Math.min(13, 150 / n), x0 = x - (n - 1) * paso / 2, poco = b <= n / 3 && Math.floor(fxs.time * 7) % 2; for (let i = 0; i < n; i++) { const u = x0 + i * paso; caja(u - 4, y - 9, 8, 19, NEGRO); caja(u - 2, y - 7, 4, 15, i < b ? (poco ? CREMA : l) : '#4a4085'); } }
 }
 
-// ---- The HUD, laid out like League's ---------------------------------------------------------------------
+// ---- The HUD, laid out like League's -------------------------------------------------------------------------------------------
 const colorFoe = f => f.hex || (typeof colorDe === 'function' && colorDe(f)) || PELIGRO;
-function ranura(code, x, y) { // one key: its mark, what is left to wait, its letter
-  const s = SKILLS[code], cd = me.cd[code] || 0, gratis = me.gratis && 'QWER'.includes(code[3]), lista = cd <= 0 || gratis, f = (hud.brillo[code] || 0) / 0.4, L = 52, espera = s && s.cd ? s.cd() * (me.mods.enfria || 1) : 1;
-  caja(x, y, L, L, '#191245'); icono(me.cls, code, x + 2, y + 2, 48, lista ? 1 : 0.4);
-  if (!lista) { const k = Math.ceil(clamp(cd / espera, 0, 1) * 26); pon(puntos(`cd${k}`, L, L, (p, cols, rows) => { const T = tinte(TINTA, 0.92), n = Math.round(k / 26 * rows); for (let j = 0; j < n; j++) for (let i = 0; i < cols; i++) if (bayer(i, j) < 0.62 || j === n - 1) p[j * cols + i] = j === n - 1 ? rgba(MALVA) : T; }), x, y); }
-  if (f > 0) { g.save(); g.globalAlpha *= f; caja(x, y, L, L, tono(me.cls)); g.strokeStyle = CREMA; g.lineWidth = 3; const e = (1 - f) * 9; g.strokeRect(x - e, y - e, L + e * 2, L + e * 2); g.restore(); }
-  g.strokeStyle = !lista ? MALVA : gratis && Math.floor(fxs.time * 6) % 2 ? CREMA : tono(me.cls); g.lineWidth = gratis ? 4 : 2; g.strokeRect(x + 1, y + 1, L - 2, L - 2);
-  if (!lista) rotulo(cd > 9.95 ? String(Math.ceil(cd)) : cd.toFixed(1), x + L / 2, y + 22, 17); caja(x + L - 20, y + L - 19, 18, 17, TINTA); rotulo(s ? s.key : code[3], x + L - 11, y + L - 10.5, 11, { c: lista ? CREMA : LILA, edge: 0 });
+function ranura(code, x, y) { // one key: its mark on the night, which drains and fills again while he waits
+  const s = SKILLS[code], cd = me.cd[code] || 0, gratis = me.gratis && 'QWER'.includes(code[3]), lista = cd <= 0 || gratis, f = (hud.brillo[code] || 0) / 0.4, L = 52, k = lista ? 1 : 1 - clamp(cd / ((s && s.cd ? s.cd() : 1) * (me.mods.enfria || 1)), 0, 1);
+  caja(x, y + L * (1 - k), L, L * k, gratis ? tono(me.cls) : NOCHE); if (gratis) caja(x + 4, y + 4, L - 8, L - 8, NEGRO); icono(me.cls, code, x + 2, y + 2, 48, lista ? 1 : 0.28); if (f > 0) { g.save(); g.globalAlpha *= f; caja(x, y, L, L, CREMA); g.restore(); }
+  if (!lista) rotulo(cd > 9.95 ? n0(Math.ceil(cd)) : n1(cd), x + L / 2, y + L / 2, 2, { al: 'center' }); rotulo(s ? s.key : code[3], x + L - 2, y + L - 6, 0, { al: 'right', c: lista ? CREMA : LILA }); zona(code, x, y, L, L);
 }
 function flecha(s, hex, k) { // on the rim of the picture, towards whoever is out of it
   const cx = W / 2, cy = H / 2 - 20, a = Math.atan2(s.y - cy, s.x - cx), q = Math.min(Math.abs((cx - 46) / Math.cos(a)), Math.abs((cy - 90) / Math.sin(a)));
-  g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.scale(k, k); for (const [c, d, e] of [[TINTA, 26, 20], [hex, 18, 13]]) { g.fillStyle = c; g.beginPath(); g.moveTo(d, 0); g.lineTo(e === 20 ? -15 : -10, -e); g.lineTo(e === 20 ? -15 : -10, e); g.fill(); } g.restore();
+  g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.scale(k, k); for (const [c, d, e, z] of [[NEGRO, 26, 20, -15], [hex, 18, 13, -10]]) { g.fillStyle = c; g.beginPath(); g.moveTo(d, 0); g.lineTo(z, -e); g.lineTo(z, e); g.fill(); } g.restore();
 }
 function dibujarRonda() { // where in the night he is, how many are left, how many plates he is still trusted for
-  const R = ronda, r = R.limpia && !state.won; text(`Nivel ${nivelActual.n} · ${nivelActual.nombre}`, W / 2, 18, 17, LILA); rotulo(`Ronda ${R.n} de ${R.de}`, W / 2, 46, 24, { c2: R.n === R.de ? ORO : '' });
-  if (r) text(R.n < R.de ? `Respiro: ${Math.ceil(R.pausa)}` : 'Se baja', W / 2, 79, 18, ORO); else if (!state.won) text(R.faltan === 1 ? 'Queda 1' : `Quedan ${R.faltan}`, W / 2, 79, 18, CREMA);
-  for (let i = 0; i < jornada.revivir; i++) icono('heavy', 'KeyF', 32 + i * 34, 86, 30, i < state.vidas ? 1 : 0.22); if (jornada.revivir) text(state.vidas ? 'platos fiados' : 'nadie te fía ya', 40 + jornada.revivir * 34, 104, 16, LILA, 'left');
-  if (r && !banner) { plate(W / 2 - 250, 100, 500, 84, 0.92, ORO); rotulo('Ronda limpia', W / 2, 124, 17, { c: ORO, edge: 0 }); text(`${R.almas} almas en ${mmss(R.dura)}   ·   mejor racha ×${state.best}`, W / 2, 158, 18, CREMA, 'center', false); }
+  const R = ronda, r = R.limpia && !state.won; rotulo(`Ronda ${R.n} de ${R.de}`, W / 2, 32, 2, { al: 'center' }); if (!state.won) text(r ? (R.n < R.de ? `Respiro ${Math.ceil(R.pausa)}` : 'Se baja') : `Quedan ${R.faltan}`, W / 2, 60, 1, { al: 'center', borde: true, c: r ? ORO : CREMA });
+  for (let i = 0; i < jornada.revivir; i++) icono(me.cls, 'plato', 28 + i * 34, 74, 30, i < state.vidas ? 1 : 0.2);
+  if (r && !banner) { corte(W / 2 - 230, 92, 460, 84, { sombra: true, m: 5 }); rotulo('Ronda limpia', W / 2 - 206, 120, 2, { borde: false, c: ORO }); text(`${R.almas} almas en ${mmss(R.dura)}`, W / 2 - 206, 152, 1); }
   const lim = medida(), dx = lim - Math.abs(me.x), dz = lim - Math.abs(me.z), d = Math.min(dx, dz); // the end of the level: said where it is
-  if (d < AVISO_LIMITE) { const x = dx < dz ? Math.sign(me.x) : 0, z = x ? 0 : Math.sign(me.z), a = worldToHud(me.x + x * 5, 1, me.z + z * 5), b = worldToHud(me.x, 1, me.z), l = Math.hypot(a.x - b.x, a.y - b.y) || 1, u = (a.x - b.x) / l, v = (a.y - b.y) / l, cx = clamp(b.x + u * 330, 190, W - 190), cy = clamp(b.y + v * 190, 210, H - 200), k = 0.55 + 0.45 * Math.abs(Math.sin(fxs.time * 5)); g.save(); g.globalAlpha *= clamp((AVISO_LIMITE - d) / 1.5, 0, 1);
-    sombra(cx - 190, cy - 17, 380, 60, 1.1, 40); const [f1, f2] = voz('limite', 'Fin del terreno', 'Por aquí no se sale'); letrero(f1, cx, cy, 16, 330, { c: ORO }); text(f2, cx, cy + 26, 16, CREMA); g.globalAlpha *= k; for (let i = 0; i < 3; i++) { const px = b.x + u * (90 + i * 26), py = b.y + v * (70 + i * 22), an = Math.atan2(v, u); g.save(); g.translate(px, py); g.rotate(an); g.strokeStyle = TINTA; g.lineWidth = 11; g.lineCap = 'round'; for (const c of [TINTA, ORO]) { g.strokeStyle = c; g.lineWidth = c === ORO ? 5 : 11; g.beginPath(); g.moveTo(-6, -16); g.lineTo(6, 0); g.lineTo(-6, 16); g.stroke(); } g.restore(); } g.restore(); }
+  if (d < AVISO_LIMITE) { const x = dx < dz ? Math.sign(me.x) : 0, z = x ? 0 : Math.sign(me.z), a = worldToHud(me.x + x * 5, 1, me.z + z * 5), b = worldToHud(me.x, 1, me.z), l = Math.hypot(a.x - b.x, a.y - b.y) || 1, u = (a.x - b.x) / l, v = (a.y - b.y) / l, cx = clamp(b.x + u * 330, 190, W - 190), cy = clamp(b.y + v * 190, 210, H - 200), [f1, f2] = voz('limite', 'Fin del terreno', 'Por aquí no se sale'); g.save(); g.globalAlpha *= clamp((AVISO_LIMITE - d) / 1.5, 0, 1); corte(cx - 180, cy - 22, 360, 66, { m: 8 }); rotulo(f1, cx - 160, cy, 1, { c: PELIGRO, borde: false, w: 320 }); text(f2, cx - 160, cy + 26, 0); g.restore(); }
 }
 function drawHUD() {
-  g = ctx; const c = me.cls; acento = tono(c);
-  const pocos = ronda.cola && !ronda.cola.length && ronda.faltan <= 8;
+  g = ctx; const c = me.cls, pocos = ronda.cola && !ronda.cola.length && ronda.faltan <= 8; acento = tono(c); zonas.length = 0;
   for (const f of foes) { // life over what is worth watching; an arrow when it is out of the picture, and for the last ones of a round
     if (f.dead) continue; const s = worldToHud(lerp(f.px, f.x, ALPHA), f.k === 'b' ? 3 : 2.75, lerp(f.pz, f.z, ALPHA)), w = f.k === 'b' ? 92 : 58, hex = colorFoe(f), fuera = s.x < 20 || s.x > W - 20 || s.y < 70 || s.y > H - 130;
-    if (fuera && (f.k === 'b' || pocos)) { flecha(s, f.st === 'wind' || f.st === 'charge' ? CREMA : hex, f.k === 'b' ? 1 : 0.85); continue; } if (fuera || f.hid || f.k === 'z' || f.rise > 0) continue;
-    caja(s.x - w / 2 - 3, s.y - 3, w + 6, 13, TINTA); caja(s.x - w / 2, s.y, w, 7, '#4a0f2a'); caja(s.x - w / 2, s.y, w * clamp(f.hp / f.max, 0, 1), 7, hex);
+    if (fuera && (f.k === 'b' || pocos)) { flecha(s, f.st === 'wind' || f.st === 'charge' ? CREMA : hex, f.k === 'b' ? 1 : 0.85); continue; } if (fuera || f.hid || f.k === 'z' || f.rise > 0) continue; caja(s.x - w / 2 - 3, s.y - 3, w + 6, 12, NEGRO); caja(s.x - w / 2, s.y, w * clamp(f.hp / f.max, 0, 1), 6, hex);
   }
-  for (const p of pops) { const s = worldToHud(p.x, p.y + p.t * 1.3, p.z), cap = p.size * 0.74 * (1 + 0.4 * Math.max(0, 1 - p.t * 9)); g.globalAlpha = clamp((0.95 - p.t) * 3.2, 0, 1); rotulo(typeof p.v === 'number' ? String(Math.round(p.v)) : p.v, s.x, s.y, cap, { c: p.tint, fino: true }); g.globalAlpha = 1; }
+  for (const p of pops) { const s = worldToHud(p.x, p.y + p.t * 1.3, p.z); g.globalAlpha = clamp((0.95 - p.t) * 3.2, 0, 1); cifra(typeof p.v === 'number' ? n0(p.v) : p.v, s.x, s.y, Math.max(16, p.size) * (1 + 0.4 * Math.max(0, 1 - p.t * 9)), p.tint); g.globalAlpha = 1; }
   const teclas = FICHAS[c].teclas, larga = 'Space' in teclas; if (larga && !horde.dying) dibujarRecarga();
 
-  // the bar: the passive, the keys, then the life
-  const bw = 432, bx = (W - bw) / 2, by = H - 116, hp = clamp(state.hp / maxVida(), 0, 1), low = hp < 0.3 && !state.won, pulso = Math.floor(fxs.time * 6) % 2;
-  plate(bx, by, bw, 108, 0.93, low && pulso ? PELIGRO : acento); medalla(bx - 40, by + 48); text(CONTADOR[c](), bx - 40, by + 105, 16, hud.sube > 0 || me.gratis ? CREMA : LILA);
-  const y = by + (larga ? 9 : 13); Object.keys(teclas).filter(k => k !== 'Space').forEach((code, i) => ranura(code, bx + 18 + i * 64 + (i > 3 ? 24 : 0), y));
-  if (me.gratis) { const k = 1 + Math.max(0, hud.avisa - 1) * 0.8; sombra(bx + 16, by - 58, 248, 26, 1.2, 40); rotulo('la siguiente, gratis', bx + 140, by - 45, 13 * k, { c: pulso ? CREMA : acento, fino: true }); }
-  if (larga) { const u = bx + 18, v = by + 72, R = me.recarga; caja(u, v - 8, 396, 17, '#191245'); if (R) pista(u, v, 396, 15, R, 0); g.strokeStyle = R ? CREMA : acento; g.lineWidth = 2; g.strokeRect(u + 1, v - 8, 394, 17); // the space bar is long, and it is the reload
-    if (!R) { rotulo('espacio', u + 12, v + 0.5, 10, { align: 'left', edge: 0 }); text('recargar', u + 92, v + 1, 15, LILA, 'left', false, 'normal'); for (let i = 0, n = me.cargador || 6; i < n; i++) caja(u + 384 - (n - i) * Math.min(12, 180 / n), v - 5, 5, 11, i < (me.balas ?? n) ? acento : '#4a4085'); } }
-  const lw = 396, lx = bx + 18, ly = by + (larga ? 84 : 75), lh = larga ? 17 : 21; caja(lx, ly, lw, lh, '#241c55'); if (hud.fantasma > hp) caja(lx, ly, lw * hud.fantasma, lh, CREMA); caja(lx, ly, lw * hp, lh, low ? (pulso ? '#ff7a8c' : PELIGRO) : acento); caja(lx, ly, lw * hp, 3, 'rgba(255,255,255,.55)');
-  for (let i = 1; i < 10; i++) caja(lx + lw * i / 10 - 1, ly, 2, 6, TINTA); rotulo(`${Math.ceil(state.hp)} / ${maxVida()}`, W / 2, ly + lh / 2 + 1, larga ? 11 : 12);
+  // the slab: the passive, the keys, the life
+  const by = H - 108, x0 = 442, hp = clamp(state.hp / maxVida(), 0, 1), low = hp < 0.3 && !state.won, pulso = Math.floor(fxs.time * 6) % 2; corte(384, by, 492, 104, { m: 2, k: 5 }); pasiva(386, by + 48); const y = by + (larga ? 6 : 11);
+  Object.keys(teclas).filter(k => k !== 'Space').forEach((code, i) => ranura(code, x0 + i * 62 + (i > 3 ? 36 : 0), y)); if (me.gratis) rotulo('la siguiente, gratis', x0, by - 34, 1, { c: pulso ? CREMA : acento });
+  const an = 398; if (larga) { const v = by + 69, R = me.recarga; if (R) pista(x0, v, an, 12, R, 0); else { caja(x0, v - 6, an, 12, NOCHE); const n = me.cargador || 6; for (let i = 0; i < n; i++) caja(x0 + an * i / n + 2, v - 3, an / n - 4, 6, i < (me.balas ?? n) ? acento : NEGRO); } zona('Space', x0, v - 8, an, 16); }
+  const ly = by + (larga ? 79 : 72), lh = larga ? 19 : 22; caja(x0, ly, an, lh, NOCHE); if (hud.fantasma > hp) caja(x0, ly, an * hud.fantasma, lh, CREMA); caja(x0, ly, an * hp, lh, low ? (pulso ? CREMA : PELIGRO) : acento); text(`${Math.ceil(state.hp)} / ${maxVida()}`, W / 2 + 1, ly + lh / 2, 0, { al: 'center', borde: true });
   if (typeof dibujarNivel === 'function') { g.save(); dibujarNivel(); g.restore(); } if (typeof dibujarObjetos === 'function') { g.save(); dibujarObjetos(24, 640); g.restore(); }
 
   // the edges: souls, the night, the streak
-  dibujarRonda();
-  rotulo(String(state.kills), 32, 36, 26, { align: 'left', c2: acento }); text('almas devueltas', 34, 68, 17, LILA, 'left');
-  if (state.streak > 4) { const p = clamp(horde.streakT / 2.6, 0, 1); rotulo(`racha ×${state.streak}`, W - 34, 36, 22, { c: ORO, align: 'right' }); caja(W - 188, 58, 154, 10, TINTA); caja(W - 186, 60, 150 * p, 6, ORO); }
-  if (muted) keyLine('sin sonido [M]', W - 34, 92, 16, 'right', LILA);
-  if (banner) { const a = clamp(Math.min(banner.t * 6, (banner.life - banner.t) * 2.5), 0, 1); g.globalAlpha = a; sombra(W / 2 - 520, 98, 1040, 88, 0.8, 380); letrero(banner.big, W / 2, 128, 30, 940); text(banner.small, W / 2, 166, 21, ORO); g.globalAlpha = 1; }
+  dibujarRonda(); const a = rotulo(n0(state.kills), 28, 42, 3); text('almas', 38 + a, 50, 0, { borde: true, c: LILA });
+  if (state.streak > 4) { rotulo(`Racha ×${state.streak}`, W - 28, 36, 2, { c: ORO, al: 'right' }); caja(W - 178, 56, 150, 8, NEGRO); caja(W - 176, 58, 146 * clamp(horde.streakT / 2.6, 0, 1), 4, ORO); } if (muted) text('Sin sonido', W - 28, 84, 0, { al: 'right', borde: true, c: LILA });
+  if (banner) { const k = clamp(Math.min(banner.t * 7, (banner.life - banner.t) * 3), 0, 1), an2 = Math.max(ancho(banner.big.toUpperCase(), 3, ROTULO), ancho(banner.small, 1)) + 64, e = (1 - k) * 60; g.save(); g.globalAlpha *= k; corte(W / 2 - an2 / 2 - e, 92, an2, 88, { m: banner.big.length, k: 8, sombra: true }); rotulo(banner.big, W / 2 - an2 / 2 + 32 - e, 122, 3, { borde: false, w: 1000 }); text(banner.small, W / 2 - an2 / 2 + 32 + e, 158, 1); g.restore(); }
+  if (scene === 'play') ayuda(c, 0.35);
 }
 
-// ---- The national broadcast: Doctor Leoncio Fernán, spokesman, explains the game --------------------------
 const CADENA = { // stands in for js/voces.js while it is not there
   intro: ['Pueblo dominicano: les habla el Doctor Leoncio Fernán, vocero de un Gobierno que, en rigor, ya no existe.', 'El mundo dejó de contestar hace once días. Nosotros, por prudencia, tampoco contestamos.', 'Hay algo debajo de la caña. Lo dicen los informes; los que bajaron a escribirlos no han vuelto a firmar.', 'Por eso les encomiendo la Encomienda: bajar, averiguar qué le pasa al mundo y, si se puede, subir.', 'Tres niveles, cuatro rondas en cada uno. El Estado, desde aquí, los acompaña con la palabra.'],
   pistas: {
@@ -392,24 +282,15 @@ function vozPintada(boca, ojos, dedo) { // his portrait, 48 by 48: a caricature 
     if (dedo) { const u = dedo === 2 ? 1 : 0; R(5, 41, 9, 7, '#232063'); R(5, 40, 9, 2, '#fff3da'); O(9.5, 36.5, 4.6, 4, '#bf8455', '#94603a', 0.8); R(8 + u, 24 + u, 3, 11, '#bf8455'); R(10 + u, 25 + u, 1, 10, '#94603a'); R(8 + u, 24 + u, 2, 2, '#e3ae80'); R(6, 36, 7, 1, '#94603a'); R(6, 38, 7, 1, '#94603a'); } // the finger that explains
     return c; });
 }
+
 function pantalla(x, y, k) { // the tube: k units a dot, scan lines, and the signal when it tears
-  const T = tele, parp = Math.floor(T.t * 60) % 190 > 7 ? 1 : 0, c = vozPintada(T.boca > 0 ? T.abre || 1 : 0, parp, T.dedo > 0 ? 1 + Math.floor(T.t * 5) % 2 : 0), L = ANCHO_TV * k; g.imageSmoothingEnabled = false;
-  if (T.ruido > 0) { for (let j = 0; j < 48; j += 3) { const o = Math.round((mota(j, Math.floor(T.t * 30)) - 0.5) * 14 * Math.min(1, T.ruido * 5)); g.drawImage(c, 0, j, 48, 3, x + o * k, y + j * k, L, 3 * k); }
-    const m = Math.floor(T.t * 24) % 4, a = T.ruido > 0.2 ? 0.75 : 0.28; pon(puntos(`nieve${m}|${a}|${L}`, L, L, (p, cols, rows) => { for (let i = 0; i < p.length; i++) { const v = mota(i % cols + m * 71, Math.floor(i / cols) + m * 13); if (v < a) p[i] = rgba(v < a * 0.45 ? CREMA : v < a * 0.75 ? MALVA : TINTA); } }), x, y); }
-  else g.drawImage(c, x, y, L, L);
-  pon(puntos(`barrido${L}`, L, L, (p, cols, rows, u) => { const T0 = tinte(TINTA, 0.26), n = Math.max(2, Math.round(k / u) * 2); for (let j = 0; j < rows; j++) if (j % n === 0) for (let i = 0; i < cols; i++) p[j * cols + i] = T0; }), x, y);
-}
-function renglonesTecla(s, w, size) { // an instruction with its keys, cut into lines that fit
-  const out = []; let l = ''; const wide = t => { g.font = `bold ${size}px ${FONT}`; let n = 0; for (const b of t.split(/(\[[^\]]+\])/).filter(Boolean)) n += b[0] === '[' ? Math.max(size * 1.5, g.measureText(b.slice(1, -1)).width + size * 0.8) + 4 : g.measureText(b).width; return n; };
-  for (const p of s.match(/\[[^\]]+\]\S*|\S+/g)) { const t = l ? l + ' ' + p : p; if (l && wide(t) > w) { out.push(l); l = p; } else l = t; } out.push(l); return out;
+  const T = tele, parp = Math.floor(T.t * 60) % 190 > 7 ? 1 : 0, c = vozPintada(T.boca > 0 ? T.abre || 1 : 0, parp, T.dedo > 0 ? 1 + Math.floor(T.t * 5) % 2 : 0), L = 48 * k; g.imageSmoothingEnabled = false;
+  if (T.ruido <= 0) return g.drawImage(c, x, y, L, L); for (let j = 0; j < 48; j += 3) { const o = Math.round((mota(j, Math.floor(T.t * 30)) - 0.5) * 14 * Math.min(1, T.ruido * 5)); g.drawImage(c, 0, j, 48, 3, x + o * k, y + j * k, L, 3 * k); }
+  caja(x, y, L, L, trama(T.ruido > 0.2 ? 0.5 : 0.1875, Math.floor(T.t * 24) % 2 ? CREMA : NEGRO));
 }
 function recuadro(orden, hecho = 0) { // bottom right: he talks; below, large and plain, what to press
-  const w = 384, x = W - 20 - w, ls = orden ? renglonesTecla(orden, w - 32, 20) : []; let size = 16; while (size > 14 && renglones(tele.frase, w - 144, size, 'italic').length > 5) size--;
-  const todo = renglones(tele.frase, w - 144, size, 'italic'), mas = Math.max(0, todo.length - 5) * size * 1.24, h = Math.ceil(142 + mas + ls.length * 33), y = H - 12 - h, pie = y + 136 + mas; let n = tele.n; // the lines are cut once, so words never jump as he types; a long speech makes the box taller
-  plate(x, y, w, h, 0.95, hecho ? CREMA : ORO); caja(x + 12, y + 10, 10, 10, Math.floor(tele.t * 1.6) % 2 ? PELIGRO : '#5a1030'); rotulo('Gobierno Dominicano', x + 30, y + 16, 12, { align: 'left', c: ORO, edge: 0 }); rotulo('en cadena', x + w - 14, y + 16, 10, { align: 'right', c: LILA, edge: 0 });
-  caja(x + 12, y + 28, 102, 102, '#4a4085'); caja(x + 14, y + 30, 98, 98, TINTA); pantalla(x + 15, y + 31, 2);
-  todo.forEach((l, i) => { const t = l.slice(0, Math.max(0, n)); n -= l.length + 1; if (t) text(t, x + 128, y + 42 + i * size * 1.24 + Math.max(0, 5 - todo.length) * 5, size, '#e9e2ff', 'left', false, 'italic'); });
-  if (ls.length) caja(x + 12, pie, w - 24, 1.5, MALVA); ls.forEach((l, i) => keyLine(l, x + 18, pie + 22 + i * 33, 20, 'left', hecho ? ORO : CREMA, false)); if (hecho) { g.strokeStyle = ORO; g.lineWidth = 5; g.beginPath(); g.moveTo(x + w - 40, pie + 20); g.lineTo(x + w - 31, pie + 30); g.lineTo(x + w - 15, pie + 8); g.stroke(); }
+  const w = 376, x = W - 20 - w, lo = orden ? renglones(orden, w - 40, 1).length : 0, todo = renglones(tele.frase, w - 150, 0).length, alto = Math.max(112, todo * 20 + 44), h = alto + (lo ? lo * 27 + 14 : 0), y = H - 14 - h;
+  corte(x, y, w, h, { sombra: true, m: 6, k: 6 }); pantalla(x + 14, y + 10, 2); text('Gobierno Dominicano', x + 126, y + 22, 0, { c: ORO }); parrafo(tele.frase, x + 126, y + 46, w - 146, 0, { c: LILA, hasta: tele.n }); if (lo) parrafo(orden, x + 20, y + alto + 14, w - 40, 1, { c: hecho ? acento : CREMA });
 }
 
 // ---- The first minutes: what is taught, and when it is learnt ----------------------------------------------
@@ -421,29 +302,9 @@ const PISTAS = {
 };
 const LECCION = { sword: ['mover', 'melee', 'tajo', 'cartas', 'escopeta', 'combo', 'cerveza', 'avanzar', 'aros', 'final'], archer: ['mover', 'melee', 'recarga', 'cartas', 'teclas', 'avanzar', 'aros', 'final'], heavy: ['mover', 'melee', 'teclas', 'cartas', 'ovacion', 'avanzar', 'aros', 'final'], mage: ['mover', 'melee', 'teclas', 'cartas', 'testimonios', 'avanzar', 'aros', 'final'] };
 
-// ---- The character sheet: a file of the squad, typed, stamped, with what he promised clipped to it ---------
-const MEDIDAS = [['Vida', 'hp', 0], ['Velocidad', 'speed', 1], ['Golpe de cerca', 'melee_damage', 0], ['Alcance del tiro', 'shot_range', 1]];
-const dato = (cls, k) => tune[`${CLASES[cls]}_${k}`];
-function ajusta(s, w, size, lineas, weight = 'normal', fam = FONT) { while (size > 14 && renglones(s, w, size, weight, fam).length > lineas) size -= 0.5; return size; } // the largest size that fits in so many lines
-function bloque(s, x, y, w, size, lineas, o = {}) { const z = ajusta(s, w, size, lineas, o.weight, o.fam); return parrafo(s, x, y, w, z, { c: SEPIA, lh: 1.24, ...o }); }
-function expediente(cls, x, y) { // 600 by 684, painted once for each hero
-  extiende(lienzo(`exp${cls}`, 612, 696, () => { const f = FICHAS[cls], d = tono(cls, 1), n = HEROES.indexOf(cls) + 1, raya = v => { for (let i = 40; i < 576; i += 8) caja(i, v, 5, 2, '#b99a6a'); }, L = 40;
-    papel(0, 0, 600, 684, [532, 640]); for (const v of [118, 342, 566]) { g.fillStyle = TINTA; g.beginPath(); g.arc(17, v, 7, 0, TAU); g.fill(); g.strokeStyle = '#d2b27c'; g.lineWidth = 2; g.stroke(); }
-    text(`La Encomienda · expediente ${n} de ${HEROES.length}`, L, 30, 15, '#6b4f3a', 'left', false, 'bold', MAQUINA); rotulo(f.clase, L, 58, 15, { align: 'left', c: d, edge: 0 }); letrero(f.nombre, L - 2, 90, 34, 420, { align: 'left', c: SEPIA, c2: d, edge: 0 });
-    bloque(f.apodo, L, 126, 420, 20, 1, { c: d, weight: 'italic bold' }); let v = bloque(`«${f.frase}»`, L, 152, 420, 18, 2, { weight: 'italic' }); bloque(f.lore, L, Math.max(v, 176) + 6, 420, 15.5, 4, { weight: 'bold', fam: MAQUINA, c: '#3d2a44', lh: 1.2 });
-    estampita(cls, 478, 24); g.save(); g.translate(528, 24); g.rotate(-0.06); g.globalAlpha = 0.8; caja(-24, -9, 48, 18, '#d8c79a'); g.restore(); text('Promesa', 528, 170, 14, d, 'center', false, 'bold', MAQUINA); bloque(f.promesa, 528, 188, 112, 14.5, 3, { align: 'center', weight: 'italic' });
-    raya(264); const top = k => Math.max(...HEROES.map(h => dato(h, k)));
-    MEDIDAS.forEach(([name, k, dec], i) => { const b = 284 + i * 32, m = top(k), val = dato(cls, k); text(name, L, b, 15, SEPIA, 'left', false); text(val.toFixed(dec).replace('.', ','), 290, b, 16, d, 'right', false); caja(L, b + 9, 250, 11, '#d9bd86'); caja(L, b + 9, 250 * val / m, 11, d); caja(L, b + 9, 250 * val / m, 3, tono(cls)); // each bar is measured against the best of the four
-      for (const h of HEROES) if (h !== cls) { const q = L + 250 * dato(h, k) / m; caja(q - 2, b + 7, 4, 15, PAPEL); caja(q - 1, b + 7, 2, 15, tono(h, 1)); } });
-    caja(316, 278, 48, 48, TINTA); caja(318, 280, 44, 44, '#191245'); icono(cls, 'pasiva', 320, 282, 40); rotulo('pasiva', 374, 286, 10, { align: 'left', c: d, edge: 0 }); v = bloque(f.pasiva.nombre, 374, 306, 206, 16, 2, { weight: 'bold' }); bloque(f.pasiva.texto, 316, Math.max(v, 340) + 2, 264, 15, 3, {});
-    raya(410); rotulo('de cerca', L, 426, 10, { align: 'left', c: d, edge: 0 }); bloque(f.melee, L, 446, 256, 15, 2); rotulo('de lejos', 316, 426, 10, { align: 'left', c: d, edge: 0 }); bloque(f.tiro, 316, 446, 264, 15, 2); raya(480);
-    Object.keys(f.teclas).filter(k => k !== 'Space').forEach((k, i) => { const cx = i % 2 ? 316 : L, cy = 492 + (i >> 1) * 53, [name, txt] = f.teclas[k]; caja(cx, cy, 46, 46, TINTA); caja(cx + 2, cy + 2, 42, 42, '#191245'); icono(cls, k, cx + 3, cy + 3, 40); caja(cx + 30, cy + 29, 18, 18, d); rotulo(k[3], cx + 39, cy + 38, 11, { c: CREMA, edge: 0 }); bloque(name, cx + 56, cy + 8, 206, 16, 1, { weight: 'bold' }); bloque(txt, cx + 56, cy + 26, 208, 14.5, 2, { lh: 1.12 }); });
-    if (f.teclas.Space) { const [name, txt] = f.teclas.Space, cy = 663; caja(L, cy - 13, 122, 26, TINTA); icono(cls, 'Space', L + 3, cy - 10, 20); rotulo('espacio', L + 74, cy, 11, { c: tono(cls), edge: 0 }); text(name, L + 132, cy, 16, SEPIA, 'left', false); g.font = `bold 16px ${FONT}`; const u = g.measureText(name).width; bloque(txt, L + 142 + u, cy, 400 - u, 15, 1); }
-    else sello('apto para bajar', 186, 664, 12, d, -0.04);
-  }), x, y);
-}
-
-return { TINTA, TINTA2, MALVA, LILA, CREMA, ORO, PAPEL, SEPIA, PELIGRO, HEROES, tono, bayer, INKS, ART, bitmap, icono, cursor, text, keyLine, tecla, rotulo, rotuloW, letrero, parrafo, renglones, plate, papel, estampita, sello, sombra, veil, caja, puntos, pon, tinte, mmss, drawHUD, hudReset, hudStep, medalla,
-  retrato: vozPintada, tele, teleDi, teleStep, hablando, pantalla, recuadro, vocero, diceDe, uno, PISTAS, LECCION, expediente, bloque, colorea(c) { acento = c; } };
+const con = (c, f) => { const old = g; g = c; try { return f(); } finally { g = old; } }; // paint with these hands on another canvas
+document.fonts.ready.then(() => { guardadas.clear(); }); 
+return { NEGRO, NOCHE, LILA, CREMA, ORO, PELIGRO, HEROES, TAM, tono, nombreDe, INKS, ART, bitmap, icono, cursor, text, rotulo, parrafo, renglones, ancho, tecla, boton, sobre, corte, plate, silueta, trama, veil, caja, lamina, cifra, mmss, con, drawHUD, hudReset, hudStep, ayuda, ayudaStep, zona, zonas, n1,
+  retrato: vozPintada, tele, teleDi, teleStep, hablando, pantalla, recuadro, vocero, diceDe, uno, PISTAS, LECCION, dato: (cls, k) => tune[`${CLASES[cls]}_${k}`], colorea(c) { acento = c; } };
 })();
-const { bitmap, cursor, text, keyLine, rotulo, letrero, parrafo, plate, veil, mmss, icono, INKS, ART, drawHUD } = INTERFAZ; // what the other files may call by name
+const { bitmap, cursor, text, rotulo, plate, veil, mmss, icono, INKS, ART, drawHUD } = INTERFAZ; // what the other files may call by name

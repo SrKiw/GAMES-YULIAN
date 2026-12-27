@@ -16,3 +16,15 @@
   tool: "esbuild 0.28.2, one plain script for play from a file"
   date: 2026-12-26
   ships: true
+- path: vendor/fuentes/protest-guerrilla.woff2
+  origin: licensed
+  source: {vendor: "The Protest Project Authors", product: "Protest Guerrilla, subconjunto latin de Google Fonts", url: https://github.com/octaviopardo/Protest}
+  licence: {id: OFL-1.1}
+  date: 2026-12-27
+  ships: true
+- path: vendor/fuentes/asap-condensed-600.woff2
+  origin: licensed
+  source: {vendor: "The Asap Project Authors", product: "Asap Condensed 600, subconjunto latin de Google Fonts", url: https://github.com/Omnibus-Type/Asap}
+  licence: {id: OFL-1.1}
+  date: 2026-12-27
+  ships: true

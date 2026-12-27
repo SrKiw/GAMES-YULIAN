@@ -53,7 +53,7 @@ Object.assign(sfx, {
 });
 
 // ---- What an object can do to the horde -------------------------------------------------------
-const ORO = '#ffc21a', LIMA = '#c6ff1a', CREMA = '#fff3d6', TINTA = '#140c3a', ANIL = '#1d1358', CIFRA = '#ffe14d';
+const ORO = '#ffc21a', LIMA = '#c6ff1a', CREMA = '#fff3d6', TINTA = '#140c3a', CIFRA = '#ffe14d';
 const SALINO = [1.1, 2.6, 3.4], CHISPA = [3.2, 3.0, 1.2], ACIDO = [1.7, 3.2, 0.2]; // own tints for the sparks: salt, current, the Guali's lime
 let dentro = 0; // above 0 while a blow of ours lands: the hooks go deaf, so no object feeds itself
 function efecto(f, dano, kx = 0, kz = 0) { dentro++; const n = strike(f, dano * me.mods.dano, kx, kz, { tipo: 'efecto', quiet: true }); dentro--; return n || 0; }
@@ -370,12 +370,8 @@ const ofertaGuali = nivel => ['mov', 'fue', 'int'].map(fam => OBJETOS.find(o => 
 const TINTAS = { k: TINTA, b: CREMA, c: '#e3b98a', w: '#ffffff', g: ORO, G: '#d97a00', y: '#fff08a', o: '#ff6a13', r: '#e8203c', R: '#ff1a1a', m: '#b5622a', M: '#6b2f1c', v: '#2fc75a', V: '#0e7a52',
   a: '#2f86ff', A: '#1c3fb8', t: '#35e0d8', p: '#a24bff', P: '#5a1fb0', f: '#ff4fb8', h: '#aeb9e8', H: '#5d68b0', l: LIMA };
 // Three inks each, from dark to light. The tag colours the picture; the rarity, the frame.
-const PLANCHA = { fuego: ['#c2183a', '#ff5a1f', '#ffc83a'], sal: ['#1b78d8', '#3fd0ff', '#f2fdff'], hierro: ['#3a3fc4', '#7486ff', '#d3daff'], ron: ['#d96a00', '#ffb000', '#fff08a'], rezo: ['#7422d6', '#bb66ff', '#ffd6ff'], '': ['#0b7a5c', '#25bd78', '#cdf76a'],
-  pacto: ['#1c0312', '#8a0012', '#ff1a1a'], mov: ['#07505c', '#17b8b0', '#9dfff0'], fue: ['#7a2408', '#f0651a', '#ffd08a'], int: ['#3c1580', '#9a4dff', '#f0ccff'] };
-const RAREZAS = { comun: ['Común', '#0a8a86', '#1fd1ba', '#c4fff2'], rara: ['Rara', '#a80f74', '#ff45b5', '#ffd0ee'], reliquia: ['Reliquia', '#d97a00', ORO, '#fff5b0'], clase: ['', '', '', ''], pacto: ['Pacto', '#8a0010', '#ff1a1a', '#ffc4b8'], guali: ['', '#4c7a00', LIMA, '#efffb0'] };
-const HEROES = { gold: ['#c97a00', '#ffc21a', '#fff5b0'], green: ['#0f8a3c', '#35e06a', '#d3ffd9'], violet: ['#5a1fc0', '#a05cff', '#e8d4ff'], blue: ['#1546c9', '#3d93ff', '#d0e8ff'] };
-const CORTO = { sword: 'Aguesto', archer: 'Rudecindo', heavy: 'La Masa', mage: 'El Gurú' }; // as they are called on the card's tab
-const tintasDe = o => (o.r === 'clase' ? HEROES[FICHAS[o.cls].color] : RAREZAS[o.r].slice(1));
+const RAREZAS = { comun: ['Común'], rara: ['Rara'], reliquia: ['Reliquia'], pacto: ['Pacto'] };
+const CORTO = { sword: 'Aguesto', archer: 'Rudecindo', heavy: '"La Masa"', mage: 'El Gurú' }; // as they are called on the card's tab
 const SELLOS = { fuego: '...x/..xx/..xxx.x/.xxxxxx/.xx.xxx/.x...xx/.xx..x/..xxxx', sal: '...x/..xxx/.xx.xx/xx...xx/.xx.xx/..xxx.x/...x.xxx/......x', hierro: 'xx....xx/xx....xx/xx....xx/xx....xx/xxx..xxx/.xxxxxx/..xxxx', ron: '...xx/...xx/...xx/..xxxx/.xxxxxx/.x....x/.xxxxxx/.xxxxxx', rezo: '...xx/...xx/.xxxxxx/.xxxxxx/...xx/...xx/...xx/...xx' };
 const DIBUJOS = {
   casabe: '/.....cccccc/...ccbbbbbbcc/..cbbbbmbbbbbc/.cbbbbbbbbbmbbc/.cbmbbbbGbbbbbc/cbbbbbGbbbbbbbbc/cbbbbbbbbbbGbbbc/cbbGbbbbmbbbbb/cbbbbbbbbbbbb.cc/cbbbmbbbbbbb.cbc/.cbbbbbGbbb.cbbc/.cbGbbbbbb.cbbG/..ccbbbbb.cbbc/....cccc.cccc',
@@ -465,74 +461,28 @@ const estampa = (id, solo) => guarda(id + '|' + (solo || ''), () => { // the dra
   c.fillStyle = solo || TINTA; por((x, y) => { for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]) c.fillRect(x + i, y + j, 1, 1); });
   if (!solo) por((x, y, k) => { c.fillStyle = TINTAS[k]; c.fillRect(x, y, 1, 1); }); return t; });
 const sello = (c, tag, x, y, u, color) => { c.fillStyle = color; SELLOS[tag].split('/').forEach((f, j) => [...f].forEach((k, i) => { if (k === 'x') c.fillRect(x + i * u, y + j * u, u, u); })); };
-function fondo(tag, clase, w, h) { // the picture's ground, dot by dot: each tag its own print, and a halo so the object stands out
-  return guarda(`fondo|${tag}|${clase}|${w}`, () => { const t = lienzo(w, h), c = t.getContext('2d'), T = PLANCHA[tag], rayos = clase === 'reliquia', g2 = gen(w * 7 + tag.length), cx = w / 2, cy = h / 2;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const b = punto(x, y), alto = h - y, dx = x + 0.5 - cx, dy = y + 0.5 - cy, r = Math.hypot(dx, dy); let v;
-      if (tag === 'fuego' || tag === 'pacto' || tag === 'fue') { const f = h * 0.32 + Math.sin(x * 0.42) * 5 + Math.sin(x * 1.13 + 1) * 3; v = alto < f * 0.55 ? 2 : alto < f ? 1 + (f - alto) / (f * 0.45) : 1.05 - (alto - f) / h * 1.5; }
-      else if (tag === 'sal') v = alto < 6 + 5 * Math.cos(dx / w * 3) ? 2 : g2() > 0.965 ? 2 : 1.1 - alto / h * 0.55;
-      else if (tag === 'hierro') v = (x + y) % 12 < 5 ? 0.25 + alto / h * 0.5 : 1;
-      else if (tag === 'ron') { const n = h * 0.42 + Math.sin(x * 0.35) * 1.6; v = Math.abs(alto - n) < 1 ? 2 : alto < n ? ((x * 7 + y * 13) % 41 < 2 ? 2 : 0.35) : 1.05; }
-      else if (tag === 'rezo' || tag === 'int') v = Math.floor(Math.atan2(dy, dx) / TAU * 20 + 20) % 2 ? 1 : 0.3 + r / w * 0.5;
-      else if (tag === 'mov') v = (y + Math.floor(x / 5)) % 9 < 3 ? 0.4 : 1;
-      else v = x % 11 < 3 ? (y + Math.floor(x / 11) * 3) % 9 === 0 ? 2 : 0.35 : 1.02 - alto / h * 0.3;
-      let col = T[clamp(Math.floor(v + b * 0.98), 0, 2)];
-      if (rayos && r > 14) { const k = Math.floor(Math.atan2(dy, dx) / TAU * 28 + 28) % 2; if (k && b < 1.25 - r / w * 1.5) col = r < 24 && b < 0.5 ? '#ffffff' : '#ffe27a'; }
-      if (r < 17 + (b - 0.5) * 4) col = rayos ? '#fff5c4' : clase === 'pacto' ? '#ff1a1a' : T[2]; if (r < 17 && r > 15.4 && !rayos) col = T[0];
-      c.fillStyle = col; c.fillRect(x, y, 1, 1); } return t; });
-}
-function letra(c, s, x, y, px, color, { al = 'center', peso = 'bold', cur = false, borde = 0 } = {}) {
-  c.font = `${cur ? 'italic ' : ''}${peso} ${px}px ${FONT}`; c.textAlign = al; c.textBaseline = 'middle'; if (borde) { c.lineJoin = 'round'; c.lineWidth = borde; c.strokeStyle = TINTA; c.strokeText(s, x, y); } c.fillStyle = color; c.fillText(s, x, y); return c.measureText(s).width;
-}
-function ajusta(c, s, w, px, min, peso = 'bold') { for (; px > min; px--) { c.font = `${peso} ${px}px ${FONT}`; if (c.measureText(s).width <= w) break; } return px; }
-function parrafo(c, s, x, y, w, px, alto, color, { cur = false, cifras = CIFRA, al = 'center' } = {}) { // wrapped; the figures stand out. Returns where it ends
-  const letraDe = p => `${cur ? 'italic ' : ''}${cifras && /\d/.test(p) ? 'bold' : 'normal'} ${px}px ${FONT}`, mide = p => { c.font = letraDe(p); return c.measureText(p).width; }, hueco = mide(' '), filas = [[]]; let largo = 0;
-  for (const p of s.split(' ')) { const m = mide(p); if (largo + m > w && filas[filas.length - 1].length) { filas.push([]); largo = 0; } filas[filas.length - 1].push([p, m]); largo += m + hueco; }
-  c.textAlign = 'left'; c.textBaseline = 'middle';
-  for (const f of filas) { const l = f.reduce((n, [, m]) => n + m + hueco, -hueco); let at = al === 'left' ? x : x - l / 2; for (const [p, m] of f) { c.font = letraDe(p); c.fillStyle = cifras && /\d/.test(p) ? cifras : color; c.fillText(p, at, y + alto / 2); at += m + hueco; } y += alto; }
-  return y;
-}
-const caja3 = (c, x, y, w, h, color) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+// ---- How the cards look: the shape, the letters and the sizes of every other screen (interfaz.md) ---------------------
+const CAMPO = o => (o.r === 'clase' ? INTERFAZ.tono(o.cls) : { comun: '#8d7fd6', rara: '#fff3d9', reliquia: '#ffc83d', pacto: '#ff2e4d', guali: LIMA }[o.r]); // one flat colour says how good it is
 const cambios = o => { const a = modsDe(mj.defs), b = modsDe(defsDe(conUno(o.id)).defs); return [].concat(o.mide || []).map(k => { const [n, u] = MEDIDAS[k](a), [, v] = MEDIDAS[k](b); return [n, String(u), String(v)]; }).filter(([, u, v]) => u !== v); };
 function conjuntoDe(o) { // the set this card brings nearest: [tag, how many he would have, the step it goes for, whether it gets there]
   let mejor = null; for (const t of etiquetas(o)) { const n = (mj.cuenta[t] || 0) + 1, meta = n <= 2 ? 2 : 4; if (n > 4) continue; const falta = meta - n; if (!mejor || falta < mejor[2] - mejor[1]) mejor = [t, n, meta, falta === 0]; } return mejor;
 }
-const CW = 300, CH = 484, HUECO = 34, CX = (W - 3 * CW - 2 * HUECO) / 2, CY = 118, VUELO = 30; // VUELO: air round the card on its canvas, for horns and shadow
-function pintarCarta(id, i, px = 18) { // px: the letter of the words; it goes down a point at a time until everything fits
-  const o = POR_ID[id], q = canvas.width / W, t = lienzo(Math.ceil((CW + VUELO * 2) * q), Math.ceil((CH + VUELO * 2) * q)), c = t.getContext('2d'), [osc, col, cla] = tintasDe(o), n = tengo(id), tag = o.r === 'pacto' ? 'pacto' : etiquetas(o)[0] || '';
-  c.scale(q, q); c.translate(VUELO, VUELO); c.imageSmoothingEnabled = false; const M = { comun: 9, rara: 12, reliquia: 14, clase: 14, pacto: 12 }[o.r];
-  if (o.r === 'pacto') { c.fillStyle = TINTA; for (let k = 0; k < 11; k++) for (const [y, s] of [[0, -1], [CH, 1]]) { const x = 15 + k * 27; c.beginPath(); c.moveTo(x - 17, y); c.lineTo(x, y + s * (15 + (k % 2) * 7)); c.lineTo(x + 17, y); c.fill(); } } // the edge burns
-  caja3(c, 8, 11, CW, CH, 'rgba(9,5,34,.6)'); caja3(c, -4, -4, CW + 8, CH + 8, TINTA); caja3(c, 0, 0, CW, CH, col);
-  c.save(); c.beginPath(); c.rect(0, 0, CW, CH); c.clip();
-  if (o.r === 'rara') { c.fillStyle = cla; for (let k = 4; k < CW; k += 12) for (const y of [4, CH - 8]) c.fillRect(k, y, 4, 4); for (let k = 16; k < CH - 12; k += 12) for (const x of [4, CW - 8]) c.fillRect(x, k, 4, 4); }
-  if (o.r === 'reliquia') { c.fillStyle = cla; for (let k = 0; k < CW; k += 14) for (const [y, s] of [[0, 1], [CH, -1]]) { c.beginPath(); c.moveTo(k, y); c.lineTo(k + 7, y + s * 11); c.lineTo(k + 14, y); c.fill(); } for (let k = 0; k < CH; k += 14) for (const [x, s] of [[0, 1], [CW, -1]]) { c.beginPath(); c.moveTo(x, k); c.lineTo(x + s * 11, k + 7); c.lineTo(x, k + 14); c.fill(); } }
-  if (o.r === 'clase') { c.fillStyle = CREMA; for (let k = -CH; k < CW; k += 28) { c.beginPath(); c.moveTo(k, CH); c.lineTo(k + CH, 0); c.lineTo(k + CH + 13, 0); c.lineTo(k + 13, CH); c.fill(); } }
-  if (o.r === 'pacto') { c.fillStyle = '#ff7a4a'; for (let k = 0; k < 24; k++) { c.beginPath(); c.moveTo(k * 13 - 4, CH); c.lineTo(k * 13 + 3, CH - 9 - (k * 7) % 5); c.lineTo(k * 13 + 9, CH); c.fill(); } }
-  c.restore(); caja3(c, M - 3, M - 3, CW - M * 2 + 6, CH - M * 2 + 6, TINTA); caja3(c, M, M, CW - M * 2, CH - M * 2, o.r === 'pacto' ? '#31051a' : ANIL);
-  // the picture
-  const ix = 20, py = 20, pw = 260, ph = 168; caja3(c, ix - 3, py - 3, pw + 6, ph + 6, TINTA); c.drawImage(fondo(tag, o.r, pw / 4, ph / 4), ix, py, pw, ph);
-  c.drawImage(estampa(id, PLANCHA[tag][0]), CW / 2 - 64, py + ph / 2 - 64, 144, 144); c.drawImage(estampa(id), CW / 2 - 72, py + ph / 2 - 72, 144, 144);
-  if (o.r === 'pacto') { c.fillStyle = TINTA; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(CW / 2 + s * 150, 12); c.quadraticCurveTo(CW / 2 + s * 176, -12, CW / 2 + s * 158, -30); c.quadraticCurveTo(CW / 2 + s * 150, -6, CW / 2 + s * 108, 2); c.fill(); c.fillStyle = CREMA; c.beginPath(); c.moveTo(CW / 2 + s * 147, 5); c.quadraticCurveTo(CW / 2 + s * 168, -9, CW / 2 + s * 157, -23); c.quadraticCurveTo(CW / 2 + s * 148, -4, CW / 2 + s * 118, 1); c.fill(); c.fillStyle = TINTA; } }
-  // its number is the key that takes it, as on a lottery card
-  c.fillStyle = TINTA; c.beginPath(); c.arc(38, 38, 23, 0, TAU); c.fill(); c.fillStyle = CREMA; c.beginPath(); c.arc(38, 38, 19, 0, TAU); c.fill(); letra(c, String(i + 1), 38, 39, 27, TINTA);
-  if (o.max > 1 && o.max < 9) { const w = o.max * 14 + 6; caja3(c, ix + pw - w - 4, py + 6, w, 19, TINTA); for (let k = 0; k < o.max; k++) { const x = ix + pw - w + 6 + k * 14, y = py + 15.5; c.fillStyle = k < n ? col : k === n ? CIFRA : '#4a3f94'; c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 6, y); c.lineTo(x, y + 6); c.lineTo(x - 6, y); c.fill(); } }
-  const nombre = o.r === 'clase' ? 'Solo ' + CORTO[o.cls] : RAREZAS[o.r][0];
-  c.font = `bold 15px ${FONT}`; const rw = c.measureText(nombre.toUpperCase()).width + 30; caja3(c, CW / 2 - rw / 2 - 3, py + ph - 14, rw + 6, 30, TINTA); caja3(c, CW / 2 - rw / 2, py + ph - 11, rw, 24, col); letra(c, nombre.toUpperCase(), CW / 2, py + ph + 2, 15, o.r === 'pacto' ? '#ffffff' : TINTA);
-  // the words
-  const tit = o.nombre.toUpperCase(); letra(c, tit, CW / 2, 226, ajusta(c, tit, 258, 25, 15), cla); let y = parrafo(c, o.dice(o), CW / 2, 246, 256, px, px + 4, CREMA);
-  if (o.precio) { caja3(c, CW / 2 - 40, y + 5, 80, 2, col); y = parrafo(c, o.precio(o), CW / 2, y + 11, 256, px, px + 4, '#ff9d8f', { cifras: '#ff6a5a' }); }
-  for (const [k, a, b] of cambios(o)) { y += 5; caja3(c, 26, y, CW - 52, 27, 'rgba(255,255,255,.1)'); const t1 = `${k}  `, w1 = (c.font = `normal 16px ${FONT}`, c.measureText(t1).width), t2 = a, w2 = c.measureText(t2).width, w3 = (c.font = `bold 20px ${FONT}`, c.measureText(b).width), x0 = CW / 2 - (w1 + w2 + 34 + w3) / 2;
-    letra(c, t1, x0, y + 14, 16, '#d8d0ff', { al: 'left', peso: 'normal' }); letra(c, t2, x0 + w1, y + 14, 16, '#d8d0ff', { al: 'left', peso: 'normal' }); flecha(c, x0 + w1 + w2 + 8, y + 14, CIFRA); letra(c, b, x0 + w1 + w2 + 34, y + 14, 20, CIFRA, { al: 'left' }); y += 27; }
-  const s = conjuntoDe(o), chiste = lineas(c, o.chiste, 256, 15), yc = CH - 18 - chiste * 18; y += 8;
-  if (etiquetas(o).length) { let x = CW / 2 - (etiquetas(o).length * 92 - 8) / 2; for (const g3 of etiquetas(o)) { const T = PLANCHA[g3], k = (mj.cuenta[g3] || 0) + 1; caja3(c, x - 2, y - 2, 88, 26, TINTA); caja3(c, x, y, 84, 22, T[1]); sello(c, g3, x + 6, y + 3, 2, TINTA); letra(c, `${g3} ${k}`, x + 54, y + 12, 15, TINTA); x += 92; } y += 27;
-    if (s) y = parrafo(c, s[3] ? `¡Con esta van ${s[2]} de ${s[0]}! ${mayus(CONJUNTOS[s[0]][s[2]].dice)}` : `Con ${s[2]} de ${s[0]}: ${CONJUNTOS[s[0]][s[2]].dice}`, CW / 2, y, 258, 15, 18, s[3] ? CIFRA : '#d8d0ff', { cifras: s[3] ? CIFRA : PLANCHA[s[0]][2] }); }
-  parrafo(c, o.chiste, CW / 2, yc, 256, 15, 18, o.r === 'pacto' ? '#ffb8ac' : '#b9aef5', { cur: true, cifras: '' });
-  t.sobra = yc - y; return t.sobra < 4 && px > 15 ? pintarCarta(id, i, px - 1) : t;
+const CW = 300, CH = 430, HUECO = 34, CX = (W - 3 * CW - 2 * HUECO) / 2, CY = 150, VUELO = 30; // VUELO: air round the card on its canvas, for the shadow
+const GW = 284, GH = 440, GX = 362, GY = 150, GH2 = 14, FAMILIAS = { mov: 'Movimiento', fue: 'Fuerza', int: 'Inteligencia' };
+function pintarCarta(id, i) { // black paper, a flat field with the thing on it, its name, what it does, what it costs, what changes
+  const o = POR_ID[id], G = o.r === 'guali', cw = G ? GW : CW, ch = G ? GH : CH, q = canvas.width / W, t = lienzo(Math.ceil((cw + VUELO * 2) * q), Math.ceil((ch + VUELO * 2) * q)), c = t.getContext('2d'), I = INTERFAZ, col = CAMPO(o), fh = G ? 118 : 158; c.scale(q, q); c.translate(VUELO, VUELO);
+  I.con(c, () => {
+    I.corte(0, 0, cw, ch, { m: 30 + i, k: 5, sombra: true }); c.save(); I.silueta(0, 0, cw, fh, 40 + i, 6); c.fillStyle = col; c.fill(); c.clip(); c.fillStyle = I.trama(0.25); c.fillRect(-9, fh * 0.55, cw + 18, fh); c.fillStyle = I.trama(0.5); c.fillRect(-9, fh * 0.82, cw + 18, fh); c.restore();
+    const l = G ? 108 : 144; c.imageSmoothingEnabled = false; c.drawImage(estampa(id, I.NEGRO), cw / 2 - l / 2 + 7, fh / 2 - l / 2 + 7, l, l); c.drawImage(estampa(id), cw / 2 - l / 2, fh / 2 - l / 2, l, l); I.tecla(String(i + 1), 14, 26, 2);
+    const m = 20, w = cw - m * 2, n = tengo(id), clase = G ? FAMILIAS[o.fam] : o.r === 'clase' ? 'Solo ' + CORTO[o.cls] : RAREZAS[o.r][0]; let y = fh + 30; I.rotulo(o.nombre, m, y, 2, { borde: false, w }); y += 26; I.text(clase + (o.max > 1 && o.max < 9 && n ? `, ${n} de ${o.max}` : ''), m, y, 0, { c: col });
+    y = I.parrafo(o.dice(o), m, y + 30, w, 1, { cifras: I.ORO }); if (o.precio) y = I.parrafo((G ? 'A cambio: ' + o.precio(o)[0].toLowerCase() + o.precio(o).slice(1) : o.precio(o)), m, y + 4, w, 1, { c: I.PELIGRO });
+    for (const [k, a, b] of cambios(o)) { y += 4; let x = m + I.text(k, m, y, 0, { c: I.LILA }) + 10; x += I.text(a, x, y, 0, { c: I.LILA }) + 8; c.fillStyle = I.LILA; c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 8, y); c.lineTo(x, y + 5); c.fill(); I.text(b, x + 16, y, 1, { c: I.ORO }); y += 24; }
+    const s = !G && conjuntoDe(o); if (s) { const T = `${mayus(s[0])} ${s[1]} de ${s[2]}: ${CONJUNTOS[s[0]][s[2]].dice}`; y = I.parrafo(T, m, y + 8, w, 0, { c: s[3] ? I.ORO : I.LILA }); } t.sobra = ch - y;
+  }); return t;
 }
-function lineas(c, s, w, px) { c.font = `italic normal ${px}px ${FONT}`; let n = 1, l = 0; const h = c.measureText(' ').width; for (const p of s.split(' ')) { const m = c.measureText(p).width; if (l + m > w && l) { n++; l = 0; } l += m + h; } return n; }
-function flecha(c, x, y, color) { c.fillStyle = color; c.beginPath(); c.moveTo(x, y - 2.5); c.lineTo(x + 11, y - 2.5); c.lineTo(x + 11, y - 8); c.lineTo(x + 20, y); c.lineTo(x + 11, y + 8); c.lineTo(x + 11, y + 2.5); c.lineTo(x, y + 2.5); c.fill(); }
+const pintarFavor = pintarCarta;
 
 // ---- The Guali: he does favours --------------------------------------------------------------------------------
-const GW = 284, GH = 452, GX = 362, GY = 150, GH2 = 14, FAMILIAS = { mov: 'Movimiento', fue: 'Fuerza', int: 'Inteligencia' };
 const DICE = [ // what he says: on each visit, and when he is told no
   ['¿Tú sabes lo que vale esto allá arriba? Yo te lo doy. Porque eres tú.', 'Volviste. Todos vuelven. Yo no digo nada.', 'Te veo bien. Bueno, te veo.'],
   ['Mis clientes nunca se han quejado. Mira cuántos hay.', 'Yo no vendo: yo presto alegría.', 'Tú y yo ya somos familia. Eso no se paga; eso se debe.']];
@@ -555,26 +505,12 @@ const PINTA_GUALI = () => guarda('guali', () => { // his portrait, dot by dot, l
   [['#35e0d8', 24], ['#ff7a1f', 33], ['#c77dff', 42]].forEach(([k, x], i) => { const y = 73 + (i % 2); c.fillStyle = TINTA; c.fillRect(x - 3, y - 4, 7, 13); c.fillStyle = k; c.fillRect(x - 2, y, 5, 8); c.fillStyle = '#ffffff'; c.fillRect(x - 1, y + 1, 1, 4); c.fillStyle = '#b5622a'; c.fillRect(x - 1, y - 3, 3, 3); }); // three little jars in the lining
   c.fillStyle = '#ffe9b0'; for (let k = 0; k < 9; k++) c.fillRect(38 + k, 48 + Math.floor(k * 0.35), 1, 1); // a toothpick
   const b = lienzo(w + 2, h + 1), d = b.getContext('2d'); for (const [i, j] of [[0, 1], [2, 1], [1, 0], [1, 2]]) d.drawImage(t, i, j); d.globalCompositeOperation = 'source-in'; d.fillStyle = TINTA; d.fillRect(0, 0, w + 2, h + 1); d.globalCompositeOperation = 'source-over'; d.drawImage(t, 1, 1); return b; });
-function pintarFavor(id, i, lp = 18) { // a label printed in a back room: two inks and a hurry
-  const o = POR_ID[id], q = canvas.width / W, t = lienzo(Math.ceil((GW + VUELO * 2) * q), Math.ceil((GH + VUELO * 2) * q)), c = t.getContext('2d'), T = PLANCHA[o.fam]; c.scale(q, q); c.translate(VUELO, VUELO); c.imageSmoothingEnabled = false;
-  caja3(c, 8, 10, GW, GH, 'rgba(0,0,0,.6)'); caja3(c, -4, -4, GW + 8, GH + 8, '#060a06'); caja3(c, 0, 0, GW, GH, LIMA); c.fillStyle = '#4c7a00'; for (let k = 0; k < GW; k += 10) { c.fillRect(k, 0, 4, 4); c.fillRect(k + 5, GH - 4, 4, 4); }
-  caja3(c, 8, 8, GW - 16, GH - 16, '#0c1410'); const px = 14, py = 14, pw = 256, ph = 124; caja3(c, px, py, pw, ph, TINTA); c.drawImage(fondo(o.fam, '', pw / 4, ph / 4), px, py, pw, ph);
-  c.drawImage(estampa(id, T[0]), GW / 2 - 48, py + ph / 2 - 48, 108, 108); c.drawImage(estampa(id), GW / 2 - 54, py + ph / 2 - 54, 108, 108);
-  c.fillStyle = '#060a06'; c.fillRect(px, py, 34, 34); letra(c, String(i + 1), px + 17, py + 18, 27, LIMA); c.font = `bold 15px ${FONT}`; const f = FAMILIAS[o.fam].toUpperCase(), rw = c.measureText(f).width + 24; caja3(c, GW - 14 - rw, py + ph - 24, rw, 24, '#060a06'); letra(c, f, GW - 14 - rw / 2, py + ph - 12, 15, T[2]);
-  const tit = o.nombre.toUpperCase(); letra(c, tit, GW / 2, 160, ajusta(c, tit, 250, 26, 16), LIMA);
-  let y = parrafo(c, o.dice(o), GW / 2, 178, 254, lp, lp + 4, CREMA, { cifras: LIMA }) + 6; caja3(c, 24, y + 9, GW - 48, 2, '#4c7a00'); c.font = `bold 15px ${FONT}`; const aw = c.measureText('A CAMBIO').width + 18; caja3(c, GW / 2 - aw / 2, y, aw, 20, '#0c1410'); letra(c, 'A CAMBIO', GW / 2, y + 10, 15, '#ffb03a'); y += 23;
-  y = parrafo(c, o.precio(o), GW / 2, y, 254, lp, lp + 4, CREMA, { cifras: '#ffb03a' }) + 4; // the drawback, in the same letter as the rest
-  for (const [k, a, b] of cambios(o)) { const t1 = `${k}  ${a}`, w1 = (c.font = `normal 15px ${FONT}`, c.measureText(t1).width), w3 = (c.font = `bold 18px ${FONT}`, c.measureText(b).width), x0 = GW / 2 - (w1 + 32 + w3) / 2; letra(c, t1, x0, y + 12, 15, '#c9dca0', { al: 'left', peso: 'normal' }); flecha(c, x0 + w1 + 6, y + 12, LIMA); letra(c, b, x0 + w1 + 32, y + 12, 18, LIMA, { al: 'left' }); y += 23; }
-  const yc = GH - 16 - lineas(c, `«${o.chiste}»`, 248, 15) * 18; parrafo(c, `«${o.chiste}»`, GW / 2, yc, 248, 15, 18, '#9fbf6a', { cur: true, cifras: '' }); t.sobra = yc - y; return t.sobra < 4 && lp > 15 ? pintarFavor(id, i, lp - 1) : t;
-}
-
 // ---- The scene ------------------------------------------------------------------------------------------------------
-const FRASES = ['El ingenio paga en especie.', 'Un muerto no necesita bolsillos.', 'Alguien lo dejó para quien viniera.', 'La bodega hace inventario.', 'Escoge. El contable apunta.', 'No es robar si el dueño también está muerto.', 'Firma aquí, aquí y aquí.', 'Se acepta sin recibo.'];
 const ahora = () => mj.elecciones[0], esGuali = () => ahora() && ahora().guali;
 const lugar = i => (esGuali() ? (i === 3 ? { x: GX, y: 628, w: GW * 3 + GH2 * 2, h: 54 } : { x: GX + i * (GW + GH2), y: GY, w: GW, h: GH }) : { x: CX + (3 - mj.mano.length) * (CW + HUECO) / 2 + i * (CW + HUECO), y: CY, w: CW, h: CH });
 const cuantas = () => mj.mano.length + (esGuali() ? 1 : 0);
 function abrir() {
-  const e = ahora(); if (!e) return volver(); const era = mj.guali; mj.guali = !!e.guali; mj.t = 0; mj.sale = 0; mj.elegida = -1; mj.foco = -1; mj.mx = NaN; mj.alza = [0, 0, 0, 0]; mj.frase = Math.floor(vr() * FRASES.length);
+  const e = ahora(); if (!e) return volver(); const era = mj.guali; mj.guali = !!e.guali; mj.t = 0; mj.sale = 0; mj.elegida = -1; mj.foco = -1; mj.mx = NaN; mj.alza = [0, 0, 0, 0];
   mj.mano = e.guali ? ofertaGuali(e.nivel) : repartir(e.nivel); mj.caras = []; scene = 'cartas'; if (e.guali) { mj.visita = GUALI.niveles.indexOf(e.nivel); mj.labia = Math.floor(rng() * 2); sfx.psst(); } else { sfx.reparte(); if (mj.mano.some(id => POR_ID[id].r === 'pacto')) sfx.pacto(); }
 }
 function volver() { scene = 'play'; mj.mano = []; mj.caras = []; me.grace = Math.max(me.grace, SUBIR.gracia); mouse.lhit = false; }
@@ -599,50 +535,41 @@ ESCENA_CARTAS = {
     scenes.play.draw(); if (!ahora()) return; if (typeof cursor === 'function') cursor('move'); const c = ctx, q = canvas.width / W, G = esGuali() || (mj.elegida === 3 && mj.guali), quien = G ? pintarFavor : pintarCarta;
     if (!mj.caras.length || mj.q !== q) { mj.q = q; mj.caras = mj.mano.map((id, i) => quien(id, i)); } const sale = mj.elegida >= 0 ? clamp(mj.sale / MANO.sale, 0, 1) : 0, entra = clamp(mj.t / MANO.entra, 0, 1);
     c.save(); c.globalAlpha = Math.min(1, entra * 1.6) * (mj.elecciones.length > 1 ? 1 : 1 - sale * 0.6); noche(c, G); c.globalAlpha = Math.min(1, entra * 1.4) * (1 - sale);
-    if (G) puesto(c); else { const y = 38 - (1 - entra) * 20; titulo(c, `Nivel ${ahora().nivel}`, W / 2, y, 27, ORO); letra(c, FRASES[mj.frase], W / 2, y + 34, 20, '#d8d0ff', { peso: 'normal', cur: true, borde: 4 }); caja3(c, W / 2 - 215, 624, 430, 32, 'rgba(12,9,32,.86)'); letra(c, mj.elecciones.length > 1 ? `Elige con el clic o con su número. Te quedan ${mj.elecciones.length}.` : 'Elige con el clic o con su número', W / 2, 641, 18, CREMA); }
+    const I = INTERFAZ; if (G) puesto(c); else { const y = 62 - (1 - entra) * 20; I.rotulo(`Nivel ${ahora().nivel}`, CX, y, 3); I.text(mj.elecciones.length > 1 ? `Elige una carta. Te quedan ${mj.elecciones.length}.` : 'Elige una carta', CX + 2, y + 36, 1, { c: I.LILA }); }
     for (let i = 0; i < mj.mano.length; i++) if (i !== mj.foco) carta(c, i, sale, G); if (mj.foco >= 0 && mj.foco < mj.mano.length) carta(c, mj.foco, sale, G);
-    if (G) { const r = lugar(3), a = mj.alza[3], y = r.y + (1 - entra) * 30; c.globalAlpha = entra * (1 - sale * (mj.elegida === 3 ? 0 : 1)); caja3(c, r.x - 3, y - 3, r.w + 6, r.h + 6, a > 0.3 ? LIMA : '#060a06'); caja3(c, r.x, y, r.w, r.h, a > 0.3 ? '#24361c' : '#142016'); c.strokeStyle = LIMA; c.lineWidth = 2; c.strokeRect(r.x + 6, y + 6, r.w - 12, r.h - 12); caja3(c, r.x + 14, y + 11, 32, 32, LIMA); letra(c, '4', r.x + 30, y + 28, 24, TINTA); letra(c, 'No, gracias. Dame mis cartas de siempre.', r.x + r.w / 2 + 16, y + 28, 22, CREMA); }
+    if (G) { const r = lugar(3); c.globalAlpha = entra * (1 - sale * (mj.elegida === 3 ? 0 : 1)); I.colorea(LIMA); I.boton([r.x, r.y + (1 - entra) * 30, r.w, r.h], '4', 'No, gracias. Mis cartas de siempre', false); }
     c.restore();
   },
 };
 const AUTO = Number(params.get('cartas')) || 0; // ?cartas=1 takes the first card by itself, for a check that has to play a whole night
 function carta(c, i, sale, G) { // in from below turning over; the chosen one jumps and leaves for the corner, the others drop
-  const o = POR_ID[mj.mano[i]], r = lugar(i), q = mj.q, a = mj.alza[i], t0 = i * 0.045, k = clamp((mj.t - t0) / (MANO.entra - 0.1), 0, 1), e = 1 - Math.pow(1 - k, 3), suya = mj.elegida === i, col = G ? LIMA : tintasDe(o)[1];
+  const o = POR_ID[mj.mano[i]], r = lugar(i), q = mj.q, a = mj.alza[i], t0 = i * 0.045, k = clamp((mj.t - t0) / (MANO.entra - 0.1), 0, 1), e = 1 - Math.pow(1 - k, 3), suya = mj.elegida === i, col = CAMPO(o);
   let x = r.x + r.w / 2, y = r.y + r.h / 2 + (1 - e) * 330 - a * 14 + Math.sin(mj.t * 1.7 + i * 1.9) * 2 * (1 - a), s = 1, giro = (1 - e) * (i - 1) * 0.16, vuelta = Math.min(1, 0.05 + Math.abs(Math.cos((1 - e) * Math.PI)));
   if (sale) { const z = sale * sale; if (suya) { s = 1 + Math.sin(Math.min(1, sale * 2) * Math.PI) * 0.06 - z * 0.72; x = lerp(x, 70, z); y = lerp(y, 660, z); } else { y += z * 420; giro += z * (i - 1.2) * 0.3; } }
   c.save(); c.translate(Math.round(x * q) / q, Math.round(y * q) / q); if (giro) c.rotate(giro); c.scale(s * vuelta, s); c.globalAlpha = suya ? 1 - Math.max(0, sale - 0.7) * 3 : 1 - sale;
-  if (a > 0.02 || suya) { const m = (G ? 4 : 6) + a * (G ? 2 : 7) + Math.sin(mj.t * 7) * 1.5; c.globalAlpha *= 0.9; caja3(c, -r.w / 2 - m, -r.h / 2 - m, r.w + m * 2, r.h + m * 2, col); c.globalAlpha /= 0.9; }
-  if (k < 0.5) { caja3(c, -r.w / 2, -r.h / 2, r.w, r.h, TINTA); caja3(c, -r.w / 2 + 6, -r.h / 2 + 6, r.w - 12, r.h - 12, col); caja3(c, -r.w / 2 + 16, -r.h / 2 + 16, r.w - 32, r.h - 32, G ? '#0c1410' : ANIL); }
+  if (a > 0.02 || suya) { const m = (G ? 4 : 6) + a * (G ? 2 : 7) + Math.sin(mj.t * 7) * 1.5; c.globalAlpha *= 0.9; INTERFAZ.con(c, () => INTERFAZ.corte(-r.w / 2 - m, -r.h / 2 - m, r.w + m * 2, r.h + m * 2, { c: '#fff3d9', m: 30 + i, k: 6 })); c.globalAlpha /= 0.9; }
+  if (k < 0.5) INTERFAZ.con(c, () => INTERFAZ.corte(-r.w / 2, -r.h / 2, r.w, r.h, { c: col, m: 30 + i, k: 5 }));
   else c.drawImage(mj.caras[i], -r.w / 2 - VUELO, -r.h / 2 - VUELO, r.w + VUELO * 2, r.h + VUELO * 2);
-  if (o.r === 'reliquia' && k >= 1) for (let j = 0; j < 9; j++) { const f = (mj.t * 0.7 + j * 0.37) % 1, l = Math.sin(f * Math.PI) * 9, u = ((j * 97) % 270) - 135, v = j % 3 ? ((j * 61) % 150) - 214 : (j % 2 ? 1 : -1) * r.h / 2; caja3(c, u - 1.5, v - l, 3, l * 2, '#ffffff'); caja3(c, u - l, v - 1.5, l * 2, 3, '#ffffff'); }
-  if (o.r === 'pacto' && k >= 1) for (let j = 0; j < 12; j++) { const f = (mj.t * 0.8 + j * 0.29) % 1; caja3(c, (j % 2 ? 1 : -1) * (r.w / 2 - 2 - (j * 37) % 15) + Math.sin(f * 9 + j) * 3 - 3, r.h / 2 - f * (170 + (j * 53) % 160), 6 * (1 - f) + 1, 6 * (1 - f) + 1, f < 0.4 ? '#ffc83a' : '#ff4a1a'); }
   c.restore();
 }
-function titulo(c, s, x, y, cap, color) { if (typeof rotulo === 'function') rotulo(s, x, y, cap, { c: color }); else letra(c, s.toUpperCase(), x, y, cap * 1.5, color, { borde: 8 }); }
-function noche(c, G) { // the game goes quiet behind: indigo ink; for him, a back street
-  const p = guarda('noche' + G, () => { const t = lienzo(8, 8), d = t.getContext('2d'); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { d.fillStyle = punto(x, y) < 0.75 ? (G ? 'rgba(5,14,10,.94)' : 'rgba(20,12,62,.88)') : (G ? 'rgba(30,66,24,.74)' : 'rgba(46,32,128,.5)'); d.fillRect(x * 2, y * 2, 2, 2); } return t; });
-  c.fillStyle = c.createPattern(p, 'repeat'); c.fillRect(0, 0, W, H);
-}
+function noche() { INTERFAZ.veil(0.875); } // the game goes quiet behind
 function puesto(c) { // him, his lamp and what he says
   const p = PINTA_GUALI(), u = 5, y0 = 720 - p.height * u + Math.round(Math.sin(mj.t * 1.3) * 1.2) * 1, foco = guarda('foco', () => { const t = lienzo(90, 144), d = t.getContext('2d'); for (let y = 0; y < 144; y++) for (let x = 0; x < 90; x++) { const v = 1 - Math.hypot((x - 40) / (12 + y * 0.32), (y - 100) / 130); if (v > 0 && v * 0.62 > punto(x, y)) { d.fillStyle = v > 0.72 ? '#3f6d14' : '#203c12'; d.fillRect(x, y, 1, 1); } } return t; });
   c.imageSmoothingEnabled = false; c.drawImage(foco, 0, 0, 360, 576); c.drawImage(foco, 0, 100, 360, 620); c.drawImage(p, 10, y0, p.width * u, p.height * u);
-  titulo(c, 'El Guali', 806, 42, 29, LIMA); letra(c, 'No se paga. Se nota.', 806, 78, 19, '#c9dca0', { peso: 'normal', cur: true, borde: 4 });
-  const s = DICE[mj.labia || 0][mj.visita || 0]; c.font = `normal 20px ${FONT}`; const h = lineas(c, s, 268, 20) * 25 + 24; caja3(c, 27, 97, 306, h + 6, TINTA); caja3(c, 30, 100, 300, h, LIMA); c.fillStyle = TINTA; c.beginPath(); c.moveTo(196, 100 + h + 26); c.lineTo(180, 100 + h); c.lineTo(222, 100 + h); c.fill(); c.fillStyle = LIMA; c.beginPath(); c.moveTo(198, 100 + h + 18); c.lineTo(185, 99 + h); c.lineTo(215, 99 + h); c.fill(); parrafo(c, s, 180, 111, 276, 20, 25, TINTA, { cifras: '' });
+  const I = INTERFAZ; I.rotulo('El Guali', GX, 60, 3, { c: LIMA }); I.text('No se paga. Se nota.', GX + 2, 98, 1); const s = DICE[mj.labia || 0][mj.visita || 0], n = I.con(c, () => I.renglones(s, 264, 1).length); I.corte(24, 96, 304, n * 25 + 26, { c: LIMA, m: 12, k: 6 }); I.parrafo(s, 44, 122, 264, 1, { c: I.NEGRO });
 }
 
 // ---- The HUD's share: the level over the keys, the objects in the corner ----------------------------------------------
-dibujarNivel = () => { // a thin bar right on top of the keys; it fills towards the medal with the level
-  const c = ctx, w = 432, x = (W - w) / 2, y = H - 116 - 14, k = clamp(mj.barra || 0, 0, 1), b = mj.brilla || 0, p = mj.pulso || 0;
-  caja3(c, x, y, w - 14, 12, TINTA); caja3(c, x + 2, y + 2, w - 18, 8, '#2c2170'); caja3(c, x + 2, y + 2, (w - 18) * k, 8, b > 0.4 ? '#fff3a6' : ORO); caja3(c, x + 2, y + 2, (w - 18) * k, 2.5, '#fff3a6'); for (let i = 1; i < 8; i++) caja3(c, x + 2 + (w - 18) * i / 8, y + 2, 2, 8, 'rgba(12,9,32,.55)');
-  const mx = x + w - 6, my = y + 5, r = 18 + p * 12 + b * 1.5, s = String(me.nivel); for (const [e, col] of [[r + 4, TINTA], [r, p > 0.5 ? '#ffffff' : ORO], [r - 4, p > 0.5 ? ORO : '#3a1f8a']]) { c.fillStyle = col; c.beginPath(); c.moveTo(mx, my - e); c.lineTo(mx + e, my); c.lineTo(mx, my + e); c.lineTo(mx - e, my); c.fill(); } letra(c, s, mx, my + 1, s.length > 1 ? 16 : 18, p > 0.5 ? TINTA : CREMA);
+dibujarNivel = () => { // the level, and how much is missing, on top of the slab
+  const I = INTERFAZ, x = 442, w = 398, y = H - 120, p = mj.pulso || 0; I.caja(x, y, w, 8, I.NEGRO); I.caja(x + 2, y + 2, (w - 4) * clamp(mj.barra || 0, 0, 1), 4, (mj.brilla || 0) > 0.4 ? '#ffffff' : I.ORO); I.corte(843, y - 6, 36, 34, { c: p > 0.05 ? '#ffffff' : I.ORO, m: 4, k: 4 }); I.rotulo(String(me.nivel), 861, y + 11, 2, { c: I.NEGRO, al: 'center', borde: false });
 };
 dibujarObjetos = (x, y, ancho = y > H - 180 && x < 300 ? 336 - x : W - x * 2) => { // what he carries, in rows that break; it climbs if it would not fit below
   const c = ctx, L = me.objetos || [], u = 36, paso = u + 4, cab = Math.max(1, Math.floor(ancho / paso)), filas = Math.ceil(L.length / cab), activos = Object.keys(mj.cuenta || {}).filter(t => mj.cuenta[t] >= 2), alto = filas * paso + (activos.length ? 26 : 0); if (!L.length) return 0;
-  const y0 = Math.min(y, H - 10 - alto); let sobre = null, yy = y0; c.save(); c.imageSmoothingEnabled = false;
-  if (activos.length) { let ax = x; for (const t of activos) { const n = mj.cuenta[t]; caja3(c, ax - 1, yy - 1, 46, 23, TINTA); caja3(c, ax + 1, yy + 1, 42, 19, PLANCHA[t][n >= 4 ? 1 : 0]); sello(c, t, ax + 4, yy + 3, 1.9, n >= 4 ? TINTA : CREMA); letra(c, String(n), ax + 33, yy + 11, 15, n >= 4 ? TINTA : CREMA); if (mouse.x >= ax && mouse.x < ax + 46 && mouse.y >= yy && mouse.y < yy + 23) sobre = { nombre: `${n} de ${t}`, dice: CONJUNTOS[t][n >= 4 ? 4 : 2].dice, col: PLANCHA[t][2] }; ax += 50; } yy += 26; }
-  L.forEach(({ id, n }, i) => { const o = POR_ID[id], ax = x + (i % cab) * paso, ay = yy + Math.floor(i / cab) * paso, [, col, cla] = tintasDe(o); if (mj.gastado && mj.gastado[id]) c.globalAlpha = 0.35; caja3(c, ax - 1, ay - 1, u + 2, u + 2, TINTA); caja3(c, ax, ay, u, u, col); caja3(c, ax + 2, ay + 2, u - 4, u - 4, o.r === 'pacto' ? '#4a0616' : o.r === 'guali' ? '#16240c' : ANIL); c.drawImage(estampa(id), ax, ay, u, u); if (n > 1) letra(c, String(n), ax + u - 1, ay + u - 6, 15, '#ffffff', { al: 'right', borde: 4 }); c.globalAlpha = 1;
-    if (mouse.x >= ax && mouse.x < ax + u && mouse.y >= ay && mouse.y < ay + u) sobre = { nombre: o.nombre + (n > 1 ? ` ×${n}` : ''), dice: o.dice(o) + (o.precio ? ' ' + o.precio(o) : ''), col: cla }; });
-  if (sobre && scene !== 'play' && scene !== 'cartas') { const w = 300; const h = 40 + lineas(c, sobre.dice, w - 24, 16) * 20 + 10, bx = clamp(mouse.x + 16, 8, W - w - 8), by = clamp(mouse.y - h - 8, 8, H - h - 8); caja3(c, bx - 3, by - 3, w + 6, h + 6, sobre.col); caja3(c, bx, by, w, h, ANIL); letra(c, sobre.nombre, bx + 12, by + 22, 19, sobre.col, { al: 'left' }); parrafo(c, sobre.dice, bx + 12, by + 38, w - 24, 16, 20, CREMA, { al: 'left' }); }
+  const y0 = Math.min(y, H - 10 - alto); let encima = null, yy = y0; c.save();
+  const I = INTERFAZ; if (activos.length) { let ax = x; for (const t of activos) { const n = mj.cuenta[t], w = 46; I.caja(ax, yy, w, 22, n >= 4 ? I.ORO : I.NEGRO); sello(c, t, ax + 5, yy + 3, 2, n >= 4 ? I.NEGRO : I.CREMA); I.rotulo(String(n), ax + 33, yy + 11, 0, { c: n >= 4 ? I.NEGRO : I.CREMA, al: 'center', borde: false }); if (I.sobre(ax, yy, w, 22)) encima = [`${mayus(t)}, ${n}`, CONJUNTOS[t][n >= 4 ? 4 : 2].dice, I.CREMA]; ax += w + 4; } yy += 26; }
+  L.forEach(({ id, n }, i) => { const o = POR_ID[id], ax = x + (i % cab) * paso, ay = yy + Math.floor(i / cab) * paso; c.globalAlpha = mj.gastado && mj.gastado[id] ? 0.35 : 1; I.caja(ax, ay, u, u, I.NEGRO); I.caja(ax, ay + u - 3, u, 3, CAMPO(o)); c.imageSmoothingEnabled = false; c.drawImage(estampa(id), ax, ay - 1, u, u); if (n > 1) I.rotulo(String(n), ax + u, ay + u - 8, 0, { al: 'right' }); c.globalAlpha = 1;
+    if (I.sobre(ax, ay, u, u)) encima = [o.nombre + (n > 1 ? ` ×${n}` : ''), o.dice(o) + (o.precio ? ' ' + o.precio(o) : ''), CAMPO(o)]; });
+  if (encima && scene !== 'cartas') { const w = 340, h = I.renglones(encima[1], w - 40, 1).length * 25 + 62, bx = clamp(mouse.x + 14, 12, W - w - 12), by = clamp(mouse.y - h - 14, 12, H - h - 12); I.corte(bx, by, w, h, { sombra: true, m: 3, k: 6 }); I.rotulo(encima[0], bx + 20, by + 28, 1, { c: encima[2], borde: false, w: w - 40 }); I.parrafo(encima[1], bx + 20, by + 56, w - 40, 1); }
   c.restore(); return alto;
 };
 Object.assign(MEJORAS, { OBJETOS, POR_ID, CONJUNTOS, MANO, GUALI, SUBIR, JORNAL, tengo, tomar, repartir, puede, ofertaGuali, modsDe, cambios, cobrar, elegir, lugar, abrir, pintarCarta, pintarFavor, frases: DICE });

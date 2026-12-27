@@ -98,12 +98,14 @@ const TECLAS = {
       for (let i = 0; i < n; i++) tirar('virote', me.yaw + lerp(-h, h, i / (n - 1)), { v: 40, r: 0.17, queda: 9 * MUL('alcance'), dano: fuerza(tune.ar_w_damage, 'W'), empuje: 13, peso: 1.2, perfora: 1 + SUM('perfora'), tipoGolpe: 'W', grupo });
       const yaw = me.yaw; esquivar({ dx: -a.dx, dz: -a.dz }, tune.ar_w_back, 0.2, 'W', TINT.dust); me.yaw = yaw; sfx.abanico(); shake(0.2);
     } },
-    KeyE: { key: 'E', cd: () => tune.ar_e_cd, go() { // Barricada
-      const a = reach(aim(), tune.ar_e_range * MUL('alcance')); face(a); hace('E', 0.3, 0.1); sfx.alambre(); const q = campo('alambre', a.x, a.z, tune.ar_e_long / 2, tune.ar_e_time, { yaw: me.yaw, largo: tune.ar_e_long * MUL('area'), hondo: tune.ar_e_deep * MUL('area') });
-      for (let i = -3; i <= 3; i++) nube(q.x + Math.cos(q.yaw) * i * 1.2, 0.3, q.z - Math.sin(q.yaw) * i * 1.2, (vr() - 0.5) * 2, 1, (vr() - 0.5) * 2, 0.4, 0.3 + vr() * 0.2, TINT.dust); cutCane(a.x, a.z, 2);
+    KeyE: { key: 'E', cd: () => tune.ar_e_cd, go() { // Barricada: tyres, as at the gates of the university
+      const a = reach(aim(), tune.ar_e_range * MUL('alcance')), largo = tune.ar_e_long * MUL('area'); face(a); hace('E', 0.3, 0.1); sfx.gomas(); const q = campo('gomas', a.x, a.z, largo / 2, tune.ar_e_time, { yaw: me.yaw, largo, hondo: tune.ar_e_deep, vida: tune.ar_e_life * D('vida'), arde: 0 }); q.max = q.vida; q.cols = Math.max(2, Math.round(largo / 1.02)); q.vivas = q.cols * 4;
+      for (let i = -3; i <= 3; i++) nube(q.x + Math.cos(q.yaw) * i * 1.2, 0.3, q.z - Math.sin(q.yaw) * i * 1.2, (vr() - 0.5) * 2, 1, (vr() - 0.5) * 2, 0.4, 0.3 + vr() * 0.2, TINT.dust); cutCane(a.x, a.z, 2); let sum = 0, n = 0; const u = Math.sin(q.yaw), v = Math.cos(q.yaw);
+      for (const f of foes) if (alive(f) && enMuro(q, f.x, f.z, f.hr + 0.4)) { n++; sum += strike(f, fuerza(tune.ar_e_drop, 'E'), u * 13, v * 13, { tipo: 'E', peso: 2.4 }); } if (n) { pop(q.x, 3, q.z, sum, '#c9ff9a', 26); sfx.golpe(n, 2.4); pausa(q, n, 2); } // it lands on somebody, and throws them to the far side
     } },
-    KeyR: { key: 'R', cd: () => tune.ar_r_cd, go() { // Paro indefinido
-      hace('R', 0.45, 0); me.emboscada = tune.ar_r_time; me.recarga = null; me.balas = me.cargador; sfx.paro(); shake(0.3); burst(me.x, 0.8, me.z, 30, 6, TINT.green, 0.1, 5, 0.6); lema(nombreTecla('KeyR'), 'Hasta nuevo aviso, no se recarga.', 1.8);
+    KeyR: { key: 'R', cd: () => tune.ar_r_cd, go() { // Paro indefinido: he calls, and the buses of Fenatranque come in file down a lane that leaves him to one side
+      const a = aim(), d = Math.max(3.2, a.d), yaw = Math.atan2(a.dx, a.dz) + Math.asin(Math.min(0.8, 2.7 / d)), L = 23, u = Math.sin(yaw), v = Math.cos(yaw); face(a); hace('R', 0.45, 0); me.emboscada = tune.ar_r_time; me.recarga = null; me.balas = me.cargador; sfx.bocina(); sfx.paro(); shake(0.3); burst(me.x, 0.8, me.z, 30, 6, TINT.green, 0.1, 5, 0.6); lema(nombreTecla('KeyR'), 'Fenatranque se suma al paro.', 1.8);
+      const n = Math.round(tune.ar_r_buses), q = campo('carril', a.x, a.z, L, tune.ar_r_warn + (n - 1) * tune.ar_r_gap + 2 * L / tune.ar_r_speed + 0.1, { yaw, dx: u, dz: v, L, n, wide: tune.ar_r_wide * MUL('area'), buses: [], pop: null, peso: 4 }); for (let i = 0; i < n; i++) q.buses.push({ s: -L - (tune.ar_r_warn + i * tune.ar_r_gap) * tune.ar_r_speed, ps: -L * 3, hit: new Set() });
     } },
     KeyD: correr(() => tune.ar_d_cd, () => tune.ar_d_dist, 0.2),
     KeyF: REMEDIO,
@@ -161,9 +163,12 @@ function pulsoRecarga() { // [Space]
   if (k >= r.a && k <= r.b) { me.recarga = null; me.balas = me.cargador; me.rapido = true; me.veloz = Math.min(3, me.veloz + 1); me.velozT = tune.ar_light_time; horde.did.perfecta = true; sfx.cumlaude(me.veloz); pop(me.x, 3.9, me.z, '¡Cum laude!', '#a8ff9a', 28); burst(me.x, 0.5, me.z, 26, 5, TINT.green, 0.09, 5, 0.6); fxs.flash = Math.max(fxs.flash, 6); flash.position.set(me.x, 2, me.z); }
   else { r.fallo = true; r.dur += tune.ar_jam; sfx.repite(); pop(me.x, 3.9, me.z, 'A repetir la materia', '#b5a8c8', 21); }
 }
-function aplaudir(n) { if (me.cls !== 'heavy' || horde.dying) return; me.presion = Math.min(100, me.presion + n * MUL('presion')); } // the crowd warms up
+function aplaudir(n) { if (me.cls !== 'heavy' || horde.dying) return; me.presion = Math.min(100, me.presion + n * MUL('presion')); if (me.presion >= tune.he_cheer_shout && !me.gritado) gritaOvacion(); } // the crowd warms up
+function gritaOvacion() { // nearly there: once each time it fills. A big word that goes with him, not a banner
+  me.gritado = true; horde.did.grito = true; events.push({ step: tickN, what: 'grito' }); Object.assign(pop(me.x, 4.4, me.z, '¡OH SÍ, HERMANO!', '#f0d8ff', 46), { sigue: true, lento: 0.5 }); sfx.bramido(); shake(0.3); burst(me.x, 3, me.z, 16, 5, TINT.violet, 0.1, 6, 0.6);
+}
 function ovacion() { // full: it goes off by itself
-  me.presion = 0; horde.did.ovacion = true; const r = tune.he_cheer_radius * MUL('area'); estallar({ x: me.x, z: me.z, r, dur: 0.16, dano: fuerza(tune.he_cheer_damage, 'efecto'), empuje: 19, peso: 3, tipo: 'efecto', tinte: CLARO.violet, gordo: 1.3 });
+  me.presion = 0; me.gritado = false; horde.did.ovacion = true; const r = tune.he_cheer_radius * MUL('area'); estallar({ x: me.x, z: me.z, r, dur: 0.16, dano: fuerza(tune.he_cheer_damage, 'efecto'), empuje: 19, peso: 3, tipo: 'efecto', tinte: CLARO.violet, gordo: 1.3 });
   sfx.ovacion(); shake(0.6); blastLight(me.x, me.z, 16); pop(me.x, 4.2, me.z, '¡Ovación!', '#e6c8ff', 32); burst(me.x, 2, me.z, 40, 6, TINT.violet, 0.1, 8, 0.9, 10); burst(me.x, 2, me.z, 20, 6, TINT.gold, 0.1, 8, 0.9, 10);
 }
 function recursos(dt) { // everything that runs out on its own
@@ -187,8 +192,17 @@ const enCirculo = q => f => Math.hypot(f.x - q.x, f.z - q.z) < q.r + f.hr * 0.5;
 const EN_SUELO = {
   fuego(q, dt) { quema(q, dt, enCirculo(q), tune.e_dps, 'E', GOLD); for (let i = 0; i < 3; i++) { const a = vr() * TAU, r = i < 2 ? q.r * (0.92 + vr() * 0.08) : q.r * Math.sqrt(vr()); spark(q.x + Math.cos(a) * r, 0.1, q.z + Math.sin(a) * r, vr() - 0.5, 2.2 + vr() * 2.6, vr() - 0.5, 0.35 + vr() * 0.3, 0.13, vr() < 0.6 ? TINT.ember : TINT.gold, -1); } },
   sal(q, dt) { const d = enCirculo(q); for (const f of foes) if (alive(f) && d(f)) amarrar(f, tune.ma_w_slow, 0.2); quema(q, dt, d, tune.ma_w_dps, 'W', '#dff2ff'); if (vr() < 0.6) { const a = vr() * TAU, r = q.r * Math.sqrt(vr()); spark(q.x + Math.cos(a) * r, 0.1, q.z + Math.sin(a) * r, 0, 1.5 + vr() * 2, 0, 0.5, 0.07, vr() < 0.5 ? TINT.salt : TINT.blue, -1); } },
-  alambre(q, dt) { const s = Math.sin(q.yaw), k = Math.cos(q.yaw), d = f => { const x = f.x - q.x, z = f.z - q.z; return Math.hypot(Math.max(0, Math.abs(x * k - z * s) - q.largo / 2), Math.max(0, Math.abs(x * s + z * k) - q.hondo / 2)) < f.hr * 0.6; };
-    for (const f of foes) if (alive(f) && d(f)) { amarrar(f, tune.ar_e_slow, 0.2); if (vr() < 0.05) spark(f.x, 0.7, f.z, (vr() - 0.5) * 2, 2, (vr() - 0.5) * 2, 0.3, 0.09, TINT.white); } quema(q, dt, d, tune.ar_e_dps, 'E', '#a8ff9a'); },
+  gomas(q, dt) { // it falls from the top, tyre by tyre, by blows or by time; and if fire gets to it, it burns
+    const quedan = q.t <= 0 ? 0 : Math.ceil(Math.max(0, Math.min(q.vida / q.max, q.t / 0.45)) * q.cols * 4); while (q.vivas > quedan) { q.vivas--; const [x, y, z] = sitioGoma(q, q.vivas); soltarGoma(x, y, z, q.arde); if (q.vivas % 3 === 0) sfx.goma(); } if (q.vida <= 0) q.t = 0;
+    if (!q.arde && tickN % 6 === 0) { const f = foes.find(f => f.ardeT > 0 && f.gomas > tickN - 8), c = campos.find(c => (c.tipo === 'fuego' && enMuro(q, c.x, c.z, c.r)) || (c.tipo === 'carril' && c.buses.some(b => Math.abs(b.s) < c.L && enMuro(q, c.x + c.dx * b.s, c.z + c.dz * b.s, 2)))), m = typeof mj !== 'undefined' && (mj.fuegos || []).some(m => enMuro(q, m.x, m.z, 0.9)); if (f || c || m) { q.arde = 1; sfx.e(); blastLight(q.x, q.z, 18); } }
+    if (!q.arde) return; quema(q, dt, f => enMuro(q, f.x, f.z, f.r + tune.ar_e_heat), tune.ar_e_dps, 'E', GOLD); const g = (vr() - 0.5) * q.largo, x = q.x + Math.cos(q.yaw) * g, z = q.z - Math.sin(q.yaw) * g; spark(x, 0.6 + vr(), z, vr() - 0.5, 2.6 + vr() * 3, vr() - 0.5, 0.45, 0.2, vr() < 0.6 ? TINT.ember : TINT.gold, -1); if (tickN % 5 === 0) nube(x, 2.4, z, 1.2, 3.4 + vr(), 0, 1.1, 0.3 + vr() * 0.4, TINT.hollin); if (tickN % 3 === 0) nube(x, 1.5 + vr() * 0.4, z, 0, 3.2, 0, 0.34, 0.26 + vr() * 0.24, vr() < 0.5 ? TINT.ember : TINT.gold);
+  },
+  carril(q, dt) { // the buses: what is on the lane, they run over
+    const v = tune.ar_r_speed, k = q.dz, s = q.dx; for (const b of q.buses) { b.ps = b.s; const antes = b.s; b.s += v * dt; if (b.s < -q.L || b.s > q.L) continue; const x = q.x + s * b.s, z = q.z + k * b.s; if (antes < -q.L) sfx.guagua(); cutCane(x, z, q.wide + 0.3); if (vr() < 0.6) nube(x - s * 2.6, 0.4, z - k * 2.6, (vr() - 0.5) * 3 - s * 3, 0.9, (vr() - 0.5) * 3 - k * 3, 0.45, 0.35 + vr() * 0.3, TINT.dust);
+      cortar(t => Math.abs((t.x - x) * s + (t.z - z) * k) < 3 && Math.abs((t.x - x) * k - (t.z - z) * s) < q.wide + 0.3); let n = 0;
+      for (const f of foes) { if (!alive(f) || b.hit.has(f.id)) continue; const dx = f.x - x, dz = f.z - z, al = dx * s + dz * k, la = dx * k - dz * s; if (Math.hypot(Math.max(0, Math.abs(al) - 2.6 - v * dt), Math.max(0, Math.abs(la) - q.wide)) >= f.hr) continue; b.hit.add(f.id); n++; const o = la < 0 ? -1 : 1; q.pop = feed(q.pop && q.pop.t < 0.5 ? q.pop : null, f.x, f.z, strike(f, fuerza(tune.ar_r_damage, 'R'), s * 15 + k * o * 14, k * 15 - s * o * 14, { tipo: 'R', peso: 4 }), '#c9ff9a', 30); }
+      if (n) { sfx.golpe(n, 3.5); pausa(q, n, 2); shake(0.4); empujon(s, k, 0.12); } }
+  },
   altar(q, dt) { // it goes live, and the blessings go out on their own
     if ((q.disparo -= dt) > 0) return; let f = null, bd = q.r; for (const v of foes) { if (!alive(v) || v.hid) continue; const d = Math.hypot(v.x - q.x, v.z - q.z) - v.hr; if (d < bd) { bd = d; f = v; } } if (!f) return; q.disparo = tune.ma_e_period / MUL('cadencia');
     tirar('bendicion', Math.atan2(f.x - q.x, f.z - q.z) + (rng() - 0.5) * 0.9, { x: q.x, z: q.z, boca: 2.7, sale: 0, v: 13, r: 0.26, queda: q.r * 1.6, dano: fuerza(tune.ma_e_damage, 'E'), empuje: 5, peso: 0.8, perfora: 0, busca: 11, presa: f.id, tipoGolpe: 'E' }); sfx.bendicion();
@@ -199,6 +213,21 @@ const EN_SUELO = {
     if (q.t <= 0) { estallar({ x: q.x, z: q.z, r: tune.ma_r_blast * MUL('area'), dur: 0.15, dano: fuerza(tune.ma_r_damage, 'R'), empuje: 20, peso: 4, tipo: 'R', sube: 6, tinte: CLARO.blue, gordo: 1.7 }); sfx.boom(); shake(1); blastLight(q.x, q.z, 30); burst(q.x, 1, q.z, 50, 9, TINT.blue, 0.13, 9, 0.8, 11); nubarron(q.x, q.z, 14, 3, TINT.cold, 0.7); }
   },
 };
+
+// ---- Throats: a buzz through three narrow doors. Nobody's voice ------------------------------------------------------
+function garganta(notas, dur, puertas, vol, ronco = 0, wait = 0) { // notas: the pitch, from start to end. puertas: [hertz, how loud]
+  if (!audio || muted) return; const ac = audio.ac, t = ac.currentTime + wait, g = ac.createGain(), fin = t + dur; g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.04, dur * 0.25)); g.gain.setValueAtTime(vol, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.001, fin); g.connect(audio.out);
+  const filtros = puertas.map(([f, v]) => { const b = ac.createBiquadFilter(), w = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 5; w.gain.value = v; b.connect(w).connect(g); return b; });
+  for (const d of [1, 1.013]) { const o = ac.createOscillator(); o.type = 'sawtooth'; notas.forEach((n, i) => (i ? o.frequency.linearRampToValueAtTime(n * d, t + dur * i / (notas.length - 1)) : o.frequency.setValueAtTime(n * d, t))); filtros.forEach(f => o.connect(f)); if (ronco) { const l = ac.createOscillator(), k = ac.createGain(); l.type = 'square'; l.frequency.value = ronco; k.gain.value = 14; l.connect(k).connect(o.frequency); l.start(t); l.stop(fin); } o.start(t); o.stop(fin); }
+}
+const GRUNIDOS = {
+  sword() { garganta([128, 142, 92], 0.24, [[520, 1.6], [1050, 0.9], [2400, 0.3]], 0.5); hiss(0.08, 'bandpass', 1300, 700, 0.12, 1.5); }, // short, from the chest: an order without the words
+  archer() { garganta([205, 240], 0.09, [[640, 1.5], [1500, 1], [2700, 0.4]], 0.42); garganta([228, 170], 0.14, [[600, 1.5], [1700, 1], [2800, 0.4]], 0.5, 0, 0.13); hiss(0.12, 'highpass', 2600, 1800, 0.12, 0.8, 0.02); }, // two, quick, out of breath
+  heavy() { garganta([74, 88, 52], 0.5, [[330, 2], [720, 1.1], [1900, 0.25]], 0.62, 27); tone(60, 0.4, 'sine', 0.4, 38); }, // long, and it rattles
+  mage() { garganta([150, 176, 168], 0.42, [[290, 2.2], [1000, 0.35], [2250, 0.5]], 0.42); tone(1320, 0.7, 'sine', 0.05, 1310, 0.1); }, // with the mouth shut, as if he knew
+};
+sfx.grunido = cls => (GRUNIDOS[cls] || GRUNIDOS.sword)(); // the select screen calls it
+sfx.bramido = () => { garganta([96, 150, 158, 84], 1.05, [[430, 2], [900, 1.5], [2300, 0.6]], 0.46, 31); garganta([64, 76, 50], 0.9, [[300, 2]], 0.35); hiss(0.8, 'bandpass', 800, 1500, 0.22, 0.8, 0.1); };
 
 // ---- Voices of the weapons ----------------------------------------------------------------------------
 Object.assign(sfx, {
@@ -214,7 +243,10 @@ Object.assign(sfx, {
   virote() { tone(780 + vr() * 90, 0.07, 'triangle', 0.24, 190); hiss(0.07, 'highpass', 2800, 1200, 0.22); },
   tesis() { tone(520, 0.2, 'sawtooth', 0.16, 120); hiss(0.3, 'bandpass', 1200, 5200, 0.4, 2); tone(90, 0.2, 'sine', 0.6, 40); },
   abanico() { for (let i = 0; i < 4; i++) tone(700 + i * 60, 0.07, 'triangle', 0.16, 200, i * 0.018); hiss(0.22, 'highpass', 900, 4200, 0.3); },
-  alambre() { [1900, 1400, 2300, 1700].forEach((f, i) => tone(f, 0.07, 'square', 0.05, f * 0.6, i * 0.05)); hiss(0.25, 'highpass', 4000, 2500, 0.2); },
+  gomas() { for (let i = 0; i < 5; i++) { tone(120 - i * 6, 0.1, 'sine', 0.42, 58, i * 0.055); hiss(0.05, 'lowpass', 700, 200, 0.4, 1, i * 0.055); } },
+  goma() { if (every('goma', 5)) { tone(150 + vr() * 40, 0.12, 'sine', 0.28, 70); hiss(0.05, 'lowpass', 900, 260, 0.2); } },
+  bocina() { for (const w of [0, 0.32]) for (const f of [311, 392, 466]) tone(f, w ? 0.5 : 0.22, 'sawtooth', 0.12, f * 0.99, w); },
+  guagua() { hiss(0.75, 'lowpass', 300, 1100, 0.8, 1.2); tone(58, 0.75, 'sawtooth', 0.45, 92); for (const f of [349, 440]) tone(f * 1.05, 0.4, 'sawtooth', 0.07, f * 0.86, 0.1); },
   paro() { [392, 523, 659, 784].forEach((f, i) => tone(f, 0.24, 'sawtooth', 0.11, f, i * 0.07)); hiss(0.5, 'bandpass', 700, 2200, 0.3, 1); },
   recarga() { tone(1150, 0.03, 'square', 0.12, 700); tone(640, 0.05, 'square', 0.1, 400, 0.09); hiss(0.05, 'highpass', 3000, 2000, 0.2, 1, 0.09); },
   lista() { tone(620, 0.03, 'square', 0.1); tone(930, 0.04, 'square', 0.1, 0, 0.05); },

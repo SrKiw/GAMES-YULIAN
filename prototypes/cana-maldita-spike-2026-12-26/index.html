@@ -7,9 +7,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caña Maldita</title>
-<meta name="claude:search" content="Caña Maldita: prueba de un juego de acción isométrico en 3D con dither. Un machetero con escopeta aguanta una noche contra hordas de muertos en un cañaveral dominicano maldito, con la ciguapa y el bacá. Se juega con ratón y teclado, con los controles de League of Legends: clic derecho para moverse y Q, W, E, R, D, F para las habilidades. Horda, ARPG, roguelike, zombis.">
+<meta name="claude:search" content="Caña Maldita: prueba de un juego de acción isométrico en 3D con dither. Eliges a uno de cuatro militares y bajas por tres niveles de un cañaveral dominicano maldito, ronda a ronda, contra hordas de muertos, la ciguapa y el bacá. Se juega con ratón y teclado, con los controles de League of Legends: clic derecho para moverse y Q, W, E, R, D, F para las habilidades. Horda, ARPG, roguelike, zombis.">
 <style>
-  html, body { margin: 0; height: 100%; background: #080706; overflow: hidden; }
+  @font-face { font-family: 'Protest Guerrilla'; src: url(vendor/fuentes/protest-guerrilla.woff2) format('woff2'); }
+  @font-face { font-family: 'Asap Condensed'; src: url(vendor/fuentes/asap-condensed-600.woff2) format('woff2'); }
+  html, body { margin: 0; height: 100%; background: #0a0714; overflow: hidden; }
   body { font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
   #stage { position: absolute; overflow: hidden; }
   #stage canvas { position: absolute; left: 0; top: 0; display: block; }
@@ -17,6 +19,7 @@
 </style>
 </head>
 <body>
+<div aria-hidden="true" style="position:absolute;opacity:0"><i style="font:16px 'Protest Guerrilla'">.</i><i style="font:16px 'Asap Condensed'">.</i></div>
 <div id="stage"><canvas id="gl"></canvas><canvas id="game"></canvas></div>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>

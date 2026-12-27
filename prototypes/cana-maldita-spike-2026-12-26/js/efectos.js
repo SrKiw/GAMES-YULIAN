@@ -6,7 +6,7 @@
 
 // ---- Sparks, blood, footprints and warnings -------------------------------------------------
 const TINT = { blood: [0.5, 0.008, 0.02], gold: [4.2, 2.0, 0.32], ember: [2.6, 1.25, 0.16], straw: [0.34, 0.5, 0.12], bone: [0.75, 0.68, 0.52], dust: [0.16, 0.115, 0.2], smoke: [0.045, 0.034, 0.07], red: [3, 0.1, 0.06],
-  green: [0.45, 3.4, 0.7], violet: [2.3, 0.8, 4.2], blue: [0.4, 1.8, 4.4], white: [3, 3, 3], gas: [1.05, 0.72, 1.5], cold: [0.55, 1.5, 2.1], salt: [1.7, 1.75, 1.9] };
+  green: [0.45, 3.4, 0.7], violet: [2.3, 0.8, 4.2], blue: [0.4, 1.8, 4.4], white: [3, 3, 3], hollin: [0.26, 0.2, 0.32], gas: [1.05, 0.72, 1.5], cold: [0.55, 1.5, 2.1], salt: [1.7, 1.75, 1.9] };
 const basic = o => new THREE.MeshBasicMaterial(o);
 const SPARKS = 900, sparks = Array.from({ length: SPARKS }, () => ({ t: 0 })); let sparkI = 0;
 const sparkMesh = instanced(new THREE.BoxGeometry(1, 1, 1), basic({}), SPARKS, false);
@@ -144,7 +144,7 @@ const bocas = []; function fogonazo(x, z, yaw, r, medio, tinte = CLARO.gold, vid
 function limpiarEfectos() {
   for (const s of sparks) s.t = 0; for (const p of prints) p.t = 0; for (const a of arcs) { a.t = 0; a.m.visible = false; } for (const e of estrellas) e.t = 0; for (const n of nubes) n.t = 0;
   for (let i = 0; i < STAINS; i++) stainMesh.setMatrixAt(i, DUMMY_ZERO); stainMesh.instanceMatrix.needsUpdate = true;
-  rayos.length = bocas.length = markers.length = pops.length = 0; banner = null; Object.assign(fxs, { shake: 0, flash: 0, pain: 0, gx: 0, gz: 0, gvx: 0, gvz: 0 });
+  sueltas.length = rayos.length = bocas.length = markers.length = pops.length = 0; banner = null; Object.assign(fxs, { shake: 0, flash: 0, pain: 0, gx: 0, gz: 0, gvx: 0, gvz: 0 });
 }
 function fxStep(dt) {
   fxs.time += dt; fxs.shake = Math.max(0, fxs.shake - dt * 2.8); fxs.flash *= Math.exp(-11 * dt); fxs.pain = Math.max(0, fxs.pain - dt * 2.4);
@@ -155,8 +155,9 @@ function fxStep(dt) {
   for (const e of estrellas) if (e.t > 0) e.t -= dt;
   const roce = Math.exp(-2.6 * dt); for (const n of nubes) if (n.t > 0) { n.t -= dt; n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; n.vx *= roce; n.vz *= roce; n.vy *= roce; }
   for (const l of [rayos, bocas]) { for (const r of l) r.t -= dt; while (l.length && l[0].t <= 0) l.shift(); }
+  for (const g of sueltas) { g.t -= dt; g.vy -= 20 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt; g.g += g.w * dt; if (g.y < 0.2 && g.vy < 0) { g.y = 0.2; g.vy *= -0.45; g.vx *= 0.7; g.vz *= 0.7; } if (g.arde && vr() < 0.3) spark(g.x, g.y + 0.2, g.z, 0, 2, 0, 0.3, 0.13, TINT.ember, -1); } while (sueltas.length && sueltas[0].t <= 0) sueltas.shift();
   for (const m of markers) m.t -= dt; while (markers.length && markers[0].t <= 0) markers.shift();
-  for (const p of pops) p.t += dt; while (pops.length && pops[0].t > 0.95) pops.shift();
+  for (const p of pops) { p.t += dt * (p.lento || 1); if (p.sigue) { p.x = me.x; p.z = me.z; } } while (pops.length && pops[0].t > 0.95) pops.shift();
   if (banner) { banner.t += dt; if (banner.t > banner.life) banner = null; }
 }
 
@@ -223,14 +224,18 @@ function maqueta(parts) {
 }
 const planoMat = basic({ vertexColors: true, ...PLANO }), vivoMat = basic({ vertexColors: true, ...PLANO }); vivoMat.color.setScalar(1.5); // the second one glows
 bladeMesh.geometry = maqueta(MACHETE); bladeMesh.material = planoMat;
-const alambreMesh = instanced(maqueta([-4, -2, 0, 2, 4].flatMap(x => [P('box', [0.24, 2.1, 0.24], [x, 0.8, 0], '#c08048', [0.62, 0, 0]), P('box', [0.24, 2.1, 0.24], [x, 0.8, 0], '#e8b070', [-0.62, 0, 0])]).concat(
-  [[0.72, 0.62], [1.35, 0], [0.72, -0.62]].flatMap(([y, z], j) => [P('box', [8.2, 0.09, 0.09], [0, y, z], '#d8ffe0'), ...Array.from({ length: 9 }, (_, i) => P('box', [0.08, 0.46, 0.08], [-3.6 + i * 0.9 + (j % 2) * 0.4, y, z], '#f4fff0', [0.8 * (i % 2 ? 1 : -1), 0, 0.8]))]))), planoMat, 3, true);
+const T_GOMAS = 150, gomaMesh = instanced(maqueta([...Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return P('box', [0.38, 0.4, 0.26], [Math.sin(a) * 0.46, 0, Math.cos(a) * 0.46], i % 2 ? '#77709c' : '#575079', [0, a, 0]); }), P('cyl', [0.7, 0.42, 0.7], [0, 0, 0], '#0a0614'), P('cyl', [1.34, 0.09, 1.34], [0, -0.2, 0], '#0a0614')]), planoMat, T_GOMAS, true);
+const sueltas = []; function soltarGoma(x, y, z, arde) { sueltas.push({ x, y, z, vx: (vr() - 0.5) * 6, vy: 2 + vr() * 3, vz: (vr() - 0.5) * 6, g: vr() * TAU, w: (vr() - 0.5) * 9, t: 1.1, arde }); if (sueltas.length > 60) sueltas.shift(); }
+function sitioGoma(q, i) { const fila = Math.floor(i / q.cols), c = i % q.cols - (q.cols - 1) / 2 + (fila % 2 ? 0.22 : -0.1) + (roto(i + q.id) - 0.5) * 0.14, cae = Math.max(0, 1 - (q.edad - fila * 0.05) * 7); return [q.x + Math.cos(q.yaw) * c * 1.02, 0.2 + fila * 0.41 + cae * 3, q.z - Math.sin(q.yaw) * c * 1.02]; } // where tyre i of the pile sits: the rows are laid one on another
+// The buses of Fenatranque: green and white, luggage on the roof, one headlight better than the other.
+const guaguaMesh = instanced(maqueta([P('box', [2.6, 1.5, 5.2], [0, 1.35, 0], '#f4f7ea'), P('box', [2.66, 0.5, 5.26], [0, 1.0, 0], '#28c83c'), P('box', [2.68, 0.62, 4.5], [0, 1.72, -0.1], '#1a2450'), P('box', [2.3, 0.75, 0.1], [0, 1.72, 2.6], '#8fd4ff'), P('box', [2.5, 0.16, 5.0], [0, 2.18, 0], '#28c83c'), P('box', [2.3, 0.4, 0.16], [0, 0.72, 2.66], '#5a6078'), P('box', [1.9, 0.42, 0.12], [0, 2.44, 2.3], '#ffd24a'),
+  P('box', [0.42, 0.3, 0.12], [-0.85, 1.05, 2.66], '#fff6c0'), P('box', [0.42, 0.3, 0.12], [0.85, 1.05, 2.66], '#c8b870'), P('box', [1.1, 0.55, 1.2], [-0.5, 2.5, 0.6], '#d06a30'), P('box', [0.9, 0.7, 1.0], [0.5, 2.58, -0.5], '#7a4ad0'), P('box', [1.3, 0.45, 0.9], [-0.2, 2.45, -1.6], '#e0a848'), ...[[-1.2, 1.6], [1.2, 1.6], [-1.2, -1.6], [1.2, -1.6]].map(([x, z]) => P('cyl', [0.95, 0.36, 0.95], [x, 0.48, z], '#17132a', [0, 0, Math.PI / 2]))]), planoMat, 14, true);
 // The altar goes out live: a telephone on a stick, a ring of light, candles, and the bottle for sale.
 const altarMesh = instanced(maqueta([P('box', [1.5, 0.8, 1.0], [0, 0.4, 0], '#3f58d8'), P('box', [1.7, 0.14, 1.2], [0, 0.87, 0], '#f2f6ff'), P('box', [0.5, 0.5, 0.05], [0, 0.45, 0.52], '#ffd24a'), P('box', [0.12, 1.5, 0.12], [0, 1.6, -0.2], '#20264a'), P('box', [0.5, 0.86, 0.1], [0, 2.7, -0.08], '#141a38'),
   P('cyl', [0.3, 0.6, 0.3], [0.52, 1.24, 0.2], '#8fd4ff'), P('cyl', [0.14, 0.2, 0.14], [0.52, 1.62, 0.2], '#f2f6ff')]), planoMat, 3, true);
 const vivoMesh = instanced(maqueta([...Array.from({ length: 14 }, (_, i) => P('box', [0.36, 0.16, 0.12], [Math.cos(i / 14 * TAU) * 0.76, 2.7 + Math.sin(i / 14 * TAU) * 0.76, -0.2], '#dff2ff', [0, 0, i / 14 * TAU + Math.PI / 2])),
   ...[-0.55, -0.26, 0.05].map((x, i) => P('cyl', [0.15, 0.32 + i * 0.1, 0.15], [x, 1.1 + i * 0.05, 0.26], '#ffe08a')), P('box', [0.36, 0.62, 0.03], [0, 2.7, -0.01], '#57b4ff')]), vivoMat, 3, false);
-for (const m of [alambreMesh, altarMesh, vivoMesh]) scene3.add(m);
+for (const m of [gomaMesh, guaguaMesh, altarMesh, vivoMesh]) scene3.add(m);
 
 // ---- The coloured ring under every enemy: exactly where it can be hit -----------------------------
 const AROS = 360, aroGeo = new THREE.InstancedBufferGeometry(), aroSitio = new THREE.InstancedBufferAttribute(new Float32Array(AROS * 4), 4), aroTinte = new THREE.InstancedBufferAttribute(new Float32Array(AROS * 4), 4), aroModo = new THREE.InstancedBufferAttribute(new Float32Array(AROS * 2), 2);
@@ -272,10 +277,10 @@ function dibujarCajas(a) {
   sector(x, z, me.yaw, arcoMelee(), alcanceMelee(), [0.5, 0.26, 0.05]); circulo(x, z, alcanceTiro(), [0.4, 0.2, 0.04]);
   for (const b of barridos) if (b.k < 1 || b.fin > 0) { sector(b.x, b.z, b.yaw, b.medio, b.r, pega); const g = b.yaw + b.dir * (b.k * 2 - 1) * b.medio; linea(b.x, b.z, b.x + Math.sin(g) * b.r, b.z + Math.cos(g) * b.r, TINT.white); }
   for (const w of ondas) sector(w.x, w.z, w.yaw, w.medio, w.r * w.k, pega);
-  for (const s of tirosEnemigos) s.tipo === 'batata' ? circulo(s.x1, s.z1, s.r, peligro) : capsula(s.px, s.pz, s.x, s.z, s.r, peligro); for (const q of charcos) circulo(q.x, q.z, q.r, peligro);
+  for (const s of tirosEnemigos) s.tipo === 'piedra' ? circulo(s.x1, s.z1, s.r, peligro) : capsula(s.px, s.pz, s.x, s.z, s.r, peligro); for (const q of charcos) circulo(q.x, q.z, q.r, peligro);
   for (const s of tiros) capsula(s.px, s.pz, s.x, s.z, s.r, pega);
   for (const s of shots) { const u = s.dz * s.ancho, v = -s.dx * s.ancho, l = 0.8, P4 = [[u, v, l], [-u, -v, l], [-u, -v, -l], [u, v, -l]].map(([p, q, k]) => [s.x + p + s.dx * k, s.z + q + s.dz * k]); P4.forEach((p, i) => { const q = P4[(i + 1) % 4]; linea(p[0], p[1], q[0], q[1], pega); }); }
-  for (const q of campos) if (q.tipo === 'alambre') rectangulo(q, pega); else circulo(q.x, q.z, q.r, pega);
+  for (const q of campos) if (q.tipo === 'gomas') rectangulo(q, pega); else if (q.tipo === 'carril') { for (const b of q.buses) if (Math.abs(b.s) < q.L) rectangulo({ x: q.x + q.dx * b.s, z: q.z + q.dz * b.s, yaw: q.yaw, largo: q.wide * 2, hondo: 5.2 }, pega); } else circulo(q.x, q.z, q.r, pega);
   if (me.chorro) sector(x, z, me.yaw, tune.he_w_arc * Math.PI / 180, tune.he_w_range * MUL('alcance'), pega);
   if (me.embiste) circulo(x, z, me.embiste.ancho, pega);
 }
@@ -288,20 +293,24 @@ function empujarCamara(cam) { // moved in whole dots, pattern and all, so nothin
   const o = finalPass.uniforms.off.value; o.set(((o.x + rr) % 8 + 8) % 8, ((o.y + uu) % 8 + 8) % 8);
 }
 function dibujarCampos(a) {
-  const T = tintaMundo, t = fxs.time; let na = 0, nv = 0, luz = null;
+  const T = tintaMundo, t = fxs.time; let na = 0, ng = 0, nv = 0, luz = null;
+  for (const g of sueltas) if (na < T_GOMAS) gomaMesh.setMatrixAt(na++, _m.compose(_p.set(g.x, g.y, g.z), _q.setFromEuler(_e.set(g.g, g.g * 0.6, 0)), _s.setScalar(Math.min(1, g.t * 4))));
   for (const q of campos) {
     const k = Math.min(1, q.edad * 5) * Math.min(1, q.t * 3), y = 0.1;
     if (q.tipo === 'fuego') { luz = q; for (const capa of [0, 1]) T.banda(q.x, y + capa * 0.02, q.z, 0, TAU, (s, i) => q.r + (capa ? 0 : BORDE), (s, i) => q.r - (capa ? 0.1 + 0.16 * roto((i % 52) + Math.floor(t * 14)) : 0.3), capa ? TINT.ember : NEGRO); }
     if (q.tipo === 'sal') for (const [r, w] of [[q.r, 0.2], [q.r * 0.74, 0.09]]) { // two rings and nine marks, poured by hand
       for (const capa of [0, 1]) { T.banda(q.x, y + capa * 0.02, q.z, 0, TAU, (s, i) => r + (capa ? 0 : BORDE), (s, i) => r - (w * (0.6 + roto((i % 52) + q.id) * 0.8)) * k - (capa ? 0 : BORDE), capa ? TINT.salt : NEGRO);
         if (w > 0.1) for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + q.id, u = Math.sin(g), v = Math.cos(g), b = capa ? 0 : BORDE * 2; T.cinta(q.x + u * q.r * 0.78, y + capa * 0.02, q.z + v * q.r * 0.78, q.x + u * q.r * 0.95, y + capa * 0.02, q.z + v * q.r * 0.95, 0.1 * k + b, 0.16 * k + b, capa ? TINT.blue : NEGRO); } } }
-    if (q.tipo === 'alambre' && na < 3) alambreMesh.setMatrixAt(na++, _m.compose(_p.set(q.x, -1.4 * (1 - k), q.z), _q.setFromEuler(_e.set(0, q.yaw, 0)), _s.set(q.largo / 8, 1, q.hondo / 2.2)));
+    if (q.tipo === 'gomas') { if (q.arde) luz = luz || q; const golpe = q.vivas < q.cols * 2 ? Math.sin(t * 40) * 0.05 : 0; for (let i = 0; i < q.vivas && na < T_GOMAS; i++) { const [x, y0, z] = sitioGoma(q, i); gomaMesh.setMatrixAt(na++, _m.compose(_p.set(x + golpe * roto(i), y0, z), _q.setFromEuler(_e.set(0, i * 1.7, 0)), _s.setScalar(1))); } }
+    if (q.tipo === 'carril') { const s = q.dx, c = q.dz, w = q.wide, fin = Math.min(1, q.t * 3), p = (t * 1.6) % 1; // the lane: two edges, and arrows running the way they come
+      for (const capa of [0, 1]) { const g = capa ? 0 : 0.1; for (const l of [-w, w]) T.cinta(q.x - s * q.L + c * l, 0.09 + capa * 0.02, q.z - c * q.L - s * l, q.x + s * q.L + c * l, 0.09 + capa * 0.02, q.z + c * q.L - s * l, 0.13 * fin + g, 0.13 * fin + g, capa ? CLARO.green : NEGRO); if (q.edad < tune.ar_r_warn + 0.5) for (let i = -7; i < 7; i++) { const e = (i + p) * 3, x = q.x + s * e, z = q.z + c * e; for (const l of [-1, 1]) T.cinta(x, 0.09 + capa * 0.02, z, x - s * 0.8 + c * l * w * 0.6, 0.09 + capa * 0.02, z - c * 0.8 - s * l * w * 0.6, 0.24 + g, 0.24 + g, capa ? CLARO.green : NEGRO); } }
+      for (const b of q.buses) { const e = lerp(b.ps, b.s, a); if (Math.abs(b.s) < q.L && ng < 14) guaguaMesh.setMatrixAt(ng++, _m.compose(_p.set(q.x + s * e, Math.abs(Math.sin(e * 0.9)) * 0.1, q.z + c * e), _q.setFromEuler(_e.set(0, q.yaw, Math.sin(e * 0.7) * 0.03)), _s.setScalar(1))); } }
     if (q.tipo === 'altar' && nv < 3) { luz = luz || q; _m.compose(_p.set(q.x, -2.4 * (1 - k), q.z), _q.setFromEuler(_e.set(0, Math.atan2(-CF.x, -CF.z), 0)), _s.setScalar(1)); altarMesh.setMatrixAt(nv, _m); vivoMesh.setMatrixAt(nv++, _m);
       const p = (t * 0.9) % 1, r = 1 + p * 2; for (const capa of [0, 1]) T.banda(q.x, 0.1 + capa * 0.02, q.z, 0, TAU, () => r + (capa ? 0 : BORDE), () => r - 0.16 * (1 - p) - (capa ? 0 : BORDE), capa ? CLARO.blue : NEGRO); } // on the air
     if (q.tipo === 'noches') { luz = luz || q; const p = 1 - q.t / q.total; for (const capa of [0, 1]) for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + p * p * 9, r = lerp(q.r, 0.5, p), x = q.x + Math.sin(g) * r, z = q.z + Math.cos(g) * r, g2 = g - 0.5, X = q.x + Math.sin(g2) * (r + 0.7), Z = q.z + Math.cos(g2) * (r + 0.7);
       T.cinta(X, 0.5, Z, x, 0.7, z, capa ? 0.05 : 0.1, capa ? 0.34 : 0.4, capa ? CLARO.blue : NEGRO); T.mancha(x, 0.7, z, 8, 0, () => (capa ? 0.24 : 0.24 + BORDE), capa ? TINT.white : NEGRO, 0.2 + capa * 0.02); } }
   }
-  alambreMesh.count = na; altarMesh.count = vivoMesh.count = nv; alambreMesh.instanceMatrix.needsUpdate = altarMesh.instanceMatrix.needsUpdate = vivoMesh.instanceMatrix.needsUpdate = true;
+  gomaMesh.count = na; guaguaMesh.count = ng; altarMesh.count = vivoMesh.count = nv; gomaMesh.instanceMatrix.needsUpdate = guaguaMesh.instanceMatrix.needsUpdate = altarMesh.instanceMatrix.needsUpdate = vivoMesh.instanceMatrix.needsUpdate = true;
   if (luz) { fireL.intensity = 13 * Math.min(1, luz.t * 2) * (0.85 + Math.sin(t * 31) * 0.15); fireL.position.set(luz.x, 3, luz.z); }
 }
 function dibujarHeroe(a) { // what he carries: souls that testify, a cold bottle, a strike with no end, the ovation
