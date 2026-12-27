@@ -179,7 +179,7 @@ window.CONFIG = {
   he_d_dist: { value: 3.6, min: 1, max: 12, step: 0.2 },
 
   // --- Mago, El Gurú Pedrito
-  ma_hp: { value: 100, min: 20, max: 400, step: 5 }, // life
+  ma_hp: { value: 115, min: 20, max: 400, step: 5 }, // life
   ma_speed: { value: 6.3, min: 3, max: 12, step: 0.1 }, // units/s
   ma_melee_range: { value: 2.3, min: 1, max: 6, step: 0.1 }, // units, from the middle of the body
   ma_melee_damage: { value: 15, min: 1, max: 100, step: 1 },
