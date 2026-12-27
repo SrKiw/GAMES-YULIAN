@@ -84,21 +84,22 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
 
     // The ink falls on whatever lies behind an edge: thick round a body, with its gang's colour
     // outside it, and thinner between the limbs of one body.
-    int tinta = -1, r = raya.x + 2; float z0 = hondo(at), cerca = 1e3;
+    bool clarea = false; int tinta = -1, r = raya.x + 2; float z0 = hondo(at), cerca = 1e3;
     if (yo >= 0 || lit < 1.) for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) {
       int d2 = x * x + y * y; if (d2 == 0 || d2 > r * r) continue;
-      ivec2 q = clamp(at + ivec2(x, y), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, q, 0).a); if (el < 0 || el == yo) continue;
+      ivec2 q = clamp(at + ivec2(x, y), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, q, 0).a); if (el < 0 || el == yo || (el & 7) == 0) continue; /* edge 0: a ghost has no line */
       int suya = el >> 3 & 15; float dz = z0 - hondo(q); // above 0: the neighbour is in front
       if (yo < 0 || (el >> 7) != (yo >> 7)) { if (dz > (yo < 0 ? -.7 : .02) && float(d2) < cerca) { int e = d2 <= raya.x * raya.x ? 0 : d2 <= (raya.x + 1) * (raya.x + 1) ? el & 7 : (el & 7) == 7 ? 8 : -1; if (e >= 0) { cerca = float(d2); tinta = e; } } }
-      else if (d2 <= raya.y * raya.y && suya != 15 && mia != 15 && suya != mia && (abs(dz) < .1 ? suya > mia : dz > 0.)) { tinta = 0; cerca = 0.; }
+      else if (cerca > 0. && suya != 15 && mia != 15 && suya != mia) { /* one dot between two pieces of a body, more where one stands clear of the other; black on black the line turns pale, as in the prints */ int w = raya.y + (dz > .16 ? 1 : 0); if (d2 <= w * w && (raya.x > 3 || abs(dz) > .045 || (suya == 3 || mia == 3)) && (abs(dz) < .1 ? suya > mia : dz > 0.)) { if (raw.r < .2 && texelFetch(tex, q, 0).r < .2) { if (raya.x > 3 && d2 <= raya.y * raya.y) clarea = true; } else { tinta = 0; cerca = 0.; } } }
     }
     if (tinta >= 0) { gl_FragColor = vec4(tinta == 8 ? suyo : filo[tinta], 1.); return; }
+    if (clarea) { gl_FragColor = vec4(tono(.7, .6, 1), 1.); return; }
     if (yo >= 0) { // a body brings its tone, hue and saturation ready made, so no light moves it to another family
       if (mia == 15) { gl_FragColor = vec4(raw.rgb / max(1., max(raw.r, max(raw.g, raw.b))), 1.); return; } // a flame, an eye
       // a hard light from behind, on the right: it runs along the edge of every limb, in the colour of his flare or his gang
-      int w = (raya.x + 1) / 2; bool luz = false;
+      int w = raya.x > 3 ? 2 : 1; bool luz = false;
       for (int i = 1; i <= w && !luz; i++) for (int j = 0; j < 2; j++) { ivec2 p = clamp(at + ivec2(i, j * i), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, p, 0).a); float dz = hondo(p) - z0; if (el != yo && (el < 0 || (el >> 3 & 15) != 15) && (el < 0 || (el >> 3) != (yo >> 3)) && dz > (el < 0 || (el >> 7) != (yo >> 7) ? .12 : (yo & 7) >= 6 ? 1e3 : .3)) luz = true; } // the heroes keep it for their outline: inside their black there is nothing
-      int bajo = marca(texelFetch(tex, max(at - ivec2(0, 2), ivec2(0)), 0).a); if (luz && bajo >= 0 && (bajo >> 7) == (yo >> 7)) { /* never under a sole */ vec3 o = (yo & 7) >= 6 ? orilla[yo >> 7 & 15] : mix(filo[yo & 7], vec3(1., .93, .8), .3); gl_FragColor = vec4(o, 1.); return; }
+      int bajo = marca(texelFetch(tex, max(at - ivec2(0, 2), ivec2(0)), 0).a), junto = marca(texelFetch(tex, max(at - ivec2(3, 0), ivec2(0)), 0).a), lejos = raya.x > 3 ? -1 : marca(texelFetch(tex, min(at + ivec2(7, 0), ivec2(res) - 1), 0).a); if (luz && bajo >= 0 && (bajo >> 7) == (yo >> 7) && (junto >> 7) == (yo >> 7) && (lejos < 0 || (lejos >> 7) != (yo >> 7))) { /* never under a sole */ vec3 o = (yo & 7) >= 6 ? orilla[yo >> 7 & 15] : mix(filo[yo & 7], vec3(1., .93, .8), .3); gl_FragColor = vec4(o, 1.); return; }
       float k = floor(raw.r * 5. + .001); gl_FragColor = vec4(tono(raw.g, min(raw.b * viveza, 1.), int(k)) * (.84 + .32 * (raw.r * 5. - k)), 1.); return; }
 
     vec3 P = wpos(vUv);
@@ -120,7 +121,7 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
     }
     vec3 halo = texture2D(glow, vUv).rgb * bloomK; c += halo; own += halo;
     vec2 q = vUv - .5; c *= 1. - dot(q, q) * .75;
-    vec3 herida = vec3(.55, .01, .03) * pain * smoothstep(.16, .55, dot(q, q) * 1.6); c += herida; own += herida;
+    if (b < min(pain, 1.) * .8 * smoothstep(.41, .52, max(abs(q.x), q.y))) c = own = vec3(.3, .006, .018); /* a wound: red dots that come in from the sides and the top and thin out; the bottom is where the player reads his life */
     vec3 g = pow(max(own, 0.), vec3(.4545)); float mx = max(g.r, max(g.g, g.b)), d = mx - min(g.r, min(g.g, g.b)), m = mix(.5, b, dith);
     float h = d < 1e-4 ? .7 : fract((mx == g.r ? (g.g - g.b) / d : mx == g.g ? 2. + (g.b - g.r) / d : 4. + (g.r - g.g) / d) / 6.);
     h = h > .075 && h < .17 ? .121 : floor(h * 24. + m) / 24.; // two dozen hues; gold is one of them, so firelight never slides into a gang's orange
@@ -248,7 +249,7 @@ function draw3D(o = {}) {
     for (const w of [1, 2.2]) { blurPass.uniforms.tex.value = rtA.texture; blurPass.uniforms.dir.value.set(w / rtA.width, 0); blit(blurPass, rtB); blurPass.uniforms.tex.value = rtB.texture; blurPass.uniforms.dir.value.set(0, w / rtA.height); blit(blurPass, rtA); }
   }
   u.suyo.value.copy(HEX_HEROE[me.cls] || HEX_HEROE.sword);
-  const raya = clamp(Math.round(LH / viewH * 0.09), 1, 4); u.raya.value.set(raya, Math.max(1, raya - 1)); u.res.value.set(LW, LH); // the line keeps its weight when the camera comes closer
+  const raya = clamp(Math.round(LH / viewH * 0.09), 1, 4); figU.uFino.value = raya > 3 ? 0.62 : 0.86; u.raya.value.set(raya, clamp(Math.round(LH / viewH * 0.02), 1, 2)); u.res.value.set(LW, LH); // the line keeps its weight when the camera comes closer
   u.ext.value.set(halfW, halfH); u.hero.value.set(hx, 0, hz); u.time.value = t; u.dith.value = tune.dither; u.expo.value = tune.exposure; u.viveza.value = CONFIG.fx_color ? tune.fx_color : 1; u.dawn.value = dawn; u.pain.value = fxs.pain;
   u.aoK.value = CHEAP ? 0 : tune.fx_ao; u.fogK.value = tune.fx_fog; u.bloomK.value = bloom;
   blit(finalPass, null);

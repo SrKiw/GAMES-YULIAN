@@ -188,3 +188,16 @@ function colmado(x, z, yaw = 0) {
   pon(p, lam); pon([P('ball', [0.2, 0.26, 0.2], [0.1, 2.08, 0.5], '#ffd27a')], glowMat); const luz = new THREE.PointLight(0xffd48a, 7, 7, 1.5); luz.position.set(0.1, 2.0, 0.9); g.add(luz);
   g.position.set(x, 0, z); g.rotation.y = yaw; world.add(g); solidos.push({ x, z, r: 2.1, ver: v => { g.visible = v; } }); for (const c of canes) if (Math.hypot(c.x - x, c.z - z) < 3.6) c.casa = true; ponerLimite(limite); return g;
 }
+
+// The plane they fell out of, for the story: avionCaido(x, z, yaw) lays it down and gives back its group.
+function avionCaido(x, z, yaw = 0) {
+  const g = new THREE.Group(), p = [], deja = [0.2, -0.35, 0.1, -0.15, 0.4, -0.3, 0.15, 0.3, -0.2, 0.05, -0.4, 0.25];
+  for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU, s = Math.sin(a), c = Math.cos(a), claro = i % 6 === 2 || i % 6 === 3; if (i === 5 || i === 6) continue; // sheet by sheet, and some of them gone
+    p.push(P('box', [0.86, 0.1, 6.4 + deja[i] * 2], [s * 1.6, 1.35 + c * 1.6, deja[i]], claro ? '#d8d2ff' : i % 2 ? '#8f86c8' : '#7a70b4', [0, 0, -a])); if (claro) for (let j = 0; j < 5; j++) p.push(P('box', [0.06, 0.34, 0.42], [s * 1.66, 1.35 + c * 1.6, -2 + j], '#1a1438', [0, 0, Math.PI / 2 - a])); }
+  for (const zc of [-2.6, -0.9, 0.9, 2.6]) for (let i = 0; i < 12; i++) if (i !== 5 && i !== 6) { const a = (i + 0.5) / 12 * TAU; p.push(P('box', [0.9, 0.16, 0.14], [Math.sin(a) * 1.5, 1.35 + Math.cos(a) * 1.5, zc], '#3a2f66', [0, 0, -a])); }
+  p.push(P('box', [4.6, 0.16, 1.7], [3.6, 0.7, 0.6], '#8f86c8', [0, 0.24, -0.26]), P('box', [1.9, 0.12, 1.3], [-3.0, 0.4, -1.2], '#7a70b4', [0.1, -0.5, 0.3]), P('box', [0.16, 2.6, 1.5], [0, 3.6, -3.3], '#8f86c8', [-0.4, 0, 0.1]), P('box', [2.8, 0.12, 0.9], [0, 2.9, -3.7], '#7a70b4', [0, 0, 0.12]), P('box', [0.18, 0.5, 1.3], [0, 4.2, -3.5], '#ffb03a', [-0.4, 0, 0.1]),
+    P('cyl', [0.9, 1.4, 0.9], [4.4, 0.5, 1.7], '#4a3e80', [Math.PI / 2, 0.24, 0]), P('box', [0.2, 2.3, 0.06], [4.7, 0.6, 2.46], '#a893e0', [0.1, 0, 0.7]), P('box', [0.9, 0.6, 0.7], [-1.9, 0.3, 3.8], '#3f7f6a', [0, 0.5, 0]), P('box', [0.8, 0.5, 0.6], [-1.0, 0.25, 4.6], '#2c5f58', [0, -0.3, 0.1]), P('leaf', [2.4, 2.6, 1], [1.4, 0.1, 4.2], '#d8d2ff', [1.35, 0.6, 0]));
+  const m = new THREE.Mesh(geo(p), lamD); m.castShadow = true; m.receiveShadow = true; const f = new THREE.Mesh(geo([P('cone', [0.5, 0.9, 0.5], [4.5, 0.9, 2.2], '#ff9a3a'), P('cone', [0.3, 0.6, 0.3], [4.1, 0.9, 2.3], '#ffd27a')]), glowMat), luz = new THREE.PointLight(0xffb45a, 9, 9, 1.5); luz.position.set(4.4, 2, 2.4); g.add(m, f, luz);
+  g.position.set(x, 0, z); g.rotation.y = yaw; world.add(g); const s = Math.sin(yaw), c = Math.cos(yaw); for (const [a, b, r] of [[0, 2, 1.8], [0, 0, 1.8], [0, -2.2, 1.8], [4, 0.9, 1.5]]) solidos.push({ x: x + a * c + b * s, z: z - a * s + b * c, r, ver: v => { g.visible = v; } });
+  for (const k of canes) if (Math.hypot(k.x - x, k.z - z) < 5.4) k.casa = true; ponerLimite(limite); return g;
+}
