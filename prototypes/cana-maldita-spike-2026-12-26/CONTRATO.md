@@ -152,3 +152,34 @@ nivelActual = { n, nombre, rondas }, ronda = { n, de, faltan, pausa }
 // Figuras, en mundo.js
 let limite = 34              // media anchura jugable; Rondas la cambia con ponerLimite(n), Combate frena en ella
 ```
+
+## Tercera tanda: palabras de la persona (canon)
+
+**Historia.** «El presidente de la empresa fue engañado por una entidad cósmica, haciéndose pasar por el diablo.
+El presidente estaba intentando revivir a su hija, que resulta ser la reencarnación de una doncella que era
+cortejada por Drácula. La entidad hace que cree un virus que afecta el mundo; el juego transcurre 5 años después.»
+
+**Modos.** «El modo de oleadas es el juego principal pero quiero un modo historia de niveles similares a Hades, con la
+misma mecánica de morir, volver a un lobby y ir mejorando poco a poco.» Cada personaje con variaciones de armas (efectos
+y sinergias) y skins. Un lugar donde inyectarse el virus: versión mutada de sí mismo que «maldice» esa run. Algunos
+jefes se vuelven aliados; otros no, son mutaciones o aberraciones cósmicas que revelan que hay más allá de lo que se ve.
+Antes de cada run eliges personaje: ese es el protagonista y los demás, secuaces; la historia avanza igual. Intro: los
+cuatro caen de un avión. Un diseñador de niveles, aunque las runs de historia sean procedurales.
+
+**Personas.** Balaguer, fantasma que guía en el lobby. Trujillo, mutado en zombi, es un jefe con soldados especiales
+y la habilidad «Río Rojo», un cono de agua con sangre y cadáveres; odia a Aguesto. Rudecindo estudiaba Filosofía y es
+fanático de Balaguer; es amigo de un dirigente del transporte. Es «La Masa» Pérez, con comillas. La banda sonora, en la
+ficción, es de «La Autoridad de la Cosa Irrevocablemente Juzgada».
+
+**Reglas para lo delicado.** Balaguer y Trujillo son figuras históricas muertas: van con su nombre. Nadie vivo lleva
+su nombre ni se le parece de forma identificable: el dirigente y su sindicato son inventados («Fenatranque»). La sátira
+es contra el poder, nunca contra las víctimas: los cuerpos del Río Rojo no hablan, no son chiste, no dejan botín y el
+juego no dice quiénes son. Ninguna voz imita a una persona real.
+
+| Pieza | Lo suyo en esta tanda |
+|---|---|
+| Combate | piedras de ex alumnos de la UASD (`oficio 'honda'`); `'bachatero'` y `'dembow'` (pistola); E de Rudecindo: muralla de gomas; R de Rudecindo: el dirigente manda sus guaguas; grito «¡OH SÍ, HERMANO!» al llegar a 90 de ovación; `sfx.grunido(cls)` |
+| Figuras | los cuatro héroes según sus láminas (en curso); brazo raro de La Masa; ciguapa; cuerpos de `honda`, `bachatero` y `dembow`; más separación entre personajes y ambiente |
+| Interfaz | un solo sistema de letra y paneles; descripción al pasar el cursor por las habilidades; elegir personaje: el elegido sobresale y gruñe; «La Masa» Pérez |
+| Historia | canon nuevo en historia.md, hojas y voces; `modo-historia.md` |
+| Integración | ritmo de niveles (mejoras.js), juntar y probar |

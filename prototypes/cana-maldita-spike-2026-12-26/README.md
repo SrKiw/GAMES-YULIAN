@@ -2,26 +2,37 @@
 <!-- Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito? -->
 <!-- Date: 2026-12-26 -->
 
-# Caña Maldita: prueba rápida (spike)
+# Caña Maldita
 
-**Hipótesis.** Masacrar una horda frenética con los controles de League of Legends es divertido.
+Prueba jugable en el navegador. Descarga la carpeta y haz doble clic en `index.html`: funciona sin conexión y
+sin instalar nada. No hay pasos de compilación: el código que lees es el que se ejecuta.
 
-**Cómo se ejecuta.** Doble clic en `index.html`. Funciona sin conexión y sin instalar nada.
-Los valores de ajuste están en `config.js`.
+## Dónde está cada cosa
 
-**Estado.** En curso: construida y comprobada, falta que la juegue una persona.
+| Quiero ver o cambiar | Fichero |
+|---|---|
+| Números: vida, daño, esperas, velocidad | `config.js` (guarda, recarga la página y ya está) |
+| Habilidades de los cuatro personajes | `js/clases.js` |
+| Enemigos, golpes, grupos, disparos | `js/combate.js` |
+| Rondas, niveles, dificultad, revivir | `js/rondas.js` |
+| Experiencia, cartas y el Guali | `js/mejoras.js` (el ritmo de niveles es `SUBIR`, al principio) |
+| Cuerpos y animaciones | `js/figuras.js` |
+| Campo, plantas, límites | `js/mundo.js` |
+| Luz, trama de puntos, color | `js/motor.js` |
+| Destellos y sonidos | `js/efectos.js`, `js/base.js` |
+| Pantallas e indicadores | `js/interfaz.js`, `js/juego.js` |
+| Todo lo que se dice o se lee | `js/voces.js`, `js/fichas.js` |
+| Historia y personajes | `historia.md`, `personajes/` |
+| Láminas | `arte/` |
+| Lo que ha pedido la persona y quién hace cada parte | `CONTRATO.md` |
 
-**Qué hay.** Un héroe (el Machetero), tres enemigos (cañero, ciguapa y bacá), seis teclas y una
-noche de 3:30. El fuego de la `E` explota si le disparas con la `W`.
+## Estado
 
-**Qué no hay.** Las otras tres clases, botín y runas, mapa de salas con portales, descenso, pactos,
-jefe final y mejoras permanentes.
+En curso. **Hipótesis:** masacrar una horda frenética con los controles de League of Legends es divertido.
+Jugada por la persona el 27 de diciembre; pide seguir y ampliar (sección «Tercera tanda» de `CONTRATO.md`).
+Todavía no ha dicho si la hipótesis se cumple.
 
-**Hallazgos**
+**Motor.** Sigue en el navegador. Se revisa si el juego va lento en un ordenador normal, o antes de publicar en Steam.
 
-- Diversión: pendiente de jugarla.
-- Motor: si convence, el juego completo se escribe de nuevo en Godot 4.7.2, no se traslada este código.
-- Efectos comparados uno a uno con el dither puesto. Se quedan: procedural noise, normal mapping,
-  roughness map, ambient occlusion, soft directional shadows, volumetric fog (sin rayos de luz),
-  emissive bloom y ACES filmic tone mapping. Fuera: clear coat (cambiaba como mucho el 0,016 % de los
-  puntos), y sin probar, high poly mesh, planar reflection y motion blur.
+**Efectos.** Se quedan: procedural noise, normal mapping, roughness map, ambient occlusion, soft directional
+shadows, volumetric fog, emissive bloom y ACES filmic tone mapping. Fuera: clear coat, que no se veía con la trama.

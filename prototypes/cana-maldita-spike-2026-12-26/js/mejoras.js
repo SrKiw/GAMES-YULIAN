@@ -20,11 +20,11 @@ function gancho(nombre, dato) { let r; for (const f of GANCHOS[nombre]) r = f(da
 {
 // ---- Numbers of the run. Each object carries its own in its row of the table. ----------------
 const JORNAL = { z: 1, c: 8, b: 25, espera: 0.25, tira: 60, caben: 150 }; // what a body pays; its flame hangs a moment, then flies to him
-const SUBIR = { base: 5, recta: 3.5, curva: 1.5, vida: 6, radio: 5.5, empuje: 17, luz: 0.22, gracia: 0.6 }; // a night of 3:30 gives 10 to 15 levels
+const SUBIR = { base: 45, recta: 20, curva: 0.8, vida: 6, radio: 5.5, empuje: 17, luz: 0.22, gracia: 0.6 }; // about one card a round: slow at first, so each choice is felt
 const MANO = { entra: 0.35, sale: 0.22, // s; the cards never hold the hand back longer
-  peso: { comun: 56, rara: 26, reliquia: 7, clase: 13, pacto: 5 }, pactoDesde: 5, reliquias: [6, 10, 14], // these levels always bring a relic
+  peso: { comun: 56, rara: 26, reliquia: 7, clase: 13, pacto: 5 }, pactoDesde: 4, reliquias: [5, 9, 13], // these levels always bring a relic
   seca: 8, suerte: 6, secas: 2, afin: 1.6 }; // each hand with nothing rare makes the next one richer; after two, a rare one is certain
-const GUALI = { niveles: [4, 8, 12] }; // on these he comes instead of the cards
+const GUALI = { niveles: [3, 7, 11] }; // on these he comes instead of the cards
 const VEL_TOPE = 1.7; // speed never multiplies past this: beyond it the hero outruns the picture
 
 empezarMejoras = () => {
