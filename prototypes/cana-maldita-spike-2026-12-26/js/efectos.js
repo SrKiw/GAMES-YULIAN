@@ -301,6 +301,7 @@ function dibujarCampos(a) {
     if (q.tipo === 'sal') for (const [r, w] of [[q.r, 0.2], [q.r * 0.74, 0.09]]) { // two rings and nine marks, poured by hand
       for (const capa of [0, 1]) { T.banda(q.x, y + capa * 0.02, q.z, 0, TAU, (s, i) => r + (capa ? 0 : BORDE), (s, i) => r - (w * (0.6 + roto((i % 52) + q.id) * 0.8)) * k - (capa ? 0 : BORDE), capa ? TINT.salt : NEGRO);
         if (w > 0.1) for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + q.id, u = Math.sin(g), v = Math.cos(g), b = capa ? 0 : BORDE * 2; T.cinta(q.x + u * q.r * 0.78, y + capa * 0.02, q.z + v * q.r * 0.78, q.x + u * q.r * 0.95, y + capa * 0.02, q.z + v * q.r * 0.95, 0.1 * k + b, 0.16 * k + b, capa ? TINT.blue : NEGRO); } } }
+    if (PINTA_SUELO[q.tipo]) PINTA_SUELO[q.tipo](T, q, k, t);
     if (q.tipo === 'gomas') { if (q.arde) luz = luz || q; const golpe = q.vivas < q.cols * 2 ? Math.sin(t * 40) * 0.05 : 0; for (let i = 0; i < q.vivas && na < T_GOMAS; i++) { const [x, y0, z] = sitioGoma(q, i); gomaMesh.setMatrixAt(na++, _m.compose(_p.set(x + golpe * roto(i), y0, z), _q.setFromEuler(_e.set(0, i * 1.7, 0)), _s.setScalar(1))); } }
     if (q.tipo === 'carril') { const s = q.dx, c = q.dz, w = q.wide, fin = Math.min(1, q.t * 3), p = (t * 1.6) % 1; // the lane: two edges, and arrows running the way they come
       for (const capa of [0, 1]) { const g = capa ? 0 : 0.1; for (const l of [-w, w]) T.cinta(q.x - s * q.L + c * l, 0.09 + capa * 0.02, q.z - c * q.L - s * l, q.x + s * q.L + c * l, 0.09 + capa * 0.02, q.z + c * q.L - s * l, 0.13 * fin + g, 0.13 * fin + g, capa ? CLARO.green : NEGRO); if (q.edad < tune.ar_r_warn + 0.5) for (let i = -7; i < 7; i++) { const e = (i + p) * 3, x = q.x + s * e, z = q.z + c * e; for (const l of [-1, 1]) T.cinta(x, 0.09 + capa * 0.02, z, x - s * 0.8 + c * l * w * 0.6, 0.09 + capa * 0.02, z - c * 0.8 - s * l * w * 0.6, 0.24 + g, 0.24 + g, capa ? CLARO.green : NEGRO); } }
@@ -314,7 +315,7 @@ function dibujarCampos(a) {
   if (luz) { fireL.intensity = 13 * Math.min(1, luz.t * 2) * (0.85 + Math.sin(t * 31) * 0.15); fireL.position.set(luz.x, 3, luz.z); }
 }
 function dibujarHeroe(a) { // what he carries: souls that testify, a cold bottle, a strike with no end, the ovation
-  const T = tintaMundo, x = lerp(me.px, me.x, a), z = lerp(me.pz, me.z, a), t = fxs.time;
+  const T = tintaMundo, x = lerp(me.px, me.x, a), z = lerp(me.pz, me.z, a), t = fxs.time; pintarArmas(T, t);
   if (me.novena > 0 && me.cls === 'mage') { const n = Math.round(clamp(me.novena / tune.ma_novena, 0, 1) * 9); for (const capa of [0, 1]) for (let i = 0; i < n; i++) { const g = i / 9 * TAU + t * (me.gratis ? 5 : 1.6), r = 1.35, y = 1.7 + Math.sin(t * 3 + i) * 0.15; T.mancha(x + Math.sin(g) * r, y, z + Math.cos(g) * r, 6, 0, () => (me.gratis ? 0.14 : 0.1) + (capa ? 0 : BORDE * 0.8), capa ? me.gratis ? TINT.white : TINT.blue : NEGRO, 0.05 + capa * 0.02); } }
   if (me.emboscada > 0) for (const capa of [0, 1]) for (let i = 0; i < 3; i++) { const g = t * 7 + i / 3 * TAU; T.banda(x, 0.12 + capa * 0.02, z, g, g + 1.5, () => 1.15 + (capa ? 0 : BORDE), s => 1.15 - 0.22 * s - (capa ? 0 : BORDE), capa ? TINT.green : NEGRO); }
   if (me.aim) ring(x, z, alcanceTiro(), [0.45, 0.4, 0.62]); // [A]: how far the shot goes, besides how far the blade does

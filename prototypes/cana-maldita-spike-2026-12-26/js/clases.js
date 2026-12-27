@@ -129,7 +129,7 @@ const TECLAS = {
   mage: {
     KeyQ: { key: 'Q', cd: () => tune.ma_q_cd, go() { // Cadena de oración: forward it to seven
       const a = aim(); face(a); hace('Q', 0.32, 0.08); sfx.cadena(); const R = tune.ma_q_range * MUL('alcance'); let f = null, best = 1e9;
-      for (const v of foes) { if (!alive(v) || v.hid || near(v) - v.hr > R) continue; const k = Math.hypot(v.x - a.x, v.z - a.z) + near(v) * 0.15; if (k < best) { best = k; f = v; } }
+      for (const v of foes) { if (!alive(v) || v.hid || near(v) - v.hr > R) continue; const k = Math.hypot(v.x - a.x, v.z - a.z) + near(v) * 0.15 - (v.marca > state.t ? 6 : 0); if (k < best) { best = k; f = v; } }
       const c = { x: me.x + a.dx * 0.6, y: 2.4, z: me.z + a.dz * 0.6, sig: f, quedan: Math.round(tune.ma_q_jumps + SUM('proyectiles') * 2), hit: new Set(), wait: 0, pop: null, peso: 1.4 };
       if (f) cadenas.push(c); else eslabon(c.x, c.y, c.z, me.x + a.dx * Math.min(a.d, R), 0.1, me.z + a.dz * Math.min(a.d, R));
     } },
@@ -160,6 +160,7 @@ function recargar() { // a mark runs along the bar: [Space] inside the golden st
 function pulsoRecarga() { // [Space]
   if (me.cls !== 'archer' || me.emboscada > 0) return; const r = me.recarga; if (!r) { if (!recargar()) sfx.no(); return; }
   if (r.fallo || r.t < 0.15) return; const k = r.t / r.dur; horde.did.recarga = true; // a press the instant it began by itself was meant to begin it
+  if (k >= r.a && k <= r.b && me.arma === 'doble' && !r.una) { const w = r.b - r.a, a = lerp(0.42, 0.88 - w, rng()); Object.assign(r, { una: true, t: 0, dur: r.dur * 0.75, a, b: a + w }); sfx.lista(); pop(me.x, 3.9, me.z, 'Una. Falta otra', '#a8ff9a', 24); return; } // the double magazine: both, or neither
   if (k >= r.a && k <= r.b) { me.recarga = null; me.balas = me.cargador; me.rapido = true; me.veloz = Math.min(3, me.veloz + 1); me.velozT = tune.ar_light_time; horde.did.perfecta = true; sfx.cumlaude(me.veloz); pop(me.x, 3.9, me.z, '¡Cum laude!', '#a8ff9a', 28); burst(me.x, 0.5, me.z, 26, 5, TINT.green, 0.09, 5, 0.6); fxs.flash = Math.max(fxs.flash, 6); flash.position.set(me.x, 2, me.z); }
   else { r.fallo = true; r.dur += tune.ar_jam; sfx.repite(); pop(me.x, 3.9, me.z, 'A repetir la materia', '#b5a8c8', 21); }
 }
@@ -172,7 +173,7 @@ function ovacion() { // full: it goes off by itself
   sfx.ovacion(); shake(0.6); blastLight(me.x, me.z, 16); if (!(state.t - me.gritoT < 2)) pop(me.x, 4.2, me.z, '¡Ovación!', '#e6c8ff', 32); /* his shout is still up: one word at a time */ burst(me.x, 2, me.z, 40, 6, TINT.violet, 0.1, 8, 0.9, 10); burst(me.x, 2, me.z, 20, 6, TINT.gold, 0.1, 8, 0.9, 10);
 }
 function recursos(dt) { // everything that runs out on its own
-  const m = me; m.cargador = Math.max(1, tune.ar_mag + SUM('cargador')); m.balas = Math.min(m.balas, m.cargador);
+  const m = me; m.cargador = Math.max(1, tune.ar_mag + SUM('cargador')) * (m.arma === 'doble' ? 2 : 1); m.balas = Math.min(m.balas, m.cargador);
   if (m.recarga) { m.recarga.t += dt; if (m.recarga.t >= m.recarga.dur) { m.recarga = null; m.balas = m.cargador; sfx.lista(); } }
   if (m.velozT > 0 && (m.velozT -= dt) <= 0) m.veloz = 0; m.emboscada = Math.max(0, m.emboscada - dt); if (m.cls === 'archer' && m.balas <= 0 && !m.recarga && m.emboscada <= 0) recargar();
   if (m.jumoT > 0 && (m.jumoT -= dt) <= 0) { m.jumo = Math.max(0, m.jumo - 1); m.jumoT = m.jumo ? tune.sw_jumo_time * 0.4 : 0; } // it wears off one beer at a time
@@ -204,7 +205,7 @@ const EN_SUELO = {
       if (n) { sfx.golpe(n, 3.5); pausa(q, n, 2); shake(0.4); empujon(s, k, 0.12); } }
   },
   altar(q, dt) { // it goes live, and the blessings go out on their own
-    if ((q.disparo -= dt) > 0) return; let f = null, bd = q.r; for (const v of foes) { if (!alive(v) || v.hid) continue; const d = Math.hypot(v.x - q.x, v.z - q.z) - v.hr; if (d < bd) { bd = d; f = v; } } if (!f) return; q.disparo = tune.ma_e_period / MUL('cadencia');
+    if ((q.disparo -= dt) > 0) return; let f = null, bd = q.r; for (const v of foes) { if (!alive(v) || v.hid) continue; const d = Math.hypot(v.x - q.x, v.z - q.z) - v.hr, e = v.marca > state.t ? d - 50 : d; if (d < q.r && e < bd) { bd = e; f = v; } } if (!f) return; q.disparo = tune.ma_e_period / MUL('cadencia');
     tirar('bendicion', Math.atan2(f.x - q.x, f.z - q.z) + (rng() - 0.5) * 0.9, { x: q.x, z: q.z, boca: 2.7, sale: 0, v: 13, r: 0.26, queda: q.r * 1.6, dano: fuerza(tune.ma_e_damage, 'E'), empuje: 5, peso: 0.8, perfora: 0, busca: 11, presa: f.id, tipoGolpe: 'E' }); sfx.bendicion();
   },
   noches(q, dt) { // draws them in, lets them go

@@ -33,12 +33,12 @@ const LIBRETA = [ // what the Sra. Mechi writes down; its names are in dialogos.
 
 // ---- What is remembered. If the browser will not keep it, the game goes on without and says so once --------------------------
 let modo = params.get('modo') === 'historia' ? 'historia' : 'oleadas', viaje = null, avisoGuardar = '', avisado = false;
-const LLAVE = 'cana-maldita-historia', NUEVO = () => ({ version: 1, fichas: 0, bajadas: 0, hechos: {}, mejoras: {}, ultimo: 'sword', semilla: Number(params.get('seed')) || Math.floor(Date.now() / 1000) % 100000 });
+const LLAVE = 'cana-maldita-historia', NUEVO = () => ({ version: 1, fichas: 0, bajadas: 0, hechos: {}, mejoras: {}, armas: {}, puestas: {}, ultimo: 'sword', semilla: Number(params.get('seed')) || Math.floor(Date.now() / 1000) % 100000 });
 let guardado = NUEVO();
 function noGuarda() { if (!avisado) { avisado = true; avisoGuardar = 'Este navegador no deja guardar: lo que ganes dura hasta que cierres la página.'; } }
 function cargar() { // whatever is not what it should be is put right, never trusted
   try { const v = JSON.parse(localStorage.getItem(LLAVE) || 'null'), b = NUEVO(), n = x => (Number.isFinite(x) && x > 0 ? Math.floor(x) : 0); if (!v || v.version !== 1) return;
-    const m = v.mejoras || {}; guardado = { ...b, fichas: n(v.fichas), bajadas: n(v.bajadas), semilla: Number(params.get('seed')) || n(v.semilla) || b.semilla, hechos: v.hechos && typeof v.hechos === 'object' ? v.hechos : {}, mejoras: Object.fromEntries(LIBRETA.map(l => [l.id, Math.min(l.precio.length, n(m[l.id]))])), ultimo: CLASES[v.ultimo] ? v.ultimo : 'sword' };
+    const m = v.mejoras || {}; guardado = { ...b, fichas: n(v.fichas), bajadas: n(v.bajadas), semilla: Number(params.get('seed')) || n(v.semilla) || b.semilla, hechos: v.hechos && typeof v.hechos === 'object' ? v.hechos : {}, mejoras: Object.fromEntries(LIBRETA.map(l => [l.id, Math.min(l.precio.length, n(m[l.id]))])), armas: Object.fromEntries(Object.keys(VARIANTES).filter(k => (v.armas || {})[k]).map(k => [k, 1])), puestas: Object.fromEntries(Object.keys(CLASES).filter(c => { const a = (v.puestas || {})[c]; return VARIANTES[a] && VARIANTES[a].cls === c && (v.armas || {})[a]; }).map(c => [c, v.puestas[c]])), ultimo: CLASES[v.ultimo] ? v.ultimo : 'sword' };
   } catch { noGuarda(); }
 }
 function guardar() { try { localStorage.setItem(LLAVE, JSON.stringify(guardado)); } catch { noGuarda(); } }
@@ -46,6 +46,9 @@ const sabe = id => !!guardado.hechos[id];
 function hecho(id) { if (!sabe(id)) { guardado.hechos[id] = guardado.bajadas + 1; guardar(); } }
 const mejora = id => guardado.mejoras[id] || 0, precioDe = l => l.precio[mejora(l.id)]; // undefined: there is no more of it
 function comprar(id) { const l = LIBRETA.find(v => v.id === id), p = precioDe(l); if (p === undefined || guardado.fichas < p) return false; guardado.fichas -= p; guardado.mejoras[id] = mejora(id) + 1; guardar(); return true; }
+
+/** The bench: pays for it the first time, and puts it in his hands. '' is the one he fell with. */
+function ponerArma(cls, id) { if (id && !guardado.armas[id]) { const p = VARIANTES[id].precio; if (guardado.fichas < p) return false; guardado.fichas -= p; guardado.armas[id] = 1; } guardado.puestas[cls] = id; guardar(); return true; }
 
 // ---- What people say, one line at a time ------------------------------------------------------------------------------------
 const SUYO = !!INTERFAZ.charla; // the interface has its own box, its own doors and its own counter: then what follows only stands by
@@ -123,7 +126,7 @@ function empezarBajada(propia) { // propia: only the fall brings its own, and it
 function limpiarCampo() { // nothing that was in the air or on the ground goes through a door
   foes = []; shots = []; zones = []; blades = []; tiros = []; barridos = []; ondas = []; campos = []; cadenas = []; grupos = []; tirosEnemigos = []; charcos = [];
   for (const l of mj.llamas) me.xp += l.v * me.mods.xp; Object.assign(mj, { llamas: [], cola: [], charcos: [], fuegos: [], haces: [], rayos: [], chancla: null }); limpiarEfectos(); if (typeof jefe !== 'undefined' && jefe) jefe = null;
-  Object.assign(me, { kx: 0, kz: 0, y: 0, order: null, buf: null, cola: [], golpe: null, wind: 0, dash: 0, lock: 0, savia: 0, embiste: null, chorro: null, caldera: 0, aim: false, hover: 0 }); horde.stop = 0;
+  Object.assign(me, { kx: 0, kz: 0, y: 0, order: null, buf: null, cola: [], golpe: null, wind: 0, dash: 0, lock: 0, savia: 0, vuelo: null, silla: me.silla && { vuela: true }, embiste: null, chorro: null, caldera: 0, aim: false, hover: 0 }); horde.stop = 0;
 }
 function ponerEn(x, z) { Object.assign(me, { x, z }); solid(me, 0.4); me.px = me.x; me.pz = me.z; }
 function entraSala(i) {

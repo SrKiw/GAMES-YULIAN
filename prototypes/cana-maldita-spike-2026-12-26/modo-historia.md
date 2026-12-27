@@ -73,7 +73,7 @@ Una sola historia, guardada como una lista de hechos: «Trujillo cayó una vez»
 
 **Orden de la historia.** Primera vez que cae el presidente: Alba abre los ojos y pregunta quién eres. Segunda: habla. Tercera: pide que le lleves un recado al conde. A partir de ahí aparece la Cuenta. El final llega cuando Alba decide levantarse, no cuando tú ganas.
 
-## 6. Armas: tres variantes por personaje (E; cuáles, P)
+## 6. Armas: tres variantes por personaje (E; cuáles, P). Construidas el 27 de diciembre: `js/armas.js`
 
 El arma de ahora es la de salida. Cada variante cambia un gesto, no un porcentaje. Las cartas citadas ya existen.
 

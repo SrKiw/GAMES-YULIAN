@@ -829,6 +829,7 @@ function drawHero(x, z) {
     if (m.dash > 0) { n = 'dash'; k = 0.4; } else if (m.drink > 0) { n = 'beber'; k = 1 - m.drink / 0.5; } else if (m.swing > 0) { n = m.flip > 0 ? 'm1' : 'm2'; k = 0.34 + 0.66 * (1 - m.swing / 0.2); } else if (m.wind > 0) { n = m.flip > 0 ? 'm2' : 'm1'; k = 0.3 * (1 - m.wind / tune.melee_windup); }
     else if (m.shot > 0) { n = 'tiro'; k = 0.3 + 0.7 * (1 - m.shot / 0.28); } else if (m.mv) n = 'run'; }
   if (n[0] === 'm' && A.a > 0) { const a = A.a, b = Math.max(a + 0.01, A.b || 0.5); k = k < a ? k / a * 0.3 : k < b ? 0.3 + (k - a) / (b - a) * 0.2 : 0.5 + (k - b) / Math.max(0.01, 1 - b) * 0.5; } // the blade crosses exactly when it cuts
+  if (n === 'm3' && m.arma && VARIANTES[m.arma].pose) n = VARIANTES[m.arma].pose;
   if (m.down > 0) { n = 'caido'; k = Math.min(1, m.down * 1.8); }
   let p = n === 'run' ? poseCorre(id, m.walk, _P) : entre(P[n] || P.idle, k);
   if (m.mv && n !== 'run' && P.zancada && (n === 'recarga' || n === 'tiro' || n === 'beber' || n === 'W')) { poseCorre(id, m.walk, _Q); for (let j = 26; j < 36; j++) p[j] = _Q[j]; p[1] += _Q[1]; } // the legs run while the hands work

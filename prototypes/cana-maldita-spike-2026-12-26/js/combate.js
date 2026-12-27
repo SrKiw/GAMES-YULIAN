@@ -13,7 +13,7 @@ let elegida = params.get('clase') || 'sword'; // the class picked on the select 
 const N = k => tune[CLASES[me.cls] + '_' + k];  // a number of this class: N('hp'), N('melee_range')
 const MUL = k => me.mods[k] ?? 1, SUM = k => me.mods[k] ?? 0; // what the cards changed: see CONTRATO.md
 const maxVida = () => Math.round(N('hp') * me.mods.vida);
-const alcanceMelee = () => N('melee_range') * MUL('area') * (1 + tune.sw_jumo_arc * me.jumo), alcanceTiro = () => N('shot_range') * MUL('alcance');
+const alcanceMelee = () => N('melee_range') * deArma('largo') * MUL('area') * (1 + tune.sw_jumo_arc * me.jumo), alcanceTiro = () => N('shot_range') * MUL('alcance');
 const arcoMelee = () => Math.min(Math.PI, N('melee_arc') * (1 + tune.sw_jumo_arc * me.jumo) * Math.PI / 180);
 const fuerza = (d, tipo) => d * MUL('dano') * (tipo === 'melee' ? MUL('melee') * (1 + tune.sw_jumo_damage * me.jumo) : tipo === 'tiro' ? MUL('tiro') : 1); // what a blow of this kind is worth now
 const anim = (name, dur) => { me.anim = { name, t: 0, dur }; }; // what the body is doing: see CONTRATO.md
@@ -27,7 +27,7 @@ function reset() {
     aa: 0, tt: 0, rec: 0, wind: 0, golpe: null, sx: 0, sz: 0, combo: 0, comboT: 0, swing: 0, flip: 1, lock: 0, shot: 0, dash: 0, dashV: 0, ddx: 0, ddz: 0, grace: 0, hurt: 0, drink: 0, embiste: null, chorro: null, caldera: 0,
     balas: tune.ar_mag, cargador: tune.ar_mag, recarga: null, rapido: false, veloz: 0, velozT: 0, emboscada: 0, savia: 0, amargue: 0, gritado: false, jumo: 0, jumoT: 0, frio: 0, hipoT: 2, presion: 0, novena: 0, gratis: false,
     cd: { KeyQ: 0, KeyW: 0, KeyE: 0, KeyR: 0, KeyD: 0, KeyF: 0 } };
-  empezarMejoras(); state.hp = maxVida();
+  empezarMejoras(); armarse(); state.hp = maxVida();
   foes = []; shots = []; zones = []; blades = []; tiros = []; barridos = []; ondas = []; campos = []; cadenas = []; grupos = []; tirosEnemigos = []; charcos = []; muertes.length = 0; muerteT = muerteC = 0;
   horde = { owed: 0, front: rng() * TAU, frontT: 10, cuad: Math.floor(rng() * 3), surge: tune.surge_every, toca: 8, cig: tune.cig_first, baca: tune.baca_first, stop: 0, aire: 0.14, streakT: 0, said: 0, seen: {}, end: 0, dying: 0, hint: 0, hintT: 0, did: {}, ghost: 0 };
   plano = 0; limpiarEfectos(); growCane(); placeCamera(me.x, me.z, tune.view_height);
@@ -117,7 +117,7 @@ function kill(f, kx = 0, kz = 0, tipo = 'efecto', mio = true) {
   for (const [n, big, small] of LINES) if (state.streak === n && horde.said < n) { horde.said = n; say(big, small, 2.8); }
 }
 function hurt(d, x, z, push = 5) {
-  if (me.grace > 0 || me.dash > 0 || me.caldera > 0 || horde.dying || state.won) return;
+  if (me.grace > 0 || me.dash > 0 || me.caldera > 0 || horde.dying || state.won || (push && tapa(x, z))) return; // push 0: the river, which no shield stops
   d = Math.max(1, d * D('dano') * (me.cls === 'heavy' ? 1 - tune.he_guard : 1) - SUM('armadura')); state.hp -= d; aplaudir(d * tune.he_cheer_hurt); gancho('herida', { d, x, z }); me.grace = tune.hit_grace; me.hurt = 0.2; fxs.pain = Math.min(1.2, 0.35 + d / 22); shake(0.2 + d / 50); sfx.hurt(); if (me.anim.name === 'idle' || me.anim.name === 'run') anim('herido', 0.24);
   const dx = me.x - x, dz = me.z - z, l = Math.hypot(dx, dz) || 1; me.kx += dx / l * push; me.kz += dz / l * push; empujon(dx / l, dz / l, 0.08 + d / 120); burst(me.x, 1.2, me.z, 6, 3, TINT.blood, 0.1, 4);
   if (state.hp <= 0 && gancho('mortal')) { state.hp = Math.max(1, state.hp); me.grace = Math.max(me.grace, 1); } // something he carries would not let him
@@ -156,22 +156,23 @@ function tirosStep(dt) {
       if (f) { const a = Math.atan2(s.dx, s.dz), g = angDiff(a, Math.atan2(f.x - s.x, f.z - s.z)), n = a + clamp(g, -s.busca * dt, s.busca * dt); s.dx = Math.sin(n); s.dz = Math.cos(n); }
       if (vr() < 0.6) spark(s.x, s.y, s.z, (vr() - 0.5), 0.5, (vr() - 0.5), 0.3, 0.08, TINT.blue, 1);
     }
-    const largo = Math.min(s.v * dt, s.queda), cruza = []; let hasta = largo; s.queda -= largo;
+    const largo = Math.min(s.v * dt, s.queda), cruza = []; let hasta = largo, bote = null; s.queda -= largo;
     for (const f of foes) { if (!alive(f) || s.hit.has(f.id)) continue; const t = tocaTramo(s.px, s.pz, s.dx, s.dz, largo, f.x, f.z, f.hr + s.r); if (t >= 0) cruza.push([t, f]); }
     if (s.tipoGolpe !== 'tiro') cortar(q => tocaTramo(s.px, s.pz, s.dx, s.dz, largo, q.x, q.z, s.r + 0.5) >= 0);
     if (cruza.length > 1) cruza.sort((p, q) => p[0] - q[0]);
     for (const [t, f] of cruza) { s.hit.add(f.id); choca(s, f, s.px + s.dx * t, s.pz + s.dz * t); if (s.revienta || s.perfora-- <= 0) { s.fin = true; hasta = t; break; } if (s.busca) { s.presa = 0; s.queda = Math.max(s.queda, 6); } }
-    if (!s.fin) for (const o of SOLIDS) { const t = tocaTramo(s.px, s.pz, s.dx, s.dz, largo, o.x, o.z, o.r * 0.8); if (t >= 0 && s.edad > 0.02 && !s.gordo) { s.fin = true; hasta = Math.min(hasta, t); burst(s.px + s.dx * t, s.y, s.pz + s.dz * t, 4, 3, TINT.straw, 0.08, 3, 0.4); } }
+    if (!s.fin) for (const o of SOLIDS) { const t = tocaTramo(s.px, s.pz, s.dx, s.dz, largo, o.x, o.z, o.r * 0.8); if (t >= 0 && s.edad > 0.02 && !s.gordo && s.rebota > 0) { if (t <= hasta) { hasta = t; bote = o; } } else if (t >= 0 && s.edad > 0.02 && !s.gordo) { s.fin = true; hasta = Math.min(hasta, t); burst(s.px + s.dx * t, s.y, s.pz + s.dz * t, 4, 3, TINT.straw, 0.08, 3, 0.4); } }
     if (s.tipo === 'perdigon') for (const q of campos) if (q.tipo === 'fuego' && q.t > 0 && q.edad > 0.4 && tocaTramo(s.px, s.pz, s.dx, s.dz, hasta, q.x, q.z, q.r) >= 0) detonate(q); // a shot sets the cane off
-    s.x = s.px + s.dx * hasta; s.z = s.pz + s.dz * hasta; s.hecho += hasta; if (s.gordo || s.revienta) cutCane(s.x, s.z, s.r + 0.4); if (s.queda <= 0) s.fin = true;
+    s.x = s.px + s.dx * hasta; s.z = s.pz + s.dz * hasta; s.hecho += hasta; if (bote && !s.fin) { const nx = s.x - bote.x, nz = s.z - bote.z, l = Math.hypot(nx, nz) || 1, R = bote.r * 0.8 + 0.06; s.x = bote.x + nx / l * R; s.z = bote.z + nz / l * R; rebotar(s, nx / l, nz / l); } else botes(s); if (s.gordo || s.revienta) cutCane(s.x, s.z, s.r + 0.4); if (s.queda <= 0) s.fin = true;
     if (s.revienta && vr() < 0.7) nube(s.x, s.y, s.z, (vr() - 0.5), 0.6, (vr() - 0.5), 0.3, 0.16 + vr() * 0.12, TINT.gas);
     if (s.fin && s.revienta) { estallar({ x: s.x, z: s.z, r: s.revienta, dur: 0.1, dano: s.dano, empuje: 11, peso: s.peso, tipo: s.tipoGolpe, tinte: CLARO.violet }); nubarron(s.x, s.z, 11, s.revienta, TINT.gas, 0.75); sfx.revienta(); blastLight(s.x, s.z, 6); }
   }
+  for (const s of tiros) if (s.fin && s.alFin) s.alFin(s);
   tiros = tiros.filter(s => !s.fin);
 }
 function choca(s, f, x, z) {
   if (s.revienta) return; const k = 1 - 0.3 * Math.min(1, s.hit.size - 1) * (s.gordo ? 0 : 1); // each body it goes through costs it something
-  const d = strike(f, s.dano * k, s.dx * s.empuje, s.dz * s.empuje, { tipo: s.tipoGolpe, peso: s.peso, px: x + s.dx * 0.2, pz: z + s.dz * 0.2 }); s.grupo.pop = feed(s.grupo.pop && s.grupo.pop.t < 0.5 ? s.grupo.pop : null, f.x, f.z, d, '#fff3d6', 17 + s.peso * 4); horde.did.tiro = true;
+  const d = strike(f, s.dano * k, s.dx * s.empuje, s.dz * s.empuje, { tipo: s.tipoGolpe, peso: s.peso, px: x + s.dx * 0.2, pz: z + s.dz * 0.2 }); s.grupo.pop = feed(s.grupo.pop && s.grupo.pop.t < 0.5 ? s.grupo.pop : null, f.x, f.z, d, '#fff3d6', 17 + s.peso * 4); horde.did.tiro = true; if (s.marca) f.marca = state.t + tune.arma_marca_t;
   sfx.golpe(1, s.peso * 0.7); if (s.gordo || (s.tipo === 'perdigon' && s.grupo.pop.v > 24)) pausa(s.grupo, 1, s.peso); empujon(s.dx, s.dz, 0.03 + 0.02 * s.peso);
   if (s.salpica) { burst(x, 1.1, z, 9, 4, TINT.blue, 0.09, 3, 0.4); for (const v of foes) if (v !== f && alive(v)) { const dx = v.x - x, dz = v.z - z, l = Math.hypot(dx, dz) || 0.01; if (l < s.salpica + v.hr) strike(v, s.dano * 0.5, dx / l * 4, dz / l * 4, { tipo: s.tipoGolpe, peso: 0.5 }); } }
 }
@@ -232,21 +233,21 @@ function cool(dt) {
 }
 const velocidad = () => N('speed') * MUL('vel') * (1 - me.slow) * (1 + tune.ar_light * me.veloz) * (me.chorro ? tune.he_w_walk : 1) * (1 - me.savia) * (1 - me.amargue);
 const cercano = r => { let b = null, bd = r; for (const f of foes) { if (!alive(f) || f.hid) continue; const d = near(f) - f.hr; if (d < bd) { bd = d; b = f; } } return b; };
-const puedeTirar = () => me.cls !== 'archer' || me.emboscada > 0 || (!me.recarga && me.balas > 0);
+const puedeTirar = () => (!me.arma || !VARIANTES[me.arma].puede || VARIANTES[me.arma].puede()) && (me.cls !== 'archer' || me.emboscada > 0 || (!me.recarga && me.balas > 0));
 function empezarGolpe(f, melee, quieto) { // one button for both: the blade if it reaches, the shot if it does not
   const m = me, A = ARMAS[m.cls], cad = MUL('cadencia'), d = near(f) - f.hr; m.yaw = Math.atan2(f.x - m.x, f.z - m.z); m.sx = m.sz = 0;
   if (melee) {
-    const c = A.golpes[m.combo], barre = tune.sweep_time * A.barre * (c.arco ? 1 : 1.35), paso = clamp(d - alcanceMelee() * 0.7, 0.1, tune.lunge * (quieto ? 0.4 : 1)); m.wind = tune.melee_windup * A.carga / cad; m.aa = N('melee_period') / cad;
+    const c = A.golpes[m.combo], barre = tune.sweep_time * A.barre * (c.arco ? 1 : 1.35), paso = clamp(d - alcanceMelee() * 0.7, 0.1, tune.lunge * (quieto ? 0.4 : 1)); m.wind = tune.melee_windup * A.carga * deArma('ritmo') / cad; m.aa = N('melee_period') * deArma('ritmo') / cad;
     m.sx = Math.sin(m.yaw) * paso / m.wind; m.sz = Math.cos(m.yaw) * paso / m.wind; m.golpe = { melee, id: f.id, c, barre }; const cola = Math.min(0.24, m.aa * 0.32), dur = m.wind + barre + cola; anim(c.anim, dur); m.anim.a = m.wind / dur; m.anim.b = (m.wind + barre) / dur; m.rec = m.wind + barre + cola * 0.5; // a, b: between which k the blade is crossing
   } else {
     const cadT = cad * (m.rapido ? 1 + tune.ar_quick : 1) * (m.emboscada > 0 ? tune.ar_r_rate : 1); m.tt = N('shot_period') / cadT; m.wind = Math.min(0.11, m.tt * 0.13); m.golpe = { melee, id: f.id }; anim('tiro', Math.min(0.34, m.tt * 0.9)); m.rec = Math.min(0.2, m.tt * 0.5);
   }
 }
 function soltarGolpe() { // it leaves: from here on nothing stops it
-  const m = me, g = m.golpe, A = ARMAS[m.cls], f = g && foes.find(v => v.id === g.id && alive(v)); m.golpe = null; if (!g) return; if (f) m.yaw = Math.atan2(f.x - m.x, f.z - m.z);
-  if (!g.melee) { m.shot = 0.2; state.shots++; TIROS[m.cls](m.yaw, f); return; }
+  const m = me, g = m.golpe, A = ARMAS[m.cls], V = VARIANTES[m.arma], f = g && foes.find(v => v.id === g.id && alive(v)); m.golpe = null; if (!g) return; if (f) m.yaw = Math.atan2(f.x - m.x, f.z - m.z);
+  if (!g.melee) { m.shot = 0.2; state.shots++; (V && V.tiro || TIROS[m.cls])(m.yaw, f); return; }
   const c = g.c, fin = c.anim === 'm3', medio = c.arco ? Math.min(Math.PI, arcoMelee() * c.arco) : Math.PI, yaw = medio >= Math.PI ? m.yaw + c.dir * (Math.PI - 0.75) : m.yaw; // all the way round starts just before the one he is after
-  barrer({ yaw, medio, dir: c.dir, r: alcanceMelee() * c.r, dur: g.barre, dano: fuerza(N('melee_damage'), 'melee') * (fin ? tune.fin_damage : 1), empuje: tune.knock * A.empuje * (fin ? tune.fin_knock : 1), peso: A.peso * (fin ? 2.2 : 1), tipo: 'melee', ancho: A.ancho * (fin ? 1.25 : 1) });
+  if (!(V && V.golpe && V.golpe(f, fin))) barrer({ yaw, medio, dir: c.dir, r: alcanceMelee() * c.r, dur: g.barre, dano: golpeDe() * (fin ? tune.fin_damage : 1), empuje: tune.knock * A.empuje * (fin ? tune.fin_knock : 1), peso: A.peso * (fin ? 2.2 : 1), tipo: 'melee', ancho: A.ancho * (fin ? 1.25 : 1) });
   if (c.atras) { m.kx -= Math.sin(m.yaw) * c.atras; m.kz -= Math.cos(m.yaw) * c.atras; } m.combo = (m.combo + 1) % A.golpes.length; m.comboT = tune.combo_time; m.swing = 0.2; m.flip = c.dir; state.cuts++; A.suena(fin);
 }
 function lanzarTecla(dt) {

@@ -25,7 +25,8 @@ sin instalar nada. No hay pasos de compilación: el código que lees es el que s
 | Las voces de los cuatro | `js/voz.js`, `js/voces-indice.js`, `voces/`; cómo se hacen, en `herramientas/voces/` |
 | Todo lo que se dice o se lee | `js/voces.js`, `js/dialogos.js`, `js/fichas.js` |
 | Modo historia: caída, salas, puertas | `js/viaje.js` |
-| El lobby y la libreta de Mechi | `js/lobby.js` |
+| El lobby, la libreta de Mechi y el taller | `js/lobby.js` |
+| Las doce armas del modo historia | `js/armas.js` |
 | Las salas, una por una (se editan como datos) | `js/salas.js` |
 | El diseñador de niveles | `js/editor.js` (tecla N en el título) |
 | Trujillo y su Escolta | `js/trujillo.js` |
