@@ -23,7 +23,7 @@ Hecho y en el enlace: oleadas (tres niveles, doce rondas, cuatro dificultades), 
 salas, Trujillo), diseñador de niveles, modelos nuevos de todos, voces de los cuatro y la pantalla de inicio con ojo de pez.
 
 **Falta, sin empezar (esperar a que lo pida; a armas y virus, y a las láminas, dijo «no» el 27):**
-- Voces de la Sra. Mechi, Balaguer, Trujillo, el Guali y el doctor Fernán. No imitar a personas reales.
+- Voces de la Sra. Mechi, Balaguer, Trujillo, el Guali y el doctor Fernán. Gratis: se hacen aquí con `herramientas/voces/`, sin vidIQ. No imitar a personas reales.
 - Tres armas por personaje, inyección del virus, ropa, jefes aliados y zonas 2 a 4 (`modo-historia.md`, secciones 5 a 8).
 - Láminas de Drácula, el presidente y Alba (36 créditos).
 - Portal: anotar las voces, los héroes como sus láminas y la pantalla de inicio.
