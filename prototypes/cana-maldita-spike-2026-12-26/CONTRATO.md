@@ -176,6 +176,9 @@ su nombre ni se le parece de forma identificable: el dirigente y su sindicato so
 es contra el poder, nunca contra las víctimas: los cuerpos del Río Rojo no hablan, no son chiste, no dejan botín y el
 juego no dice quiénes son. Ninguna voz imita a una persona real.
 
+**Zombis (nota del 27 de diciembre).** «Quiero que todos los zombies partan de colores grises y que en sus espaldas se
+vean las batatas moradas mutadas y virus.» El color de cuadrilla queda en el contorno y el aro.
+
 | Pieza | Lo suyo en esta tanda |
 |---|---|
 | Combate | piedras de ex alumnos de la UASD (`oficio 'honda'`); `'bachatero'` y `'dembow'` (pistola); E de Rudecindo: muralla de gomas; R de Rudecindo: el dirigente manda sus guaguas; grito «¡OH SÍ, HERMANO!» al llegar a 90 de ovación; `sfx.grunido(cls)` |
