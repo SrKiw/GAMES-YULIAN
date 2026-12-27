@@ -13,7 +13,7 @@ const SUYAS = { entrada: ['¡Firmes!', '¡Que se lean los títulos!'], mitad: ['
 function escena(en) { // the lines of this moment, one after another, on the usual sign. The rest of the scene waits its turn
   let d = null; try { d = typeof frase === 'function' ? frase('trujillo', en) : null; } catch (e) { d = null; } const l = d && d.dice ? d.dice.map(([q, t]) => [q, t]) : (SUYAS[en] || []).map(t => ['trujillo', t]); jefe.habla = l.map(([q, t]) => ({ q, t })); jefe.hablaT = 0; return l.length;
 }
-function hablaStep(dt) { const J = jefe; if (!J.habla || !J.habla.length || (J.hablaT -= dt) > 0) return; const { q, t } = J.habla.shift(), v = clamp(t.length * 0.05, 1.5, 3.4), F = FICHAS[q]; J.hablaT = v; say((F ? F.nombre : '').toUpperCase(), t, v + 0.3); }
+function hablaStep(dt) { const J = jefe; if (!J.habla || !J.habla.length || (J.hablaT -= dt) > 0) return; const { q, t } = J.habla.shift(), v = clamp(t.length * 0.05, 1.5, 3.4), F = FICHAS[q]; J.hablaT = v; INTERFAZ.charla([[q, t]], null, { dura: v }); }
 const duro = () => (me.cls === 'sword' ? tune.tr_grudge : 1); // he goes for Aguesto first, whoever you bring; if it is him, worse
 const dice = (texto, tam = 28) => pop(jefe.f.x, 6, jefe.f.z, texto, '#ffb0a0', tam), local = (x, z) => { const s = Math.sin(jefe.yaw), c = Math.cos(jefe.yaw), dx = me.x - x, dz = me.z - z; return [dx * s + dz * c, dx * c - dz * s]; }; // the hero, as the rank sees him: ahead, and to one side
 const formados = () => jefe.escolta.filter(f => !f.dead && f.mando), ventana = () => jefe.estado === 'aplauso' || jefe.estado === 'descubierto';
