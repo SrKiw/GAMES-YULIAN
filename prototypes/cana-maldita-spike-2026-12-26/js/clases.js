@@ -10,7 +10,7 @@ const reach = (a, r) => (a.d <= r ? a : { ...a, x: me.x + a.dx * r, z: me.z + a.
 const face = a => { me.yaw = Math.atan2(a.dx, a.dz); };
 const rad = g => g * Math.PI / 180;
 const hace = (nombre, dur, quieto) => { romperGolpe(); anim(nombre, dur); me.lock = quieto; }; // the body does the key: how long, and how much of it nailed to the ground
-const lema = (big, small, seg) => { const d = VOCES.definitiva && VOCES.definitiva[me.cls]; say(big.toUpperCase(), d && big === nombreTecla('KeyR') ? d[1] : small, seg); };
+const lema = (big, small, seg) => { const d = VOCES.definitiva && VOCES.definitiva[me.cls]; if (big === nombreTecla('KeyR')) VOZ.di(me.cls, `¡${big}!`); say(big.toUpperCase(), d && big === nombreTecla('KeyR') ? d[1] : small, seg); };
 const nombreTecla = code => FICHAS[me.cls].teclas[code][0];
 
 // ---- Weapons. Three blows each: which way the blade turns, what share of the class's arc it
@@ -165,7 +165,7 @@ function pulsoRecarga() { // [Space]
 }
 function aplaudir(n) { if (me.cls !== 'heavy' || horde.dying) return; me.presion = Math.min(100, me.presion + n * MUL('presion')); if (me.presion >= tune.he_cheer_shout && !me.gritado) gritaOvacion(); } // the crowd warms up
 function gritaOvacion() { // nearly there: once each time it fills. A big word that goes with him, not a banner
-  me.gritado = true; me.gritoT = state.t; horde.did.grito = true; events.push({ step: tickN, what: 'grito' }); Object.assign(pop(me.x, 4.4, me.z, '¡OH SÍ, HERMANO!', '#f0d8ff', 46), { sigue: true, lento: 0.5 }); sfx.bramido(); shake(0.3); burst(me.x, 3, me.z, 16, 5, TINT.violet, 0.1, 6, 0.6);
+  me.gritado = true; me.gritoT = state.t; horde.did.grito = true; events.push({ step: tickN, what: 'grito' }); Object.assign(pop(me.x, 4.4, me.z, '¡OH SÍ, HERMANO!', '#f0d8ff', 46), { sigue: true, lento: 0.5 }); if (!VOZ.di('heavy', '¡OH SÍ, HERMANO!')) sfx.bramido(); shake(0.3); burst(me.x, 3, me.z, 16, 5, TINT.violet, 0.1, 6, 0.6);
 }
 function ovacion() { // full: it goes off by itself
   me.presion = 0; me.gritado = false; horde.did.ovacion = true; const r = tune.he_cheer_radius * MUL('area'); estallar({ x: me.x, z: me.z, r, dur: 0.16, dano: fuerza(tune.he_cheer_damage, 'efecto'), empuje: 19, peso: 3, tipo: 'efecto', tinte: CLARO.violet, gordo: 1.3 });

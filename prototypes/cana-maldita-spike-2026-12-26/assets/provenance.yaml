@@ -28,3 +28,36 @@
   licence: {id: OFL-1.1}
   date: 2026-12-27
   ships: true
+# The four heroes' voices: synthetic, made with herramientas/voces/hacer.py. They imitate nobody.
+- path: voces/sword/
+  origin: ai
+  tool: "piper-tts, then ffmpeg (pitch, equalizer, compressor, level)"
+  model: "es_ES-sharvard-medium, speaker 0, Latin American pronunciation"
+  source: {vendor: "Sharvard Corpus, University of Edinburgh", product: "es_ES-sharvard-medium", url: https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models}
+  licence: {id: CC-BY-3.0}    # asks for a credit in the game before it is sold
+  date: 2026-12-27
+  ships: true
+- path: voces/heavy/
+  origin: ai
+  tool: "piper-tts, then ffmpeg (pitch, equalizer, compressor, level)"
+  model: "es_ES-sharvard-medium, speaker 0, Latin American pronunciation"
+  source: {vendor: "Sharvard Corpus, University of Edinburgh", product: "es_ES-sharvard-medium", url: https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models}
+  licence: {id: CC-BY-3.0}    # asks for a credit in the game before it is sold
+  date: 2026-12-27
+  ships: true
+- path: voces/archer/
+  origin: ai
+  tool: "kokoro-onnx, then ffmpeg (pitch, equalizer, compressor, level)"
+  model: "Kokoro v1.0, voice em_alex"
+  source: {vendor: "hexgrad", product: "Kokoro-82M", url: https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0}
+  licence: {id: Apache-2.0}
+  date: 2026-12-27
+  ships: true
+- path: voces/mage/
+  origin: ai
+  tool: "piper-tts, then ffmpeg (echo, equalizer, compressor, level)"
+  model: "es_ES-carlfm-x_low, Latin American pronunciation"
+  source: {vendor: "carlfm01", product: "es_ES-carlfm-x_low", url: https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models}
+  licence: {name: "public domain"}
+  date: 2026-12-27
+  ships: true

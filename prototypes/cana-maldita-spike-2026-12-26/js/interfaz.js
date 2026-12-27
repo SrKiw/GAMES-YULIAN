@@ -241,6 +241,7 @@ function drawHUD() {
 
   // the edges: souls, the night, the streak
   dibujarRonda(entra); if (!entra) { const a = rotulo(n0(state.kills), 28, 42, 3); text('almas', 38 + a, 50, 0, { borde: true, c: LILA }); }
+  { const s = VOZ.subtitulo(); if (s && !habla) text(s, W / 2, H - 146, 1, { al: 'center', borde: true }); } // what he says to himself, for whoever plays without sound
   if (state.streak > 4) { rotulo(`Racha ×${state.streak}`, W - 28, 36, 2, { c: ORO, al: 'right' }); caja(W - 178, 56, 150, 8, NEGRO); caja(W - 176, 58, 146 * clamp(horde.streakT / 2.6, 0, 1), 4, ORO); } if (muted) text('Sin sonido', W - 28, 84, 0, { al: 'right', borde: true, c: LILA });
   if (banner && J) { const k = clamp(Math.min(banner.t * 7, (banner.life - banner.t) * 3), 0, 1), s = banner.small, a = ancho(banner.big.toUpperCase(), 1, ROTULO), an2 = a + 12 + ancho(s, 1) + 40; g.save(); g.globalAlpha *= k; corte(W / 2 - an2 / 2, 90, an2, 40, { m: 9, k: 4 }); rotulo(banner.big, W / 2 - an2 / 2 + 20, 110, 1, { borde: false }); text(s, W / 2 - an2 / 2 + 32 + a, 110, 1); g.restore(); } // with a boss there, one line: the ground has to be seen
   else if (banner) { const k = clamp(Math.min(banner.t * 7, (banner.life - banner.t) * 3), 0, 1), an2 = Math.max(ancho(banner.big.toUpperCase(), 3, ROTULO), ancho(banner.small, 1)) + 64, e = (1 - k) * 60; g.save(); g.globalAlpha *= k; corte(W / 2 - an2 / 2 - e, 92, an2, 88, { m: banner.big.length, k: 8, sombra: true }); rotulo(banner.big, W / 2 - an2 / 2 + 32 - e, 122, 3, { borde: false, w: 1000 }); text(banner.small, W / 2 - an2 / 2 + 32 + e, 158, 1); g.restore(); }
@@ -267,15 +268,15 @@ function barraJefe(J) {
  * alTerminar: called once, after the last line or when it is skipped. A new call replaces whatever was being said, without calling its end.
  * espera: the lines wait for a key and charlaStep() tells the scene to hold still. Without it each one lasts what it takes to read (or `dura` seconds).
  */
-function charla(lineas, alTerminar, { espera = false, dura = 0 } = {}) { habla = lineas && lineas.length ? { l: lineas, i: 0, t: 0, fin: alTerminar, espera, dura } : null; if (!habla && alTerminar) alTerminar(); return !!habla; }
+function charla(lineas, alTerminar, { espera = false, dura = 0 } = {}) { habla = lineas && lineas.length ? { l: lineas, i: 0, t: 0, fin: alTerminar, espera, dura } : null; if (habla) VOZ.di(...habla.l[0]); if (!habla && alTerminar) alTerminar(); return !!habla; }
 const charlando = () => !!habla;
-function callar() { habla = null; } // silence, and nobody is told
+function callar() { if (habla) VOZ.calla(); habla = null; } // silence, and nobody is told
 const CAJA = [290, 474, 700, 118];
 /** Call it once a step, before the scene reads its keys: it takes the ones it uses. True while the scene has to hold still. */
 function charlaStep(dt) {
   const c = habla; if (!c) return false; c.t += dt; const toca = c.t > 0.15, usa = (...t) => t.some(k => pressed(k)), clic = mouse.lhit && (c.espera || sobre(...CAJA)), salta = toca && c.espera && usa('Escape'), sigue = toca && (clic || usa('Enter', 'NumpadEnter') || (c.espera && usa('Space')));
   if (c.espera) { hit.clear(); mouse.lhit = mouse.rhit = false; } else { if (clic) mouse.lhit = false; if (sigue) { hit.delete('Enter'); hit.delete('NumpadEnter'); } }
-  if (salta || sigue || (!c.espera && c.t > (c.dura || 1.3 + c.l[c.i][1].length * 0.045))) { c.t = 0; if (salta || ++c.i >= c.l.length) { habla = null; if (c.fin) c.fin(); } } return c.espera;
+  if (salta || sigue || (!c.espera && c.t > Math.max(c.dura || 1.3 + c.l[c.i][1].length * 0.045, VOZ.dura(...c.l[c.i]) + 0.25))) { c.t = 0; if (salta || ++c.i >= c.l.length) { habla = null; if (salta || sigue) VOZ.calla(); if (c.fin) c.fin(); } else VOZ.di(...c.l[c.i]); } return c.espera;
 }
 /** Draws it, in any scene. y: the top of the box; by itself it sits over the keys. */
 function dibujarCharla(y = CAJA[1]) {

@@ -364,6 +364,8 @@ window.CONFIG = {
   hitstop: { value: 0.045, min: 0, max: 0.2, step: 0.005 },      // s the world freezes on a solid blow; 0.09 at most
   hitstop_share: { value: 0.05, min: 0, max: 0.4, step: 0.01 },  // share of the time it may stay frozen when the blows never stop
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+  voice_volume: { value: 1, min: 0, max: 1, step: 0.05 },         // the four of them, over the rest
+  voice_every: { value: 22, min: 8, max: 90, step: 1 },           // seconds between what the hero says on his own in a fight
 
   // Story mode
   his_gente: { value: 0.8, min: 0.2, max: 3, step: 0.05 },          // how many come out in the first room, against what its data says

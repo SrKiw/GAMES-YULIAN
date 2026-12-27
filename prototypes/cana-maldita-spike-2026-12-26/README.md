@@ -21,6 +21,7 @@ sin instalar nada. No hay pasos de compilación: el código que lees es el que s
 | Luz, trama de puntos, color | `js/motor.js` |
 | Destellos y sonidos | `js/efectos.js`, `js/base.js` |
 | Pantallas e indicadores | `js/interfaz.js`, `js/juego.js` |
+| Las voces de los cuatro | `js/voz.js`, `js/voces-indice.js`, `voces/`; cómo se hacen, en `herramientas/voces/` |
 | Todo lo que se dice o se lee | `js/voces.js`, `js/dialogos.js`, `js/fichas.js` |
 | Modo historia: caída, salas, puertas | `js/viaje.js` |
 | El lobby y la libreta de Mechi | `js/lobby.js` |

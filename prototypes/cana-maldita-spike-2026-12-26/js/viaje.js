@@ -284,7 +284,7 @@ const PLANOS = {
 };
 const BENGALA = [24, -22, 26, 24], COL = i => 8 + i * 320; // each one's column on the screen, 304 wide
 scenes.intro = {
-  t: 0, foco: 0, plano: 1, entra() { modo = 'historia'; Object.assign(this, { t: 0, plano: 1, mx: mouse.x, foco: Math.max(0, CAEN.indexOf(guardado.ultimo)) }); fxs.time = 0; calla(); const f = typeof frase === 'function' && frase('heroes', 'radio'); this.radio = f ? f.dice : [['gobierno', 'Seré breve.']]; const g = typeof frase === 'function' && frase('heroes', 'caida'); this.gritos = Object.fromEntries(g ? g.dice : []); scene = 'intro'; },
+  t: 0, foco: 0, plano: 1, entra() { modo = 'historia'; Object.assign(this, { t: 0, plano: 1, dicho: -1, mx: mouse.x, foco: Math.max(0, CAEN.indexOf(guardado.ultimo)) }); fxs.time = 0; calla(); const f = typeof frase === 'function' && frase('heroes', 'radio'); this.radio = f ? f.dice : [['gobierno', 'Seré breve.']]; const g = typeof frase === 'function' && frase('heroes', 'caida'); this.gritos = Object.fromEntries(g ? g.dice : []); scene = 'intro'; },
   sigue(n) { this.plano = n; this.t = 0; if (n === 6) sfx.bengala(); }, linea() { return Math.floor((this.t - 0.6) / 2.7); },
   update(dt) {
     fxs.time += dt; const a = this.t; this.t += dt; const paso = v => a < v && this.t >= v, salta = hit.size > 0 || mouse.lhit; // any key, any click
@@ -292,7 +292,8 @@ scenes.intro = {
     if (this.plano === 5) { if (paso(1.45)) sfx.parte(); if (salta || this.t > 3.6) this.sigue(6); return; }
     if (this.plano === 7) { if (this.t > 0.35) this.cae(); return; }
     if (mouse.x !== this.mx) { this.mx = mouse.x; const i = clamp(Math.floor(mouse.x / 320), 0, 3); if (i !== this.foco) sfx.elige(i); this.foco = i; } for (const [k, d] of [['ArrowRight', 1], ['KeyD', 1], ['ArrowLeft', 3], ['KeyA', 3]]) if (pressed(k)) { this.foco = (this.foco + d) % 4; sfx.elige(this.foco); }
-    if (this.t < 0.4) return; for (let n = 0; n < 4; n++) if (pressed(`Digit${n + 1}`) || pressed(`Numpad${n + 1}`)) { this.foco = n; return this.sigue(7); } if (mouse.lhit || pressed('Enter') || pressed('Space')) this.sigue(7); // they keep falling until he is chosen
+    if (this.t < 0.4) return; if (this.dicho !== this.foco) { this.dicho = this.foco; VOZ.di(CAEN[this.foco], this.gritos[CAEN[this.foco]]); } // whoever is pointed at shouts
+    for (let n = 0; n < 4; n++) if (pressed(`Digit${n + 1}`) || pressed(`Numpad${n + 1}`)) { this.foco = n; return this.sigue(7); } if (mouse.lhit || pressed('Enter') || pressed('Space')) this.sigue(7); // they keep falling until he is chosen
   },
   cae() { elegida = CAEN[this.foco]; sfx.slam(); empezarBajada([{ sala: 'claro', puertas: [{ a: 'colmado', premio: 'colmado' }] }]); shake(1); blastLight(me.x, me.z, 30); },
   draw() {

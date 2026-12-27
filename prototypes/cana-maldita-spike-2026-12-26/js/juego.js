@@ -46,7 +46,7 @@ function stageTitle() {
   const put = (k, r, u, o = {}) => { const p = sitio(3.1 + r, u), f = foe(k, p.x, p.z, { rise: 0, ...o }); f.yaw = Math.atan2(CENTRO.x - p.x, CENTRO.z - p.z); };
   put('b', 5.4, 3.4); put('c', -5.0, 2.6, { st: 'rest', t: 9 }); [[-4.3, -1.6, 0], [-5.4, -0.2, 0], [-3.2, 4.4, 0], [-2.2, 5.6, 0], [4.6, -1.2, 1], [5.3, 0.4, 1], [3.4, 5.2, 1], [2.0, 6.4, 1], [-6.2, 4.4, 2], [6.8, 1.8, 2], [0, 7, 2], [-0.6, 5.8, 2]].forEach(([r, u, cuad]) => put('z', r, u, { cuad }));
 }
-function llamar(i) { i = (i + HEROES.length) % HEROES.length; el.i = i; el.t = 0; elegida = HEROES[i]; sfx.elige(i); sfx.grunido?.(elegida); }
+function llamar(i) { i = (i + HEROES.length) % HEROES.length; el.i = i; el.t = 0; elegida = HEROES[i]; sfx.elige(i); if (!VOZ.di(elegida, FICHAS[elegida].frase)) sfx.grunido?.(elegida); }
 function entraElegir() { despeja(false); reset(); foes = []; despeja(true); el.i = Math.max(0, HEROES.indexOf(elegida)); el.t = 0; if (scene !== 'title') { el.cam = 1; el.foco = HEROES.map((_, i) => +(i === el.i)); } el.r = HEROES.map((_, i) => puesto(i)); hudReset(); banner = null; scene = 'elegir'; }
 Object.assign(sfx, { elige(i) { tone([98, 131, 82, 110][i % 4], 0.3, 'sine', 0.5, 55); hiss(0.06, 'highpass', 4200, 6000, 0.08); }, baja() { [196, 147, 98].forEach((f, i) => tone(f, 0.5, 'triangle', 0.3, f * 0.7, i * 0.09)); tone(65, 0.9, 'sine', 0.6, 32, 0.1); } });
 const BAJAR = [968, 666, 280, 44], TURNO = i => [618 + i * 160, 16, 154, 36]; // the button, and the four shifts
@@ -138,7 +138,7 @@ const all = {
   cadena,
   play: {
     update(dt) {
-      const h = horde; if (!h.did.oye) preparar(); plano += ((typeof jefe !== 'undefined' && jefe ? 1 : 0) - plano) * Math.min(1, dt * 2); const espera = charlaStep(dt); if (pulsa('KeyP', 'Escape')) { scene = 'pause'; return; } el.sale = Math.max(0, el.sale - dt / 0.85); hudStep(dt); pistasStep(dt);
+      const h = horde; if (!h.did.oye) preparar(); plano += ((typeof jefe !== 'undefined' && jefe ? 1 : 0) - plano) * Math.min(1, dt * 2); const espera = charlaStep(dt); if (pulsa('KeyP', 'Escape')) { scene = 'pause'; return; } el.sale = Math.max(0, el.sale - dt / 0.85); hudStep(dt); pistasStep(dt); VOZ.paso(dt, !espera && !INTERFAZ.charlando() && !INTERFAZ.hablando?.() && !banner && !h.dying && !state.won);
       if (!h.dying && !state.won) orders();
       me.px = me.x; me.pz = me.z; for (const f of foes) { f.px = f.x; f.pz = f.z; }
       if (espera) { fxs.time += dt; return; } // somebody is talking to him: the world waits

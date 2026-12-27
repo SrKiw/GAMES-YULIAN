@@ -486,29 +486,6 @@ const pintarFavor = pintarCarta;
 const DICE = [ // what he says: on each visit, and when he is told no
   ['¿Tú sabes lo que vale esto allá arriba? Yo te lo doy. Porque eres tú.', 'Volviste. Todos vuelven. Yo no digo nada.', 'Te veo bien. Bueno, te veo.'],
   ['Mis clientes nunca se han quejado. Mira cuántos hay.', 'Yo no vendo: yo presto alegría.', 'Tú y yo ya somos familia. Eso no se paga; eso se debe.']];
-const PINTA_GUALI = () => guarda('guali', () => { // his portrait, dot by dot, lit from below by what he carries
-  const w = 64, h = 88, t = lienzo(w, h), c = t.getContext('2d'), PIEL = ['#3a1a2c', '#7a3a2a', '#c4703a', '#ffb878'], ROPA = ['#0c1020', '#1c2350', '#3445a8', '#5f7dff'], VERDE = ['#1c3a00', '#4c7a00', LIMA, '#f4ffb8'];
-  const pon = (x, y, col) => { c.fillStyle = col; c.fillRect(x, y, 1, 1); }, tono4 = (T, v, x, y) => T[clamp(Math.floor(v * 4 + (punto(x, y) - 0.5) * 0.9), 0, 3)], en = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let col = null; const X = x + 0.5, Y = y + 0.5;
-    const hombro = 60 + Math.abs(X - 32) ** 2 * 0.028; // the coat
-    if (Y > hombro) { const abre = Math.abs(X - 33) < 3 + (Y - 58) * 0.36; if (abre) { col = Y > 62 && Math.abs(X - 33) > (Y - 58) * 0.36 + 0.6 ? LIMA : tono4(['#3a0f3a', '#a01f7a', '#ff4fb8', '#ffb8e6'], 0.62 - Math.abs(X - 33) * 0.03 + (Y - 70) * 0.012, x, y); } else col = tono4(ROPA, 0.42 + (X - 32) * 0.007 + Math.sin(X * 0.5 + Y * 0.2) * 0.08 + (Math.abs(X - 33) < 6 + (Y - 58) * 0.36 ? 0.24 : 0), x, y); }
-    if (Math.abs(X - 32) < 6.5 && Y > 46 && Y < 64) col = tono4(PIEL, 0.3 + (Y - 50) * 0.02, x, y); // neck
-    if (en(X, Y, 32, 35, 13, 17) < 1) { const nx = (X - 32) / 13, ny = (Y - 35) / 17; col = tono4(PIEL, 0.52 + ny * 0.34 + nx * 0.16 - (nx * nx) * 0.32, x, y); } // face, lit from below
-    for (const s of [-1, 1]) if (en(X, Y, 32 + s * 13.4, 36, 2.6, 4) < 1) col = tono4(PIEL, 0.42 + s * 0.1, x, y);
-    if (Y > 28 && Y < 33 && Math.abs(X - 32) < 2.4) col = tono4(PIEL, 0.4, x, y); if (en(X, Y, 32.5, 40.5, 3.4, 2.4) < 1) col = tono4(PIEL, 0.9 - (Y - 38) * 0.08, x, y); // nose
-    if (Y >= 43 && Y < 45.4 && Math.abs(X - 32) < 7.2 && Math.abs(X - 32) > 0.8 - (Y - 43)) col = '#1a0c1c'; if (Y >= 46 && Y < 49 && Math.abs(X - 32.6) < 6 - (Y - 46)) col = Y < 47.6 ? (Math.floor(X) % 3 === 0 ? '#a85c08' : Math.floor(X) % 3 === 1 ? '#fff08a' : ORO) : '#5a1030'; // moustache, and a smile all in gold
-    if (en(X, Y, 32, 51.6, 3.4, 1.6) < 1) col = '#1a0c1c';
-    for (const s of [-1, 1]) if (Math.abs(X - 32 - s * 6.4) < 5.4 && Y > 29 && Y < 37 - Math.max(0, Math.abs(X - 32 - s * 6.4) - 3.6) * 1.6) col = (X - 32 - s * 6.4) + (Y - 33) * 1.1 > 1.2 && (X - 32 - s * 6.4) + (Y - 33) * 1.1 < 3.2 ? LIMA : (X - 32 - s * 6.4) + (Y - 33) * 1.1 > 3.8 && (X - 32 - s * 6.4) + (Y - 33) * 1.1 < 4.8 ? '#f4ffb8' : '#0a0716'; if (Y > 30 && Y < 32 && Math.abs(X - 32) < 14) col = '#0a0716'; // dark glasses at night
-    if (en(X, Y, 32, 22, 15, 12) < 1 && Y < 24) col = tono4(VERDE, 0.5 + (X - 32) * 0.018 - (22 - Y) * 0.02, x, y); if (Y >= 22 && Y < 26.5 && X > 14 && X < 51 + (Y - 22) && en(X, Y, 34, 24, 21, 4) < 1) col = Y < 23.6 ? '#4c7a00' : tono4(VERDE, 0.24, x, y); if (en(X, Y, 32, 15.6, 3.2, 3) < 1) col = Y < 15 ? '#fff8e2' : ORO; // the cap
-    for (const s of [-1, 1]) { const e = en(X, Y, 32 + s * 14.2, 42.6, 2.9, 3.6); if (e < 1 && e > 0.28) col = X + Y < 74.6 + s * 14.2 - 1 ? '#fff08a' : ORO; } // hoops
-    if (Y > 29 && Y < 30.2 && Math.abs(Math.abs(X - 32) - 6.4) < 5) col = ORO; // gold on the glasses
-    for (const [cy, rx, ry, g] of [[55, 8.2, 8.4, 0.2], [55, 12, 14.5, 0.2]]) { const e = en(X, Y, 32, cy, rx, ry); if (Math.abs(e - 1) < g + 0.09 && Y > 58) col = TINTA; if (Math.abs(e - 1) < g && Y > 58) col = ['#a85c08', ORO, '#fff08a', ORO][(x + (X < 32 ? y : -y) + 64) % 4]; } // two chains, thick as rope
-    { const e = en(X, Y, 32.5, 71, 5.6, 5.6); if (e < 1.35) col = TINTA; if (e < 1) col = e > 0.62 ? (X + Y < 103 ? '#fff08a' : ORO) : '#d98a10'; if (e < 0.5 && ((Math.abs(X - 32.5) < 2.6 && (Math.abs(Y - 68.6) < 0.6 || Math.abs(Y - 73.5) < 0.6)) || (Math.abs(X - 30.4) < 0.6 && Math.abs(Y - 71) < 2.6) || (Math.abs(X - 34.4) < 0.6 && Y > 71 && Y < 73.6) || (Math.abs(Y - 71.5) < 0.6 && X > 32.5 && X < 35))) col = '#fff8e2'; } // the medal, with his initial
-    { const e = en(X, Y, 13, 74, 6.2, 5.2); if (Y > 77 && Math.abs(X - 11 + (Y - 77) * 0.2) < 4.6) col = tono4(PIEL, 0.44, x, y); if (e < 1) { col = tono4(PIEL, 0.62 - (Y - 72) * 0.05, x, y); if (Y > 71 && Math.floor(X) % 3 === 0) col = PIEL[0]; } if (e < 1 && Y > 73 && Y < 75.6 && Math.floor(X) % 3) col = Math.floor(X) % 3 === 1 ? '#fff08a' : ORO; if (Y > 80 && Y < 84 && Math.abs(X - 10.3) < 5.2) col = Math.abs(X - 10.3) < 2 ? (Y < 81.4 ? '#fff8e2' : '#35e0d8') : x % 2 ? ORO : '#a85c08'; } // a hand on the lapel: three rings and a watch
-    if (col) pon(x, y, col); }
-  [['#35e0d8', 22], ['#ff7a1f', 33], ['#c77dff', 44]].forEach(([k, x], i) => { const y = i === 1 ? 82 : 77; c.fillStyle = TINTA; c.fillRect(x - 3, y - 4, 7, 13); c.fillStyle = k; c.fillRect(x - 2, y, 5, 8); c.fillStyle = '#ffffff'; c.fillRect(x - 1, y + 1, 1, 4); c.fillStyle = '#b5622a'; c.fillRect(x - 1, y - 3, 3, 3); }); // three little jars in the lining
-  c.fillStyle = '#ffe9b0'; for (let k = 0; k < 9; k++) c.fillRect(38 + k, 48 + Math.floor(k * 0.35), 1, 1); // a toothpick
-  const b = lienzo(w + 2, h + 1), d = b.getContext('2d'); for (const [i, j] of [[0, 1], [2, 1], [1, 0], [1, 2]]) d.drawImage(t, i, j); d.globalCompositeOperation = 'source-in'; d.fillStyle = TINTA; d.fillRect(0, 0, w + 2, h + 1); d.globalCompositeOperation = 'source-over'; d.drawImage(t, 1, 1); return b; });
 // ---- The scene ------------------------------------------------------------------------------------------------------
 const ahora = () => mj.elecciones[0], esGuali = () => ahora() && ahora().guali;
 const lugar = i => (esGuali() ? (i === 3 ? { x: GX, y: 628, w: GW * 3 + GH2 * 2, h: 54 } : { x: GX + i * (GW + GH2), y: GY, w: GW, h: GH }) : { x: CX + (3 - mj.mano.length) * (CW + HUECO) / 2 + i * (CW + HUECO), y: CY, w: CW, h: CH });
@@ -558,9 +535,7 @@ function carta(c, i, sale, G) { // in from below turning over; the chosen one ju
 }
 function noche() { INTERFAZ.veil(0.875); } // the game goes quiet behind
 function puesto(c) { // him, his lamp and what he says
-  const p = PINTA_GUALI(), u = 5, y0 = 720 - p.height * u + Math.round(Math.sin(mj.t * 1.3) * 1.2) * 1, foco = guarda('foco', () => { const t = lienzo(90, 144), d = t.getContext('2d'); for (let y = 0; y < 144; y++) for (let x = 0; x < 90; x++) { const v = 1 - Math.hypot((x - 40) / (12 + y * 0.32), (y - 100) / 130); if (v > 0 && v * 0.62 > punto(x, y)) { d.fillStyle = v > 0.72 ? '#3f6d14' : '#203c12'; d.fillRect(x, y, 1, 1); } } return t; });
-  c.imageSmoothingEnabled = false; c.drawImage(foco, 0, 0, 360, 576); c.drawImage(foco, 0, 100, 360, 620); c.drawImage(p, 10, y0, p.width * u, p.height * u);
-  const I = INTERFAZ; I.rotulo('El Guali', GX, 60, 3, { c: LIMA }); I.text('No se paga. Se nota.', GX + 2, 98, 1); const s = DICE[mj.labia || 0][mj.visita || 0], n = I.con(c, () => I.renglones(s, 264, 1).length); I.corte(24, 96, 304, n * 25 + 26, { c: LIMA, m: 12, k: 6 }); I.parrafo(s, 44, 122, 264, 1, { c: I.NEGRO });
+  const I = INTERFAZ, borde = m => { c.beginPath(); c.moveTo(0, 0); c.lineTo(346 + m, 0); c.lineTo(318 + m, 720); c.lineTo(0, 720); c.closePath(); }; c.save(); borde(8); c.fillStyle = LIMA; c.fill(); borde(0); c.clip(); I.con(c, () => I.lamina('guali', -20, 0, 380, 720, { baja: 0 })); c.restore(); I.rotulo('El Guali', GX, 60, 3, { c: LIMA }); I.text('No se paga. Se nota.', GX + 2, 98, 1); const s = DICE[mj.labia || 0][mj.visita || 0], n = I.con(c, () => I.renglones(s, 264, 1).length); I.corte(20, 560, 296, n * 25 + 26, { c: LIMA, m: 12, k: 6 }); I.parrafo(s, 40, 586, 264, 1, { c: I.NEGRO });
 }
 
 // ---- The HUD's share: the level over the keys, the objects in the corner ----------------------------------------------

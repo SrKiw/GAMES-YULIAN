@@ -102,7 +102,7 @@ function startAudio() {
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
 }
-function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; }
+function setMuted(m) { muted = m; if (audio) audio.out.gain.value = m ? 0 : tune.volume; if (typeof VOZ !== 'undefined') VOZ.nivel(); }
 addEventListener('tune', () => setMuted(muted)); // the tweak panel (an add-on), when added, moved a value: the volume follows
 function tone(freq, dur, type = 'square', vol = 0.3, to = 0, wait = 0) { // `to` slides the pitch
   if (!audio || muted) return;

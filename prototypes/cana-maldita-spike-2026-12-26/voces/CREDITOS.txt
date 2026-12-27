@@ -1,0 +1,5 @@
+Voces de Caña Maldita. Son sintéticas y no imitan a nadie.
+
+Aguesto y La Masa: Piper, voz es_ES-sharvard-medium, hecha con el Sharvard Corpus (University of Edinburgh, https://datashare.ed.ac.uk/handle/10283/574), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Modificada: tono, ecualización y volumen.
+Rudecindo: Kokoro v1.0 (hexgrad), voz em_alex, Apache 2.0. Modificada: tono, ecualización y volumen.
+El Gurú: Piper, voz es_ES-carlfm-x_low, dominio público. Modificada: eco, ecualización y volumen.
