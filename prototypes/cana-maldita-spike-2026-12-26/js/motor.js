@@ -97,7 +97,7 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
       if (mia == 15) { gl_FragColor = vec4(raw.rgb / max(1., max(raw.r, max(raw.g, raw.b))), 1.); return; } // a flame, an eye
       // a hard light from behind, on the right: it runs along the edge of every limb, in the colour of his flare or his gang
       int w = (raya.x + 1) / 2; bool luz = false;
-      for (int i = 1; i <= w && !luz; i++) for (int j = 0; j < 2; j++) { ivec2 p = clamp(at + ivec2(i, j * i), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, p, 0).a); float dz = hondo(p) - z0; if (el != yo && (el < 0 || (el >> 3 & 15) != 15) && (el < 0 || (el >> 3) != (yo >> 3)) && dz > (el < 0 || (el >> 7) != (yo >> 7) ? .12 : .3)) luz = true; }
+      for (int i = 1; i <= w && !luz; i++) for (int j = 0; j < 2; j++) { ivec2 p = clamp(at + ivec2(i, j * i), ivec2(0), ivec2(res) - 1); int el = marca(texelFetch(tex, p, 0).a); float dz = hondo(p) - z0; if (el != yo && (el < 0 || (el >> 3 & 15) != 15) && (el < 0 || (el >> 3) != (yo >> 3)) && dz > (el < 0 || (el >> 7) != (yo >> 7) ? .12 : (yo & 7) >= 6 ? 1e3 : .3)) luz = true; } // the heroes keep it for their outline: inside their black there is nothing
       int bajo = marca(texelFetch(tex, max(at - ivec2(0, 2), ivec2(0)), 0).a); if (luz && bajo >= 0 && (bajo >> 7) == (yo >> 7)) { /* never under a sole */ vec3 o = (yo & 7) >= 6 ? orilla[yo >> 7 & 15] : mix(filo[yo & 7], vec3(1., .93, .8), .3); gl_FragColor = vec4(o, 1.); return; }
       float k = floor(raw.r * 5. + .001); gl_FragColor = vec4(tono(raw.g, min(raw.b * viveza, 1.), int(k)) * (.84 + .32 * (raw.r * 5. - k)), 1.); return; }
 
