@@ -53,7 +53,7 @@ function fit() {
   canvas.width = Math.round(W * r); canvas.height = Math.round(H * r);
   canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
   ctx.setTransform(r, 0, 0, r, 0, 0);
-  const px = Math.max(1, Math.round(H * r / 360)); // device pixels per dither dot
+  const px = Math.max(1, Math.round(H * r / 540)); // device pixels per dither dot
   LW = Math.ceil(W * r / px); LH = Math.ceil(H * r / px);
   viewScaleX = LW * px / (W * r); viewScaleY = LH * px / (H * r);
   glc.style.width = LW * px / dpr + 'px'; glc.style.height = LH * px / dpr + 'px';
