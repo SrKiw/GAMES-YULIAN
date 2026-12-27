@@ -321,7 +321,7 @@ function dibujarHeroe(a) { // what he carries: souls that testify, a cold bottle
   if (me.caldera > 0) { const k = 1 - me.caldera / tune.he_r_wait, R = tune.he_r_radius * MUL('area'); for (const capa of [0, 1]) { T.banda(x, 0.1 + capa * 0.02, z, 0, TAU, () => R + (capa ? 0 : BORDE), () => R - 0.12 - (capa ? 0 : BORDE), capa ? CLARO.violet : NEGRO); T.banda(x, 0.1 + capa * 0.02, z, 0, TAU, () => R * k, () => R * k - 0.16 - (capa ? 0 : BORDE), capa ? TINT.violet : NEGRO); } }
 }
 function dibujarEfectos(cam) {
-  const a = horde.stop > 0 ? 1 : ALPHA, M = tintaMundo; empujarCamara(cam); dibujarAros(a); dibujarCampos(a); dibujarHeroe(a); dibujarLejos(a);
+  const a = horde.stop > 0 ? 1 : ALPHA, M = tintaMundo; empujarCamara(cam); dibujarAros(a); dibujarCampos(a); dibujarHeroe(a); dibujarLejos(a); if (typeof dibujarJefe === 'function') dibujarJefe(a);
   for (const capa of [0, 1, 2]) for (const n of nubes) if (n.t > 0) nubeTinta(n, capa);
   for (const s of tiros) { if (s.hecho < s.sale) continue; const x = lerp(s.px, s.x, a), z = lerp(s.pz, s.z, a), y = s.y + (s.boca - s.y) * Math.exp(-s.hecho * 0.35); for (const capa of [0, 1]) VUELO[s.tipo](M, s, x - CF.x * (0.5 + capa * 0.02), y - CF.y * (0.5 + capa * 0.02), z - CF.z * (0.5 + capa * 0.02), capa); }
   for (const [lista, pinta] of [[ondas, ondaTinta], [shots, (s, c) => tajoTinta(s, c, a)], [barridos, barridoTinta], [bocas, bocaTinta], [rayos, rayoTinta]]) for (const v of lista) { pinta(v, 0); pinta(v, 1); }

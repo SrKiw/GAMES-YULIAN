@@ -20,7 +20,7 @@ Vendía cursos para despertar la conciencia: ocho módulos y un testimonio de re
 
 ## Cómo se le reconoce
 
-Un aro de luz de grabar vídeos a la espalda: de lejos es una aureola; de cerca lleva la pegatina del precio. Moño, barba afilada, collar de cuentas blancas, chaleco y falda negra con franjas azules. Flota a un palmo del suelo y no lo ha comentado con nadie. El incensario cuelga de una cadena.
+Un aro de luz de grabar vídeos a la espalda: de lejos es una aureola; de cerca lleva la pegatina del precio. Moño, barba afilada, collar de cuentas blancas, chaleco y falda negra con franjas azules. Flota a un palmo del suelo y no lo ha comentado con nadie. El incensario cuelga de una cadena. Aretes y dos cadenas de oro, de cuando vendía cursos en internet para hacerse rico: el medallón es un triángulo de reproducir. No se las quita porque son lo único que compró con aquel dinero.
 
 ## Cómo habla
 

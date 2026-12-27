@@ -19,7 +19,7 @@ Vende movimiento, fuerza y cabeza. Todo es inventado, todo funciona y todo trae 
 
 ## Cómo se le reconoce
 
-Gorra, riñonera lima cruzada al pecho, sonrisa completa y unos tenis blancos sin una mancha, en mitad de un cañaveral. No deja huellas. En sombra se le conoce por lo que falta: a todos los demás se les hunde la tierra.
+Gorra, riñonera lima cruzada al pecho, sonrisa completa y unos tenis blancos sin una mancha, en mitad de un cañaveral. No deja huellas. En sombra se le conoce por lo que falta: a todos los demás se les hunde la tierra. Todo lo que brilla en él es oro: cadenas gruesas, medallón con su inicial, anillos, reloj, aretes y la dentadura entera.
 
 ## Cómo habla
 

@@ -74,7 +74,7 @@ function strike(f, dmg, kx = 0, kz = 0, op = {}) {
   if (f.hid) { // found by her footprints
     dmg *= 2; f.hid = false; f.st = 'rest'; f.t = 1.4; pop(f.x, 2.6, f.z, '¡La pillaste!', GOLD, 24); horde.did.found = true;
   }
-  if (f.k === 'b' && f.st === 'stun') dmg *= 2;
+  if (f.k === 'b' && f.st === 'stun') dmg *= 2; dmg *= f.recibe ?? 1; // recibe: a boss behind his men, or caught in the open
   const crit = mio && tipo !== 'efecto' && SUM('critico') > 0 && rng() < SUM('critico'); if (crit) dmg *= 2;
   const v = Math.hypot(kx, kz), ux = v ? kx / v : 0, uz = v ? kz / v : 0, w = (f.m > 9 ? 0.06 : 1 / Math.sqrt(f.m)) * (mio ? MUL('empuje') : 1);
   f.hp -= dmg; f.flash = op.quiet ? 0.05 : 0.1; f.kx += kx * w; f.kz += kz * w; const s = Math.hypot(f.kx, f.kz); if (s > 30) { f.kx *= 30 / s; f.kz *= 30 / s; }
@@ -86,13 +86,14 @@ function strike(f, dmg, kx = 0, kz = 0, op = {}) {
     if (peso > 1.5 && vr() < 0.5) stain(f.x + ux * 0.8, f.z + uz * 0.8, 0.34, false, Math.atan2(ux, uz));
     tambaleo(f, ux, uz, peso);
   }
-  if (op.aturde && f.st !== 'charge') { f.st = 'stun'; f.t = op.aturde * (f.k === 'b' ? 0.7 : 1); }
+  if (op.aturde && f.st !== 'charge' && !f.mando) { f.st = 'stun'; f.t = op.aturde * (f.k === 'b' ? 0.7 : 1); }
   if (mio && tipo !== 'efecto') aplaudir(tune.he_cheer_hit * (op.quiet ? 0.2 : 1));
   if (mio && !enGancho) { enGancho++; gancho('golpe', { f, dmg, kx, kz, tipo, crit }); enGancho--; }
   if (f.hp <= 0 && !f.dead) kill(f, kx, kz, tipo, mio);
   return dmg;
 }
 function tambaleo(f, ux, uz, peso) { // it bends the way it was hit, flattens, and drops what it was about to do
+  if (f.mando) { f.lean = Math.max(f.lean, 0.14); f.leanA = Math.atan2(ux, uz); f.sq = Math.max(f.sq, 0.16); return; } // mando: who moves it, when it is not itself (js/trujillo.js). It does not break rank
   if (f.talla === 'grande' && peso < tune.big_poise) { f.lean = Math.max(f.lean, 0.18); f.leanA = Math.atan2(ux, uz); f.sq = Math.max(f.sq, 0.2); return; } // a big one only feels it
   if (f.talla === 'chico' && peso > 0) f.vy = Math.max(f.vy, 4 + vr() * 2); // a small one goes flying
   const a = ux || uz ? Math.atan2(ux, uz) : f.yaw + Math.PI; if (f.k !== 'b') { f.lean = Math.min(1, 0.42 + 0.2 * peso); f.leanA = a; f.sq = Math.min(1, 0.4 + 0.2 * peso); f.sqv = 0; if (f.st !== 'stun') { f.st = 'hit'; f.t = tune.stagger * (0.7 + 0.3 * Math.min(5, peso)); } f.y = f.vy > 0 ? f.y : Math.max(0, f.y); return; }
@@ -266,7 +267,7 @@ function sostener(dt) { // the gas: it follows the cursor while he holds it
   const m = me, c = m.chorro, a = aim(), h = tune.he_w_arc * Math.PI / 180, R = tune.he_w_range * MUL('alcance'); m.yaw += angDiff(m.yaw, Math.atan2(a.dx, a.dz)) * Math.min(1, 14 * dt); c.t -= dt; c.tick -= dt; const sx = Math.sin(m.yaw), sz = Math.cos(m.yaw);
   for (let i = 0; i < 2; i++) { const b = m.yaw + (vr() + vr() - 1) * h, v = R * (1.9 + vr() * 0.9); nube(m.x + sx * 1.9, 1.8 + vr() * 0.2, m.z + sz * 1.9, Math.sin(b) * v, 0.4 + vr() * 0.8, Math.cos(b) * v, 0.55 + vr() * 0.25, 0.34 + vr() * 0.42, vr() < 0.25 ? TINT.white.map(q => q * 0.62) : TINT.gas); }
   if (c.tick <= 0) { c.tick += 0.1; cortar(s => aSector(s.x - m.x, s.z - m.z, m.yaw, h, R) < 0.5); let sum = 0, n = 0, fx = 0, fz = 0; for (const f of foes) { const dx = f.x - m.x, dz = f.z - m.z; if (!alive(f) || aSector(dx, dz, m.yaw, h, R) >= f.hr) continue; const d = Math.hypot(dx, dz) || 0.01, k = tune.he_w_push * (1.25 - 0.5 * Math.min(1, d / R)); n++; fx += f.x; fz += f.z;
-      sum += strike(f, fuerza(tune.he_w_dps * 0.1, 'W'), dx / d * k, dz / d * k, { tipo: 'W', quiet: true }); amarrar(f, 0.4, 0.25); f.lean = Math.max(f.lean, 0.45); f.leanA = Math.atan2(dx, dz); if (f.k !== 'b' && f.talla !== 'grande' && f.st === 'wind') { f.st = 'hit'; f.t = 0.2; } }
+      sum += strike(f, fuerza(tune.he_w_dps * 0.1, 'W'), dx / d * k, dz / d * k, { tipo: 'W', quiet: true }); amarrar(f, 0.4, 0.25); f.lean = Math.max(f.lean, 0.45); f.leanA = Math.atan2(dx, dz); if (f.k !== 'b' && f.talla !== 'grande' && !f.mando && f.st === 'wind') { f.st = 'hit'; f.t = 0.2; } }
     if (n) c.pop = feed(c.pop && c.pop.t < 0.5 ? c.pop : null, fx / n, fz / n, sum, '#e6c8ff', 20); }
   cutCane(m.x, m.z, R * 0.7, m.yaw, Math.cos(h)); if (c.t <= 0) m.chorro = null;
 }
@@ -337,7 +338,7 @@ function magicStep(dt) { // everything the hero has let go of
   }
   cadenas = cadenas.filter(c => c.quedan > 0);
   for (const q of campos) if (q.t > 0) { q.t -= dt; q.edad += dt; EN_SUELO[q.tipo](q, dt); } campos = campos.filter(q => q.t > 0);
-  barridosStep(dt); tirosStep(dt); ondasStep(dt); enemigosStep(dt); sonarMuertes();
+  barridosStep(dt); tirosStep(dt); ondasStep(dt); enemigosStep(dt); if (typeof jefeStep === 'function') jefeStep(dt); sonarMuertes();
 }
 
 // ---- The horde ---------------------------------------------------------------------------------------------
@@ -374,7 +375,7 @@ function gruposStep(dt) {
     g.x += ux / l * g.v * dt + (g.mx - g.x) * tira; g.z += uz / l * g.v * dt + (g.mz - g.z) * tira; g.yaw += angDiff(g.yaw, Math.atan2(ux, uz)) * Math.min(1, 3 * dt);
   }
   if (tickN % 20 === 0) for (const f of foes) { // whoever is left alone joins the nearest of its colour
-    if (f.dead || f.k !== 'z' || f.espanto || (f.g && f.g.vivos > 2)) continue; let b = null, bd = 16; for (const g of grupos) { if (g === f.g || g.cuad !== f.cuad || g.vivos < 3 || g.vivos > 24) continue; const d = Math.hypot(g.x - f.x, g.z - f.z); if (d < bd) { bd = d; b = g; } } if (b) { f.g = b; f.grupo = b.id; puesto(f, Math.floor(rng() * 6), 6); } }
+    if (f.dead || f.k !== 'z' || f.espanto || f.mando || f.oficio === 'escolta' || (f.g && f.g.vivos > 2)) continue; let b = null, bd = 16; for (const g of grupos) { if (g === f.g || g.cuad !== f.cuad || g.vivos < 3 || g.vivos > 24) continue; const d = Math.hypot(g.x - f.x, g.z - f.z); if (d < bd) { bd = d; b = g; } } if (b) { f.g = b; f.grupo = b.id; puesto(f, Math.floor(rng() * 6), 6); } }
   grupos = grupos.filter(g => g.vivos > 0);
 }
 const pasoZombi = () => (tune.zombie_speed + tune.zombie_speed_gain * clamp(state.t / tune.run_length, 0, 1)) * D('vel');
@@ -391,7 +392,7 @@ function rumbo(f, dx, dz, d, dt) { // where its feet want to go: its place or it
 // ---- The ones that kill from afar. Every warning is red, and no more than three at once ---------------------------
 let tirosEnemigos = [], charcos = [];
 function enPantalla(f) { const s = worldToHud(f.x, 1, f.z); return s.x > 30 && s.x < W - 30 && s.y > 50 && s.y < H - 30; }
-function apuntan() { const n = new Set(tirosEnemigos.map(s => s.de ?? s)); for (const f of foes) if (f.oficio && !f.dead && (f.st === 'wind' || f.rafaga)) n.add(f.id); return n.size; } // how many of them are at it: a burst is one
+function apuntan() { const n = new Set(tirosEnemigos.map(s => s.de ?? s)); for (const f of foes) if (OFICIOS[f.oficio] && !f.dead && (f.st === 'wind' || f.rafaga)) n.add(f.id); return n.size; } // how many of them are at it: a burst is one
 function lejosPiensa(f, dx, dz, d) { // is it a good moment?
   const O = OFICIOS[f.oficio]; if (f.oficio === 'bachatero' || f.cd > 0 || d > O.lejos + 1 || d < 2.5 || !enPantalla(f) || apuntan() >= tune.far_at_once) return; f.st = 'wind'; f.t = f.avisa = tune[f.oficio + '_warn']; f.ang = Math.atan2(dx, dz); sfx[f.oficio === 'fusil' || f.oficio === 'dembow' ? 'cerrojo' : 'ronca']();
 }
@@ -438,9 +439,9 @@ function dibujarLejos(a) { // red, all of it: the line, the circle where it fall
   }
   for (const f of foes) { if (f.dead || f.rise > 0) continue; const x = lerp(f.px, f.x, a), z = lerp(f.pz, f.z, a), pega = f.st === 'wind' ? clamp(1 - f.t / f.avisa, 0, 1) : 0;
     if (f.oficio === 'bachatero') { const y = KIND.z.alto * f.esc + 1 + 0.16 * (1 - compas() % 1); for (const capa of [0, 1]) { const g = capa ? 0 : BORDE; E.mancha(x, y, z, 8, 0, () => 0.27 + g, capa ? R : NEGRO); E.cinta(x + CR.x * 0.21, y, z + CR.z * 0.21, x + CR.x * 0.21, y + 0.95 + g, z + CR.z * 0.21, 0.11 + g * 2, 0.11 + g * 2, capa ? R : NEGRO); E.cinta(x + CR.x * 0.21, y + 0.9, z + CR.z * 0.21, x + CR.x * 0.56, y + 0.6, z + CR.z * 0.56, 0.2 + g * 2, 0.06 + g * 2, capa ? R : NEGRO); } } // a note over his head: he goes first
-    else if (f.oficio) { const y = KIND.z.alto * f.esc + 0.75 + Math.sin(t * 5 + f.id) * 0.08; for (const capa of [0, 1]) E.mancha(x, y, z, 4, 0, i => (i % 2 ? 0.3 : 0.2) * (1 + pega * 0.5) + (capa ? 0 : BORDE), capa ? pega ? TINT.white : R : NEGRO); } // the mark of those worth reaching
+    else if (OFICIOS[f.oficio]) { const y = KIND.z.alto * f.esc + 0.75 + Math.sin(t * 5 + f.id) * 0.08; for (const capa of [0, 1]) E.mancha(x, y, z, 4, 0, i => (i % 2 ? 0.3 : 0.2) * (1 + pega * 0.5) + (capa ? 0 : BORDE), capa ? pega ? TINT.white : R : NEGRO); } // the mark of those worth reaching
     if (CONFIG[f.oficio + '_lock'] && pega) { const s = Math.sin(f.ang), c = Math.cos(f.ang), fijo = f.t < tune[f.oficio + '_lock'], L = f.oficio === 'fusil' ? 18 : 13, w = fijo ? 0.2 : 0.07; for (const capa of [0, 1]) T.cinta(x + s, 0.12 + capa * 0.02, z + c, x + s * L, 0.12 + capa * 0.02, z + c * L, w + (capa ? 0 : 0.1), w + (capa ? 0 : 0.1), capa ? R : NEGRO); }
-    if (f.talla === 'grande' && pega) for (const capa of [0, 1]) for (const r of [brazo(f), brazo(f) * pega]) T.banda(x, 0.08 + capa * 0.02, z, 0, TAU, () => r + (capa ? 0 : BORDE), () => r - 0.13 - (capa ? 0 : BORDE), capa ? R : NEGRO); }
+    if (f.talla === 'grande' && pega && !f.mando) for (const capa of [0, 1]) for (const r of [brazo(f), brazo(f) * pega]) T.banda(x, 0.08 + capa * 0.02, z, 0, TAU, () => r + (capa ? 0 : BORDE), () => r - 0.13 - (capa ? 0 : BORDE), capa ? R : NEGRO); }
   for (const s of tirosEnemigos) { const x = lerp(s.px, s.x, a), z = lerp(s.pz, s.z, a);
     if (s.tipo === 'piedra') { const k = s.t / s.dur; for (const capa of [0, 1]) for (const r of [s.r, s.r * k]) T.banda(s.x1, 0.08 + capa * 0.02, s.z1, 0, TAU, () => r + (capa ? 0 : BORDE), () => Math.max(0, r - 0.12 - (capa ? 0 : BORDE)), capa ? R : NEGRO); T.banda(x, 0.07, z, 0, TAU, () => 0.4, () => 0, NEGRO); for (const capa of [0, 1]) E.mancha(x, s.y, z, 7, s.t * 9, i => 0.3 + (i * 5 % 7) * 0.025 + (capa ? 0 : BORDE), capa ? PIEDRA : NEGRO); E.mancha(x - CR.x * 0.08 + CU.x * 0.1, s.y + CU.y * 0.1, z - CR.z * 0.08 + CU.z * 0.1, 5, s.t * 9, () => 0.13, TINT.white); }
     else if (s.tipo === 'savia') for (const capa of [0, 1]) { T.cinta(x - s.dx * 1.2, s.y, z - s.dz * 1.2, x, s.y, z, 0, capa ? 0.6 : 0.75, capa ? R : NEGRO); T.mancha(x, s.y, z, 9, t * 4, i => 0.45 + (i % 2) * 0.08 + (capa ? 0 : BORDE), capa ? SAVIA : NEGRO, 0.1 + capa * 0.03); }
@@ -474,7 +475,7 @@ function muralla(f, dt) { // nothing dead goes through. It gnaws, or it feels it
   for (const q of campos) { if (q.tipo !== 'gomas' || q.vida <= 0 || q.edad < 0.12) continue; const s = Math.sin(q.yaw), k = Math.cos(q.yaw), x = f.x - q.x, z = f.z - q.z; let u = x * k - z * s, v = x * s + z * k; const hu = q.largo / 2, hv = q.hondo / 2, cu = clamp(u, -hu, hu), cv = clamp(v, -hv, hv), e = Math.hypot(u - cu, v - cv); if (e >= f.r) continue;
     if (f.st === 'charge' && f.k === 'b') { q.vida = 0; f.st = 'rest'; f.t = 0.9; shake(0.6); sfx.slam(); return; } // only the bacá takes it down in one go
     if (e < 1e-4) { v = (v < 0 ? -1 : 1) * (hv + f.r); } else { u = cu + (u - cu) / e * f.r; v = cv + (v - cv) / e * f.r; }
-    if (f.st === 'walk') { q.vida -= f.dano * dt; u += (Math.sign(u) || f.side) * 1.5 * dt; if (!f.oficio && f.k === 'z' && f.cd <= 0) { f.st = 'wind'; f.t = f.avisa; f.cd = 1 + rng() * 0.8; } } else if (f.st === 'wind') q.vida -= f.dano * 2 * dt;
+    if (f.st === 'walk') { q.vida -= f.dano * dt; u += (Math.sign(u) || f.side) * 1.5 * dt; if (!OFICIOS[f.oficio] && !f.mando && f.k === 'z' && f.cd <= 0) { f.st = 'wind'; f.t = f.avisa; f.cd = 1 + rng() * 0.8; } } else if (f.st === 'wind') q.vida -= f.dano * 2 * dt;
     f.x = q.x + u * k + v * s; f.z = q.z - u * s + v * k; f.gomas = tickN; }
 }
 // ---- Bodies ---------------------------------------------------------------------------------------------------
@@ -511,11 +512,12 @@ function foesStep(dt) {
     const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz) || 0.01; let wx = 0, wz = 0, sp = 0; const calm = horde.dying > 0;
     if (f.st === 'hit' || (f.st === 'stun' && f.k !== 'b')) { if (f.t <= 0 && f.y <= 0) { if (f.k === 'c') { f.st = 'rest'; f.t = 0.5; } else { f.st = 'walk'; f.cd = Math.max(f.cd, 0.7); } } } // it is still busy with the last blow
     else if (f.k === 'z') {
-      if (f.st === 'wind' && f.oficio) lejosApunta(f, dx, dz);
+      if (f.mando) f.mando(f, dt, dx, dz, d);
+      else if (f.st === 'wind' && OFICIOS[f.oficio]) lejosApunta(f, dx, dz);
       else if (f.st === 'wind') { if (f.t <= 0) { const G = f.talla === 'grande'; f.st = 'rest'; f.t = G ? 0.8 : 0.5; if (G) { shake(0.18); nubarron(f.x + dx / d * 1.4, f.z + dz / d * 1.4, 4, 1.2, TINT.dust, 0.4, 0.3); sfx.slam(); } if (d < brazo(f) + tune.hero_hit) hurt(f.dano, f.x, f.z, G ? 11 : 1.5); } }
       else if (f.st === 'rest') { if (f.t <= 0) f.st = 'walk'; }
-      else if (!f.oficio && d < f.r + tune.zombie_start * f.esc && !calm) { f.st = 'wind'; f.t = f.avisa; }
-      else { if (f.oficio && !calm) lejosPiensa(f, dx, dz, d); rumbo(f, dx, dz, d, dt); wx = _wx; wz = _wz; sp = _sp; }
+      else if (!OFICIOS[f.oficio] && d < f.r + tune.zombie_start * f.esc && !calm) { f.st = 'wind'; f.t = f.avisa; }
+      else { if (OFICIOS[f.oficio] && !calm) lejosPiensa(f, dx, dz, d); rumbo(f, dx, dz, d, dt); wx = _wx; wz = _wz; sp = _sp; }
       if (tickN % 24 === f.id % 24 && f.st === 'walk') { cutCaneQuiet(f.x, f.z); }
     } else if (f.k === 'c') {
       if (f.st === 'walk') { // unseen: she circles, and only her prints tell where

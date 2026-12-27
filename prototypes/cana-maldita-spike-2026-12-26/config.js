@@ -310,6 +310,46 @@ window.CONFIG = {
   baca_warn: { value: 0.9, min: 0.2, max: 3, step: 0.05 },       // s pawing the ground before the charge
   baca_speed: { value: 18, min: 5, max: 40, step: 1 },           // charge, units/s
 
+  // --- Trujillo (js/trujillo.js)
+  tr_hp: { value: 4600, min: 50, max: 20000, step: 50 },          
+  tr_size: { value: 2.1, min: 1, max: 4, step: 0.05 },             // times a plain one
+  tr_xp: { value: 20, min: 0, max: 200, step: 1 },                
+  tr_titles: { value: 4.5, min: 0, max: 20, step: 0.5 },           // s of titles if nobody interrupts
+  tr_speed: { value: 2.2, min: 0, max: 8, step: 0.1 },            
+  tr_turn: { value: 1.1, min: 0.1, max: 6, step: 0.1 },            // radians/s: he can be walked round
+  tr_grudge: { value: 1.18, min: 1, max: 3, step: 0.01 },          // harder and quicker when it is Aguesto
+  tr_cover: { value: 0.2, min: 0, max: 1, step: 0.05 },            // share of a blow that reaches him behind his rank
+  tr_open: { value: 6, min: 0.5, max: 20, step: 0.5 },             // s uncovered once the rank breaks
+  tr_applause: { value: 3.6, min: 0.5, max: 15, step: 0.1 },       // s waiting for the applause
+  tr_open_takes: { value: 1.5, min: 1, max: 5, step: 0.1 },        // times the blow, in either window
+  tr_guard: { value: 6, min: 1, max: 16, step: 1 },                // soldiers in the rank; the second phase brings the next number
+  tr_guard2: { value: 8, min: 1, max: 16, step: 1 },              
+  tr_guard_hp: { value: 120, min: 1, max: 1000, step: 5 },         
+  tr_lost: { value: 3, min: 0, max: 10, step: 0.5 },             // s the rest stand about once the rank breaks
+  tr_guard_speed: { value: 4.6, min: 1, max: 14, step: 0.1 },     
+  tr_gap: { value: 1.55, min: 0.8, max: 4, step: 0.05 },           // units from one to the next
+  tr_front: { value: 3.2, min: 1, max: 8, step: 0.1 },             // units ahead of him
+  tr_rank_every: { value: 2.1, min: 0.3, max: 12, step: 0.1 },    
+  tr_thrust: { value: 3.2, min: 1, max: 8, step: 0.1 },            // units the bayonets reach
+  tr_thrust_warn: { value: 0.65, min: 0.1, max: 3, step: 0.05 },  
+  tr_thrust_damage: { value: 15, min: 0, max: 100, step: 1 },     
+  tr_volley_long: { value: 17, min: 4, max: 30, step: 1 },        
+  tr_volley_warn: { value: 1.0, min: 0.1, max: 4, step: 0.05 },    // s: the way out is between two lines
+  tr_volley_damage: { value: 14, min: 0, max: 100, step: 1 },     
+  tr_sabre_reach: { value: 4.4, min: 1, max: 10, step: 0.1 },     
+  tr_sabre_arc: { value: 70, min: 10, max: 180, step: 5 },         // degrees to each side
+  tr_sabre_warn: { value: 0.65, min: 0.1, max: 3, step: 0.05 },   
+  tr_sabre_every: { value: 2.6, min: 0.5, max: 15, step: 0.1 },   
+  tr_sabre_damage: { value: 22, min: 0, max: 100, step: 1 },      
+  // Río Rojo
+  tr_river_every: { value: 12, min: 2, max: 60, step: 0.5 },      
+  tr_river_warn: { value: 1.35, min: 0.3, max: 5, step: 0.05 },    // s with the whole cone on the ground
+  tr_river_time: { value: 2.2, min: 0.3, max: 8, step: 0.1 },     
+  tr_river_long: { value: 16, min: 4, max: 30, step: 0.5 },       
+  tr_river_arc: { value: 25, min: 5, max: 80, step: 1 },           // degrees to each side
+  tr_river_drag: { value: 7.5, min: 0, max: 30, step: 0.5 },       // units/s it carries him back
+  tr_river_damage: { value: 8, min: 0, max: 60, step: 1 },         // each 0.4 s inside
+
   // --- Look, feel, sound
   view_height: { value: 17, min: 10, max: 40, step: 0.5 },       // units seen top to bottom
   dither: { value: 1, min: 0, max: 1, step: 0.05 },              // 0 flat bands, 1 full pattern
