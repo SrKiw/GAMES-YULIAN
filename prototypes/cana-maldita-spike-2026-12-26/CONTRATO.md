@@ -183,3 +183,41 @@ juego no dice quiénes son. Ninguna voz imita a una persona real.
 | Interfaz | un solo sistema de letra y paneles; descripción al pasar el cursor por las habilidades; elegir personaje: el elegido sobresale y gruñe; «La Masa» Pérez |
 | Historia | canon nuevo en historia.md, hojas y voces; `modo-historia.md` |
 | Integración | ritmo de niveles (mejoras.js), juntar y probar |
+
+## Cuarta tanda: primera porción del modo historia (aprobada por la persona el 27 de diciembre)
+
+Diseño: `modo-historia.md`, sección 9. Decidido: en este modo las cartas salen **solo de las puertas** y subir de nivel
+da vida; Trujillo es el primer jefe; el final lo decide Alba. El modo de oleadas no cambia. Se hace en el navegador.
+
+**Listo cuando:** se muere, se vuelve y se baja otra vez en menos de un minuto sin que nadie lo explique; Trujillo se
+puede vencer sin mejoras; el Río Rojo se esquiva mirando el suelo.
+
+| Fichero nuevo | Dueño | Qué es |
+|---|---|---|
+| `js/salas.js` | Viaje (agente de mejoras) | salas como datos puros y el generador con semilla |
+| `js/viaje.js` | Viaje | el modo: partida guardada, hechos, bajada, puertas, premios, muerte y vuelta, intro |
+| `js/lobby.js` | Viaje | el colmado: caminar, hablar, comprar, elegir protagonista |
+| `js/dialogos.js` | Historia | todas las frases de esta porción, con su condición |
+| `js/trujillo.js` | Combate | el jefe, la Escolta y el Río Rojo |
+| cuerpos en `js/figuras.js` | Figuras | Trujillo, la Escolta, Balaguer fantasma, el avión estrellado y el colmado |
+
+```js
+// salas.js: datos puros (JSON válido), para que el diseñador de niveles las pinte después
+SALAS[] = { id, zona: 1, nombre, ancho, alto, entrada: [x, z], puertas: [[x, z], ...],
+            piezas: [{ tipo: 'cana' | 'palma' | 'cerca' | 'piedra' | 'fuego', x, z, r?, giro? }],
+            oleadas: [{ gente: { normal: 8, honda: 2 }, en: [[x, z], ...] }], jefe?: 'trujillo' }
+generarBajada(semilla, zona)    // -> [{ sala, puertas: [{ a, premio: 'carta' | 'fichas' | 'cura' }] }]
+// viaje.js
+modo                            // 'oleadas' | 'historia'
+viaje = { bajada, sala, semilla, premio }
+guardado = { version: 1, fichas, bajadas, hechos: {}, mejoras: {}, ultimo: 'sword' }   // localStorage, siempre con try
+hecho(id), sabe(id)             // «trujillo_cayo», «hablo_balaguer_1»
+// trujillo.js
+empezarJefe('trujillo', { x, z }), jefe = { vida, max, fase, nombre } | null   // la barra de vida la dibuja Interfaz
+// dialogos.js
+DIALOGOS.mechi / .balaguer / .trujillo / .heroes = [{ id, si: { sabe?, noSabe?, cls?, bajadas? }, dice: [[quien, texto], ...], pone?: 'hecho' }]
+frase(quien)                    // la primera que cumple y no se ha dicho
+```
+
+Las escenas nuevas se registran desde su propio fichero. Lo que haga falta tocar en `juego.js` o `index.html` se pide
+a la integración, con la línea exacta. Sin cuerpo o sin diálogo todavía, cada pieza funciona con lo que haya.
