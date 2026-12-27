@@ -68,9 +68,9 @@ const DIALOGOS = {
       ['archer', 'Todavía no soy licenciado, doña.'],
       ['mechi', 'Alguien tiene que ir adelantando.']] },
     { id: 'mechi_heavy', si: { bajadas: 1, cls: 'heavy' }, dice: [
-      ['heavy', 'Doña, ese cinturón de ahí atrás… ¿cuánto pide?'],
+      ['heavy', 'Doña, ese cartel de ahí atrás, donde salgo yo… ¿cuánto pide?'],
       ['mechi', 'Un millón. Y si alguien trae el millón, dos.'],
-      ['mechi', 'Ahí está seguro. Venga por él cuando se lo vaya a poner.']] },
+      ['mechi', 'Ahí está seguro. Y enderécese, que en el cartel está más derecho.']] },
     { id: 'mechi_mage', si: { bajadas: 1, cls: 'mage' }, dice: [
       ['mage', 'Le bendije el colmado, hermana. Sin costo.'],
       ['mechi', 'Gracias. El plato sí se lo cobro.'],

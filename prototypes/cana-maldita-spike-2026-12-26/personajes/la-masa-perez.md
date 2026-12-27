@@ -20,7 +20,7 @@ Campeón de un circuito de lucha que cerró y cabo de una policía que ya no tie
 
 ## Cómo se le reconoce
 
-Una puerta con bigote. Uniforme gris con una sola hombrera, la capa violeta de los carteles hecha jirones y una correa vieja donde iba el cinturón de campeón. Tolete en una mano y el lanzador al hombro.
+Una puerta planchada. Camisa del uniforme abotonada hasta el cuello, corbata y espalda recta; y encima, con la misma seriedad, la máscara negra y violeta por la que asoma el bigote. Cinturón vaquero, y de hebilla, la placa de campeón. Una sola hombrera, la capa de los carteles hecha jirones, tolete en una mano y el lanzador al hombro. Para él todo eso es uniforme reglamentario.
 
 ## Cómo habla
 
@@ -51,7 +51,7 @@ Tiene dos voces. La suya, baja, de usted, casi pidiendo perdón. Y la del locuto
 - **Aguesto.** Le pide permiso para todo, también para saltar desde el ala del avión.
 - **Rudecindo.** Antes de tirar gas le dice que se ponga el pañuelo. Cada noche oye crecer al bombero y pide más arroz.
 - **El Gurú.** Hizo el curso entero y lleva el diploma doblado en la gorra. Dice que el módulo dos está muy bien.
-- **La Sra. Mechi.** Le guarda el cinturón detrás del mostrador, con un precio que nadie puede pagar, para que nadie se lo lleve.
+- **La Sra. Mechi.** Le guarda detrás del mostrador el cartel de su última pelea, con un precio que nadie puede pagar, para que nadie se lo lleve.
 - **El Guali.** Lo arrestó más de una vez. Es el único que lo llama Gualberto.
 - **Balaguer.** Le abre la puerta aunque la atraviese.
 - **Trujillo.** No le cuenta hasta tres. A ese le cuenta hasta uno.

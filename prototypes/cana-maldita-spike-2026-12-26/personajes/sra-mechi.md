@@ -39,7 +39,7 @@ Manda sin alzar la voz. Ordena preguntando, y lo primero que pregunta es si han 
 
 - **Aguesto.** Le sirve doble y no pregunta. Él le debe una respuesta, y ella también la tiene apuntada.
 - **Rudecindo.** Lo llama «licenciado» desde el primer día. Alguien tenía que ir adelantando.
-- **La Masa.** Le guarda el cinturón con un precio que nadie puede pagar.
+- **La Masa.** Le guarda el cartel de su última pelea con un precio que nadie puede pagar.
 - **El Gurú.** Le hace probar la comida antes de bendecirla.
 - **El Guali.** Le saca el plato a la calle. Es el único que paga al contado, y ella sabe lo que eso quiere decir.
 - **El Dr. Fernán.** Le presta el almacén. La luz se la cobra.

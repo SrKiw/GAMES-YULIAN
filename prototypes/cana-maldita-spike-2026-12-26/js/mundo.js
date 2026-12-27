@@ -128,7 +128,7 @@ const caneMesh = (() => {
     parts.push(P('stalk', [0.1, h, 0.1], [x, h / 2, z], i % 2 ? '#2a7f86' : '#226a78', [tx, 0, tz]));
     for (let j = 0; j < 4; j++) { const a = g() * TAU, t = 0.45 + g() * 0.75, l = 0.8 + g() * 0.5; // up, then over: two blades make one leaf
       const y0 = h * (0.62 + g() * 0.32), x1 = x + Math.sin(a) * Math.sin(t) * l * 0.62, z1 = z + Math.cos(a) * Math.sin(t) * l * 0.62, y1 = y0 + Math.cos(t) * l * 0.62, c = g() < 0.5 ? '#2f9c92' : '#25808a';
-      parts.push(P('leaf', [0.12, l * 0.7, 1], [x, y0, z], c, [t, a, 0]), P('leaf', [0.12, l * 0.75, 1], [x1, y1, z1], g() < 0.55 ? '#e2f25a' : c, [t + 1.0, a, 0])); }
+      parts.push(P('leaf', [0.12, l * 0.7, 1], [x, y0, z], c, [t, a, 0]), P('leaf', [0.12, l * 0.75, 1], [x1, y1, z1], g() < 0.22 ? '#9fb95a' : c, [t + 1.0, a, 0])); }
   }
   const m = instanced(geo(parts), caneMat, canes.length, true); m.count = canes.length; m.instanceMatrix.setUsage(THREE.StaticDrawUsage);
   world.add(m); return m;
@@ -136,7 +136,7 @@ const caneMesh = (() => {
 function setCane(c) {
   caneMesh.setMatrixAt(c.i, _m.compose(_p.set(c.x, 0, c.z), _q.setFromEuler(_e.set(0, c.yaw, 0)), _s.set(c.s, c.fuera ? 0 : c.cut ? 0.13 : c.s, c.s)));
 }
-function growCane() { for (const c of canes) { c.cut = false; setCane(c); const k = c.shade * (c.edge ? 0.4 : 1); caneMesh.setColorAt(c.i, _c.setRGB(k, k, k)); } caneMesh.instanceMatrix.needsUpdate = caneMesh.instanceColor.needsUpdate = true; }
+function growCane() { for (const c of canes) { c.cut = false; setCane(c); const k = c.shade * (c.edge ? 0.35 : 0.72); caneMesh.setColorAt(c.i, _c.setRGB(k, k, k)); } caneMesh.instanceMatrix.needsUpdate = caneMesh.instanceColor.needsUpdate = true; }
 function cutCane(x, z, r, yaw = 0, cos = -2) { // a circle, or the part of it in front of `yaw`
   let n = 0;
   for (let gx = Math.floor((x - r) / CELL); gx <= Math.floor((x + r) / CELL); gx++) for (let gz = Math.floor((z - r) / CELL); gz <= Math.floor((z + r) / CELL); gz++)

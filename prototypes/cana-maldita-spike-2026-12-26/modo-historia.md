@@ -107,7 +107,7 @@ Una por bajada, y solo a veces. Es la puerta que nadie te obliga a abrir. **La m
 
 - **Aguesto:** *De gala*, planchado y sin una mancha; *El permiso*, guayabera y chancletas, con el machete igual de serio.
 - **Rudecindo:** *Birrete*, toga prestada que le queda grande; *Representante estudiantil*, brazalete, megáfono y tres noches sin dormir.
-- **"La Masa":** *Noche de campeonato*, máscara violeta y cinturón; *Franco de servicio*, camiseta de tiros y bolsa del mercado.
+- **"La Masa":** *Noche de campeonato*, sin camisa, máscara dorada y capa nueva; *Franco de servicio*, camiseta de tiros y bolsa del mercado.
 - **El Gurú:** *Edición Premium*, todo blanco y dorado, con el aro más grande; *Reembolso*, chándal, ojeras y una caja de recibos.
 
 ## 9. Qué se construye primero

@@ -63,9 +63,9 @@ const TONOS_GLSL = `
   vec3 tono(float h, float s, int k){
     if (k <= 0) return vec3(.04, .024, .08);
     if (k == 1) return mix(vec3(.17, .14, .28), hsv(gira(h, .7, .2), .9, .36), s);
-    if (k == 2) return mix(vec3(.42, .37, .52), hsv(gira(h, .7, .06), .9, .64), s);
-    if (k == 3) return mix(vec3(.84, .78, .74), hsv(h, .88, 1.), s);
-    return mix(vec3(1., .955, .85), hsv(gira(h, .13, .3 - .26 * smoothstep(.3, .46, h) * (1. - smoothstep(.72, .86, h))), .45, 1.), s); }`;
+    if (k == 2) return mix(vec3(.43, .4, .46), hsv(gira(h, .7, .06), .9, .64), s);
+    if (k == 3) return mix(vec3(.74, .72, .71), hsv(h, .88, 1.), s);
+    return mix(vec3(.95, .93, .88), hsv(gira(h, .13, .3 - .26 * smoothstep(.3, .46, h) * (1. - smoothstep(.72, .86, h))), .45, 1.), s); }`;
 const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
   uniform sampler2D tex, dep, glow; uniform vec3 filo[8], orilla[16], suyo, T, R, U, F, hero;
   uniform vec2 ext, off, res; uniform ivec2 raya; uniform float time, dith, expo, viveza, aoK, fogK, bloomK, dawn, pain;
@@ -126,7 +126,8 @@ const finalPass = pass(`varying vec2 vUv; ${NOISE} ${TONOS_GLSL}
     h = h > .075 && h < .17 ? .121 : floor(h * 24. + m) / 24.; // two dozen hues; gold is one of them, so firelight never slides into a gang's orange
     float s = floor(clamp(d / max(mx, 1e-4) * 1.5, 0., 1.) * viveza * 4. + m) / 4.;
     float v = pow(aces(max(c.r, max(c.g, c.b)) * expo), .4545); // ACES first, the dither last
-    gl_FragColor = vec4(tono(h, min(s, 1.), int(clamp(floor(v * 4. + m), 0., 4.))), 1.);
+    bool quieto = lit < .8; float k = clamp(floor(v * 4. + m), 0., quieto ? 2. : 4.); // the field never climbs above the second tone nor to full colour: what is bright on this screen is alive, or on fire
+    gl_FragColor = vec4(tono(h, min(s, 1.) * (quieto ? .72 : 1.), int(k)) * (quieto ? .82 : 1.), 1.);
   }`, {
   tex: { value: rtScene.texture }, dep: { value: rtScene.depthTexture }, glow: { value: rtA.texture },
   filo: { value: FILOS.map(hex3) }, orilla: { value: Array.from({ length: 16 }, () => new V3(1, 1, 1)) }, suyo: { value: new V3() }, raya: { value: new THREE.Vector2(2, 1) }, T: { value: camT }, R: { value: CR }, U: { value: CU }, F: { value: CF }, hero: { value: new V3() },
@@ -153,9 +154,9 @@ scene3.add(sky, moon, moon.target, lamp, flash, fireL, altarL);
 
 // What stands between the camera and the hero opens in dither round him, and firelight paints the world
 // gold instead of bending its hue: `mundano` gives both to a material of the world.
-const ventana = { uVe: { value: new V3() } };
+const huecoHeroe = { uVe: { value: new V3() } };
 const mundano = (mat, antes) => { mat.onBeforeCompile = s => {
-  if (antes) antes(s); Object.assign(s.uniforms, ventana);
+  if (antes) antes(s); Object.assign(s.uniforms, huecoHeroe);
   s.fragmentShader = 'uniform vec3 uVe;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `
     { vec3 v = -vViewPosition - uVe; float hueco = v.z > .5 ? 1. - smoothstep(1.1, 2., length(v.xy * vec2(1., .85))) : 0.; vec2 c = floor(gl_FragCoord.xy);
       if (hueco > .02 && fract(dot(mod(c, 2.), vec2(.5, .75)) + dot(mod(floor(c * .5), 2.), vec2(.125, .1875))) < hueco * .94) discard;
@@ -212,7 +213,7 @@ function draw3D(o = {}) {
     if (f.st === 'stun') ring(x, z, f.r + 0.5 + Math.sin(t * 8) * 0.12, TINT.gold);
   }
   if (!o.noHero) drawHero(hx, hz);
-  for (const q of posadas.splice(0)) figura(...q); // what drawFigure asked for since the last frame
+  for (const q of posadas.splice(0)) figuraPosada(...q); // what drawFigure asked for since the last frame
   for (const k in herds) herds[k].end();
   if (me.aim) ring(hx, hz, N('melee_range'), [0.7, 0.62, 0.48]);
   for (const m of markers) { const k = m.t / 0.32; ring(m.x, m.z, 0.15 + k * 0.62, m.tint); ring(m.x, m.z, 0.08 + k * 0.26, m.tint); }
@@ -237,7 +238,7 @@ function draw3D(o = {}) {
   printMesh.count = pn; printMesh.instanceMatrix.needsUpdate = true;
   for (const c of arcs) if (c.t > 0) { const k = c.t / c.life; c.m.position.set(c.x, c.y, c.z); c.m.rotation.y = c.yaw; c.m.scale.setScalar(c.r * (1 + c.grow * (1 - k))); c.m.material.opacity = c.hold ? 0.95 : Math.min(1, k * 1.5) * c.soft; }
 
-  ventana.uVe.value.set(hx - camera.position.x, 1.25 - camera.position.y, hz - camera.position.z); { const v = ventana.uVe.value, x = v.dot(CR), y = v.dot(CU), z = -v.dot(CF); v.set(x, y, z); }
+  huecoHeroe.uVe.value.set(hx - camera.position.x, 1.25 - camera.position.y, hz - camera.position.z); { const v = huecoHeroe.uVe.value, x = v.dot(CR), y = v.dot(CU), z = -v.dot(CF); v.set(x, y, z); }
   figU.uGolpe.value.set(flash.position.x, flash.position.y, flash.position.z, fxs.flash); figU.uFuego.value.set(fireL.position.x, fireL.position.y, fireL.position.z, fireL.intensity);
   camera.updateMatrixWorld();
   renderer.setRenderTarget(rtScene); renderer.render(scene3, camera);
