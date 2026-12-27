@@ -30,7 +30,8 @@ sin instalar nada. No hay pasos de compilación: el código que lees es el que s
 | El diseñador de niveles | `js/editor.js` (tecla N en el título) |
 | Trujillo y su Escolta | `js/trujillo.js` |
 | Historia y personajes | `historia.md`, `personajes/` |
-| Láminas | `arte/` |
+| Láminas | `arte/`; se pasan a la trama con `herramientas/laminas/` |
+| Seguir en otra conversación, y las pruebas | `TRASPASO.md`, `herramientas/pruebas/` |
 | Lo que ha pedido la persona y quién hace cada parte | `CONTRATO.md` |
 
 ## Estado

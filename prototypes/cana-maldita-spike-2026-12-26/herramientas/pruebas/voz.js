@@ -1,0 +1,17 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: ¿Es divertido masacrar una horda frenética con los controles de League of Legends en un cañaveral dominicano maldito?
+// Date: 2026-12-27
+// Plays the game with real audio elements and records which files are asked for, whether they play, and how loud they come.
+const { chromium } = require('playwright'); const path=require('path');
+(async()=>{const dir=process.argv[2],b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
+const abre=async q=>{const p=await b.newPage({viewport:{width:1280,height:720}});p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>m.type()==='error'&&p.errs.push(m.text()));p.on('requestfailed',r=>p.errs.push('falla '+r.url()+r.failure().errorText));
+ await p.addInitScript(()=>{window.LOG=[];const P=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){const e={f:decodeURI(this.src).split('/voces/')[1],v:this.volume};LOG.push(e);this.addEventListener('playing',()=>e.ok=1);this.addEventListener('ended',()=>e.fin=1);return P.call(this)}});
+ await p.goto('file://'+path.resolve(dir,'index.html')+'?manual=1&'+q);await p.mouse.click(5,5);await p.evaluate('startAudio()');return p};
+const casos={
+ caida:async()=>{const p=await abre('modo=historia&seed=7');const r=await p.evaluate(async()=>{const o=[];for(let i=0;i<2400;i++){if(i%150===149&&scene==='intro')press(i>1200?'Digit2':i>300?'ArrowRight':'Enter');step();if(i%20===0)await new Promise(r=>setTimeout(r,8));if(!o.length||o[o.length-1]!==scene)o.push(scene)}return[o,LOG]});return[r,p.errs]},
+ todas:async()=>{const p=await abre('scene=play');const r=await p.evaluate(async()=>{let mal=[],n=0;for(const c in VOCES_INDICE)for(const [t,[f,s]] of Object.entries(VOCES_INDICE[c])){const a=new Audio(`voces/${c}/${f}.mp3`);await new Promise(r=>{a.onloadedmetadata=a.onerror=r});n++;if(!(Math.abs(a.duration-s)<.2))mal.push([f,a.duration,s])}
+   const sin=[];for(const h of INTERFAZ.HEROES)for(const q in DIALOGOS)if(Array.isArray(DIALOGOS[q]))for(const e of DIALOGOS[q])for(const [w,t] of e.dice||[]){const x=w==='yo'?(t[h]??null):w===h?t:null;if(x&&!VOCES_INDICE[h][x])sin.push([h,x])}return{n,mal,sin}});return[r,p.errs]},
+ elegir:async()=>{const p=await abre('');const r=await p.evaluate(async()=>{const o=[];press('Enter');for(let i=0;i<90;i++)step();for(let i=0;i<4;i++){press('ArrowRight');for(let k=0;k<12;k++)step();o.push([scene,elegida]);await new Promise(r=>setTimeout(r,500))}await new Promise(r=>setTimeout(r,3500));return[o,LOG,VOZ.sonando()]});return[r,p.errs]},
+ pelea:async()=>{const p=await abre('scene=play&clase=heavy&seed=3');const r=await p.evaluate(async()=>{const o=[],por={};for(let i=0;i<5400;i++){state.hp=maxVida();me.presion=0;const y=INTERFAZ.charlando()?'charla':INTERFAZ.hablando()?'gobierno':banner?'cartel':'libre';por[y]=(por[y]||0)+1;if(scene==='cartas'&&i%20===0)press('Digit1');step();const s=VOZ.subtitulo();if(s&&o[o.length-1]!==s)o.push(s);if(i%260===0)await new Promise(r=>setTimeout(r,60))}gritaOvacion();await new Promise(r=>setTimeout(r,300));setMuted(true);const v=VOZ.sonando();const m=VOZ.di('heavy','Uno. Ya está.');return[o,por,LOG,v,m]});return[r,p.errs]},
+};
+await Promise.all(Object.entries(casos).map(async([k,f])=>{try{console.log(k,JSON.stringify(await f()))}catch(e){console.log(k,'FALLO',e.message.slice(0,300))}}));await b.close()})();
