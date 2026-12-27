@@ -91,7 +91,7 @@ function blastLight(x, z, power) { flash.position.set(x, 3, z); fxs.flash = Math
 // fog or glow touches, with a black line round it. Under a motor that does not read it, it does no harm.
 const PLANO = { transparent: true, blending: THREE.NoBlending, opacity: -121 };
 const NEGRO = [0.004, 0.002, 0.008], BORDE = 0.05; // the black edge under each stroke, in units; the motor's line adds to it
-const _liso = new Map([[NEGRO, [0.04, 0.024, 0.08]], [TINT.dust, [0.6, 0.46, 0.72]], [TINT.smoke, [0.42, 0.31, 0.6]], [TINT.gas, [0.84, 0.7, 1]], [TINT.cold, [0.66, 0.93, 1]]]); // a flat dot is written as the screen shows it; the brightest tints keep a little glow
+const _liso = new Map([[NEGRO, [0.04, 0.024, 0.08]], [TINT.dust, [0.6, 0.46, 0.72]], [TINT.smoke, [0.42, 0.31, 0.6]], [TINT.gas, [0.56, 0.42, 0.82]], [TINT.cold, [0.66, 0.93, 1]]]); // a flat dot is written as the screen shows it; the brightest tints keep a little glow
 const liso = c => { let v = _liso.get(c); if (!v) { const m = Math.max(...c, 0.001), k = m >= 3 ? 1.3 : Math.min(1, m); v = c.map(q => Math.pow(q / m, 0.4545) * k); _liso.set(c, v); } return v; };
 const CLARO = { gold: [2.3, 1.6, 0.42], green: [0.85, 2.3, 0.6], violet: [1.9, 1.05, 2.9], blue: [0.6, 1.6, 2.9], white: [2.6, 2.5, 2.2], red: [2.6, 0.035, 0.1] };
 const tintaHeroe = () => CLARO[FICHAS[me.cls].color], brilloHeroe = () => TINT[FICHAS[me.cls].color];

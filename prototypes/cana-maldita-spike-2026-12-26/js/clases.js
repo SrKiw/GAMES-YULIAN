@@ -165,11 +165,11 @@ function pulsoRecarga() { // [Space]
 }
 function aplaudir(n) { if (me.cls !== 'heavy' || horde.dying) return; me.presion = Math.min(100, me.presion + n * MUL('presion')); if (me.presion >= tune.he_cheer_shout && !me.gritado) gritaOvacion(); } // the crowd warms up
 function gritaOvacion() { // nearly there: once each time it fills. A big word that goes with him, not a banner
-  me.gritado = true; horde.did.grito = true; events.push({ step: tickN, what: 'grito' }); Object.assign(pop(me.x, 4.4, me.z, '¡OH SÍ, HERMANO!', '#f0d8ff', 46), { sigue: true, lento: 0.5 }); sfx.bramido(); shake(0.3); burst(me.x, 3, me.z, 16, 5, TINT.violet, 0.1, 6, 0.6);
+  me.gritado = true; me.gritoT = state.t; horde.did.grito = true; events.push({ step: tickN, what: 'grito' }); Object.assign(pop(me.x, 4.4, me.z, '¡OH SÍ, HERMANO!', '#f0d8ff', 46), { sigue: true, lento: 0.5 }); sfx.bramido(); shake(0.3); burst(me.x, 3, me.z, 16, 5, TINT.violet, 0.1, 6, 0.6);
 }
 function ovacion() { // full: it goes off by itself
   me.presion = 0; me.gritado = false; horde.did.ovacion = true; const r = tune.he_cheer_radius * MUL('area'); estallar({ x: me.x, z: me.z, r, dur: 0.16, dano: fuerza(tune.he_cheer_damage, 'efecto'), empuje: 19, peso: 3, tipo: 'efecto', tinte: CLARO.violet, gordo: 1.3 });
-  sfx.ovacion(); shake(0.6); blastLight(me.x, me.z, 16); pop(me.x, 4.2, me.z, '¡Ovación!', '#e6c8ff', 32); burst(me.x, 2, me.z, 40, 6, TINT.violet, 0.1, 8, 0.9, 10); burst(me.x, 2, me.z, 20, 6, TINT.gold, 0.1, 8, 0.9, 10);
+  sfx.ovacion(); shake(0.6); blastLight(me.x, me.z, 16); if (!(state.t - me.gritoT < 2)) pop(me.x, 4.2, me.z, '¡Ovación!', '#e6c8ff', 32); /* his shout is still up: one word at a time */ burst(me.x, 2, me.z, 40, 6, TINT.violet, 0.1, 8, 0.9, 10); burst(me.x, 2, me.z, 20, 6, TINT.gold, 0.1, 8, 0.9, 10);
 }
 function recursos(dt) { // everything that runs out on its own
   const m = me; m.cargador = Math.max(1, tune.ar_mag + SUM('cargador')); m.balas = Math.min(m.balas, m.cargador);
