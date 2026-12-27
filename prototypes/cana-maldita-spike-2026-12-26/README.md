@@ -21,7 +21,11 @@ sin instalar nada. No hay pasos de compilación: el código que lees es el que s
 | Luz, trama de puntos, color | `js/motor.js` |
 | Destellos y sonidos | `js/efectos.js`, `js/base.js` |
 | Pantallas e indicadores | `js/interfaz.js`, `js/juego.js` |
-| Todo lo que se dice o se lee | `js/voces.js`, `js/fichas.js` |
+| Todo lo que se dice o se lee | `js/voces.js`, `js/dialogos.js`, `js/fichas.js` |
+| Modo historia: caída, salas, puertas | `js/viaje.js` |
+| El lobby y la libreta de Mechi | `js/lobby.js` |
+| Las salas, una por una (se editan como datos) | `js/salas.js` |
+| Trujillo y su Escolta | `js/trujillo.js` |
 | Historia y personajes | `historia.md`, `personajes/` |
 | Láminas | `arte/` |
 | Lo que ha pedido la persona y quién hace cada parte | `CONTRATO.md` |

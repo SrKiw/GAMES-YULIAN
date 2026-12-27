@@ -364,4 +364,23 @@ window.CONFIG = {
   hitstop: { value: 0.045, min: 0, max: 0.2, step: 0.005 },      // s the world freezes on a solid blow; 0.09 at most
   hitstop_share: { value: 0.05, min: 0, max: 0.4, step: 0.01 },  // share of the time it may stay frozen when the blows never stop
   volume: { value: 0.5, min: 0, max: 1, step: 0.05 },
+
+  // Story mode
+  his_gente: { value: 0.8, min: 0.2, max: 3, step: 0.05 },          // how many come out in the first room, against what its data says
+  his_gente_mas: { value: 0.1, min: 0, max: 0.6, step: 0.01 },      // added by each room further down
+  his_vida: { value: 1, min: 0.2, max: 5, step: 0.05 },             // life of the dead in the first room
+  his_vida_mas: { value: 0.22, min: 0, max: 1, step: 0.01 },
+  his_dano: { value: 1, min: 0.2, max: 4, step: 0.05 },             // what their blows take in the first room
+  his_dano_mas: { value: 0.09, min: 0, max: 0.6, step: 0.01 },
+  his_oleada_resto: { value: 3, min: 0, max: 20, step: 1 },         // bodies left standing when the next wave comes out
+  his_oleada_espera: { value: 16, min: 4, max: 60, step: 1 },       // s: or it comes out anyway
+  his_rezagados: { value: 18, min: 4, max: 90, step: 1 },           // s: without a kill, the last two come up out of the ground beside him
+  his_fichas_sala: { value: 3, min: 0, max: 30, step: 1 },          // tokens for clearing a room
+  his_fichas_puerta: { value: 12, min: 1, max: 80, step: 1 },       // tokens behind a door that shows them
+  his_fichas_jefe: { value: 30, min: 0, max: 200, step: 5 },
+  his_cura_puerta: { value: 0.4, min: 0.05, max: 1, step: 0.05 },   // share of his life behind a healing door
+  his_nivel_vida: { value: 5, min: 0, max: 40, step: 1 },           // most life gained by each level, for this run
+  his_nivel_cura: { value: 14, min: 0, max: 100, step: 1 },         // life given back by each level
+  his_mechi_vida: { value: 10, min: 1, max: 60, step: 1 },          // the notebook: most life, for good, each time it is paid
+  his_mechi_cura: { value: 6, min: 1, max: 60, step: 1 },           // the notebook: life on walking into a room, each time it is paid
 };

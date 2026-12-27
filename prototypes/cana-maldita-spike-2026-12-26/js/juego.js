@@ -6,7 +6,7 @@
 
 // ---- Scenes ---------------------------------------------------------------------------------
 const scenes = (() => { // its own scope, so no name in here gets in the way of another file
-const { NEGRO, NOCHE, LILA, CREMA, ORO, PELIGRO, HEROES, tono, nombreDe, icono, cursor, text, rotulo, parrafo, tecla, boton, sobre: encima, corte, trama, veil, caja, lamina, mmss, drawHUD, hudReset, hudStep, ayuda, ayudaStep, zona, zonas, dato, tele, teleDi, teleStep, hablando, pantalla, recuadro, vocero, diceDe, uno, PISTAS, LECCION, colorea } = INTERFAZ;
+const { NEGRO, NOCHE, LILA, CREMA, ORO, PELIGRO, HEROES, tono, nombreDe, icono, cursor, text, rotulo, parrafo, tecla, boton, sobre: encima, corte, trama, veil, caja, lamina, mmss, drawHUD, hudReset, hudStep, ayuda, ayudaStep, zona, zonas, dato, tele, teleDi, teleStep, hablando, pantalla, recuadro, vocero, diceDe, uno, PISTAS, LECCION, colorea, charlaStep, historia } = INTERFAZ;
 const FIGURAS = typeof drawFigure === 'function', objetos = () => typeof dibujarObjetos === 'function' && me.objetos && me.objetos.length > 0, suaviza = k => k * k * (3 - 2 * k), quieto = params.get('manual') === '1';
 const pulsa = (...codes) => codes.some(pressed);
 const figura = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
@@ -26,27 +26,28 @@ function despeja(on) {
   if (!on) { for (const [m, i, M] of tapan.splice(0)) { m.setMatrixAt(i, M); m.instanceMatrix.needsUpdate = true; } return; } if (tapan.length) return;
   for (const m of world.children) if (m.isInstancedMesh && m !== caneMesh) for (let i = 0; i < m.count; i++) { const M = new THREE.Matrix4(); m.getMatrixAt(i, M); const x = M.elements[12] - CENTRO.x, z = M.elements[14] - CENTRO.z, u = x * AWAY.x + z * AWAY.z, r = x * CR.x + z * CR.z; if (u < 1.5 && u > -24 && Math.abs(r) < 13) { tapan.push([m, i, M]); m.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); m.instanceMatrix.needsUpdate = true; } }
 }
-const el = { i: 0, t: 9, cam: 0, foco: [1, 0, 0, 0], donde: [], sale: 0, contada: false };
+const SALE_UP = 3.1, LLAMADO = -2.35, ATRAS = [0.55, 2.02, 3.5], puesto = i => (i === el.i ? LLAMADO : ATRAS[i - (i > el.i)]); // whoever is called stands alone on the left; the other three wait behind, smaller, on the right
+const el = { i: 0, t: 9, cam: 0, foco: [1, 0, 0, 0], r: [], donde: [], sale: 0, contada: false };
 const GESTO = { sword: ['beber', 0.9], archer: ['recarga', 1.1], heavy: ['m3', 0.8], mage: ['R', 1.1] }; // what each does when he is called
 const cuerpo = id => (typeof RIG === 'undefined' || RIG[id] ? id : 'sword');
 function fila(k) { // the four in a row before the calvary; k: from the title's lens to the select screen's
   const a = LENTE.title, b = LENTE.elegir, v = lerp(a.view, b.view, k), e = lerp(a.e, b.e, k) * RAD; inclina(e);
-  HEROES.forEach((id, i) => { const f = el.foco[i] * k, p = sitio(3.1 + (i - 1.5) * lerp(1.82, 1.5, k), 0.35 - f * 1.5), s = 1 + f * 0.36 * (1 + 0.12 * Math.exp(-el.t * 9) * Math.sin(el.t * 30)), G = GESTO[id], ag = el.t / G[1], activo = i === el.i && k > 0.5 && ag < 1; if (i === el.i) { me.x = me.px = p.x; me.z = me.pz = p.z; }
+  HEROES.forEach((id, i) => { const f = el.foco[i] * k, p = sitio(3.1 + lerp((i - 1.5) * 1.82, el.r[i], k), 0.35 + k * 0.75 - f * 1.55), s = lerp(1, 0.74, k) + f * 0.56 * (1 + 0.12 * Math.exp(-el.t * 9) * Math.sin(el.t * 30)), G = GESTO[id], ag = el.t / G[1], activo = i === el.i && k > 0.5 && ag < 1; if (i === el.i) { me.x = me.px = p.x; me.z = me.pz = p.z; }
     if (FIGURAS) drawFigure(cuerpo(id), p.x, p.z, FRENTE - 0.42 + (1.5 - i) * 0.12, s, activo ? G[0] : 'idle', activo ? ag : (fxs.time * 0.55 + i * 0.27) % 1); el.donde[i] = { ...p, s }; });
   draw3D({ view: v, x: CENTRO.x, z: CENTRO.z, right: lerp(a.right, b.right, k), up: lerp(a.up, b.up, k), noHero: FIGURAS });
   for (const p of el.donde) { const q = worldToHud(p.x, 0, p.z), t = worldToHud(p.x, 2.25 * p.s, p.z); p.hx = q.x; p.pie = q.y; p.alto = t.y; }
 }
 const PIE = 552, LUZ = lamp.color.getHex(); // where the black slab begins; the colour of the hero's lamp in play
-function penumbra(i, k) { // the light is only for whoever is called
-  const u = 882 + (i - 1.5) * 126; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.moveTo(u + 128, 330); ctx.ellipse(u, 330, 128 * Math.max(0.2, k), 290 * Math.max(0.2, k), 0, 0, TAU); ctx.fillStyle = trama(0.6875); ctx.fill('evenodd'); ctx.restore();
+function penumbra(i, k) { // the light is only for whoever is called: a slanted shaft of it
+  const u = el.donde[i].hx, a = 0.3 + 0.7 * k; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.moveTo(u - 170 * a, 0); ctx.lineTo(u - 230 * a, H); ctx.lineTo(u + 150 * a, H); ctx.lineTo(u + 210 * a, 0); ctx.closePath(); ctx.fillStyle = trama(0.6875); ctx.fill('evenodd'); ctx.restore();
 }
 function stageTitle() {
-  reset(); el.i = Math.max(0, HEROES.indexOf(elegida)); el.cam = 0; el.foco = HEROES.map((_, i) => +(i === el.i)); despeja(true); Object.assign(me, CENTRO, { px: CENTRO.x, pz: CENTRO.z });
+  if (historia() && typeof salirHistoria === 'function') salirHistoria(); reset(); el.i = Math.max(0, HEROES.indexOf(elegida)); el.cam = 0; el.foco = HEROES.map((_, i) => +(i === el.i)); el.r = HEROES.map((_, i) => puesto(i)); despeja(true); Object.assign(me, CENTRO, { px: CENTRO.x, pz: CENTRO.z });
   const put = (k, r, u, o = {}) => { const p = sitio(3.1 + r, u), f = foe(k, p.x, p.z, { rise: 0, ...o }); f.yaw = Math.atan2(CENTRO.x - p.x, CENTRO.z - p.z); };
   put('b', 5.4, 3.4); put('c', -5.0, 2.6, { st: 'rest', t: 9 }); [[-4.3, -1.6, 0], [-5.4, -0.2, 0], [-3.2, 4.4, 0], [-2.2, 5.6, 0], [4.6, -1.2, 1], [5.3, 0.4, 1], [3.4, 5.2, 1], [2.0, 6.4, 1], [-6.2, 4.4, 2], [6.8, 1.8, 2], [0, 7, 2], [-0.6, 5.8, 2]].forEach(([r, u, cuad]) => put('z', r, u, { cuad }));
 }
 function llamar(i) { i = (i + HEROES.length) % HEROES.length; el.i = i; el.t = 0; elegida = HEROES[i]; sfx.elige(i); sfx.grunido?.(elegida); }
-function entraElegir() { despeja(false); reset(); foes = []; despeja(true); el.i = Math.max(0, HEROES.indexOf(elegida)); el.t = 0; if (scene !== 'title') { el.cam = 1; el.foco = HEROES.map((_, i) => +(i === el.i)); } hudReset(); banner = null; scene = 'elegir'; }
+function entraElegir() { despeja(false); reset(); foes = []; despeja(true); el.i = Math.max(0, HEROES.indexOf(elegida)); el.t = 0; if (scene !== 'title') { el.cam = 1; el.foco = HEROES.map((_, i) => +(i === el.i)); } el.r = HEROES.map((_, i) => puesto(i)); hudReset(); banner = null; scene = 'elegir'; }
 Object.assign(sfx, { elige(i) { tone([98, 131, 82, 110][i % 4], 0.3, 'sine', 0.5, 55); hiss(0.06, 'highpass', 4200, 6000, 0.08); }, baja() { [196, 147, 98].forEach((f, i) => tone(f, 0.5, 'triangle', 0.3, f * 0.7, i * 0.09)); tone(65, 0.9, 'sine', 0.6, 32, 0.1); } });
 const BAJAR = [968, 666, 280, 44], TURNO = i => [618 + i * 160, 16, 154, 36]; // the button, and the four shifts
 function turno(i) { i = clamp(i, 0, 3); if (jornada === DIFICULTADES[i]) return; jornada = DIFICULTADES[i]; tone(150 + i * 40, 0.15, 'triangle', 0.3, 120); }
@@ -97,7 +98,7 @@ const cadena = {
   },
 };
 
-const SIGUE = OTRA, EMPIEZA = [900, 572, 332, 62], LEVANTO = [64, 560, 290, 54], QUEDO = [370, 560, 230, 54];
+const SIGUE = OTRA, EMPIEZA = [900, 572, 332, 62], OLEADAS = [830, 536, 402, 62], HISTORIA = [830, 622, 402, 62], hayHistoria = () => typeof empezarViaje === 'function', LEVANTO = [64, 560, 290, 54], QUEDO = [370, 560, 230, 54];
 const all = {
   figures: { // every body side by side, for the outline check
     update(dt) { fxs.time += dt; state.t += dt; },
@@ -108,15 +109,16 @@ const all = {
     },
   },
   title: {
-    update(dt) { fxs.time += dt; for (const f of foes) f.walk += dt * 1.5; if (pulsa('Enter', 'Space', 'NumpadEnter') || mouse.lhit) entraElegir(); },
+    update(dt) { fxs.time += dt; for (const f of foes) f.walk += dt * 1.5; const H_ = hayHistoria(); if (H_ && (pressed('KeyH') || (mouse.lhit && encima(...HISTORIA)))) { despeja(false); sfx.baja(); return empezarViaje(); } if (pulsa('Enter', 'Space', 'NumpadEnter') || (mouse.lhit && (!H_ || encima(...OLEADAS)))) entraElegir(); },
     draw() { // the four of them, side by side, and the name of the thing
       cursor('move'); colorea(ORO); caja(0, 0, W, H, NEGRO); HEROES.forEach((id, i) => { ctx.save(); figura([[i * 320 + (i ? 44 : 0), 0], [i * 320 + 356, 0], [i * 320 + 284, H], [i * 320 - 28, H]]); ctx.clip(); lamina(id, i * 320 - 40, 0, 400, 560); ctx.restore(); });
-      figura([[0, 492], [W, 452], [W, H], [0, H]]); ctx.fillStyle = NEGRO; ctx.fill(); rotulo('Caña Maldita', 48, 580, 4); text('La Encomienda: baja y averigua qué le pasa al mundo.', 52, 652, 1, { c: LILA }); boton(EMPIEZA, 'Enter', 'Elegir quién baja');
+      figura([[0, 492], [W, 452], [W, H], [0, H]]); ctx.fillStyle = NEGRO; ctx.fill(); rotulo('Caña Maldita', 48, 580, 4); text('La Encomienda: baja y averigua qué le pasa al mundo.', 52, 652, 1, { c: LILA }); if (!hayHistoria()) return void boton(EMPIEZA, 'Enter', 'Elegir quién baja');
+      boton(OLEADAS, 'Enter', 'Oleadas'); text('Tres niveles, doce rondas', 1216, 567, 0, { al: 'right', c: NEGRO }); boton(HISTORIA, 'H', 'Modo historia'); text('Caes, vuelves y mejoras', 1216, 653, 0, { al: 'right', c: NEGRO });
     },
   },
   elegir: { // the four of the squad, and the file of whoever is called
     update(dt) {
-      fxs.time += dt; el.t += dt; el.cam = Math.min(1, el.cam + dt / 0.7); el.foco = el.foco.map((v, i) => v + ((i === el.i) - v) * Math.min(1, dt * 11));
+      fxs.time += dt; el.t += dt; el.cam = Math.min(1, el.cam + dt / 0.7); el.foco = el.foco.map((v, i) => v + ((i === el.i) - v) * Math.min(1, dt * 11)); el.r = el.r.map((v, i) => v + (puesto(i) - v) * Math.min(1, dt * 11));
       if (pulsa('KeyD', 'ArrowRight')) llamar(el.i + 1); if (pulsa('KeyA', 'ArrowLeft')) llamar(el.i - 1); for (let i = 0; i < HEROES.length; i++) if (pulsa(`Digit${i + 1}`, `Numpad${i + 1}`)) llamar(i);
       const q = DIFICULTADES.indexOf(jornada); if (pulsa('KeyS', 'ArrowDown')) turno(q + 1); if (pulsa('KeyW', 'ArrowUp')) turno(q - 1);
       if (mouse.lhit) { if (encima(...BAJAR)) return baja(); const t = DIFICULTADES.findIndex((_, i) => encima(...TURNO(i))); if (t >= 0) return turno(t); const i = el.donde.findIndex(p => Math.abs(mouse.x - p.hx) < 62 && mouse.y > p.alto - 20 && mouse.y < p.pie + 60); if (i >= 0) llamar(i); }
@@ -125,7 +127,7 @@ const all = {
     draw() {
       const c = tono(elegida), k = suaviza(el.cam), f = FICHAS[elegida], e = suaviza(clamp(el.t / 0.2, 0, 1)), dx = (1 - e) * -110; cursor('move'); colorea(c); zonas.length = 0; lamp.color.set(c); fila(k); lamp.color.setHex(LUZ); inclina(); ctx.clearRect(0, 0, W, H); penumbra(el.i, e);
       ctx.save(); ctx.globalAlpha = k; ctx.save(); figura([[0, 0], [470 + dx, 0], [398 + dx, H], [0, H]]); ctx.fillStyle = c; ctx.fill(); figura([[0, 0], [456 + dx, 0], [384 + dx, H], [0, H]]); ctx.clip(); lamina(elegida, dx - 20, 0, 480, H); ctx.restore(); // his art comes in from the side
-      el.donde.forEach((s, i) => { const on = i === el.i, y = PIE - 22; const n = FICHAS[HEROES[i]].clase; corte(s.hx - 58, y - 14, 118, 28, { m: 50 + i, k: 3 }); const w = tecla(String(i + 1), s.hx - 50, y, 0, on ? c : LILA); text(n, s.hx - 44 + w, y, 0, { c: on ? CREMA : LILA }); });
+      el.donde.forEach((s, i) => { const on = i === el.i, y = PIE - 17; const n = FICHAS[HEROES[i]].clase; corte(s.hx - 58, y - 14, 118, 28, { m: 50 + i, k: 3 }); const w = tecla(String(i + 1), s.hx - 50, y, 0, on ? c : LILA); text(n, s.hx - 44 + w, y, 0, { c: on ? CREMA : LILA }); });
       figura([[0, PIE + 14], [W, PIE - 12], [W, H], [0, H]]); ctx.fillStyle = NEGRO; ctx.fill(); rotulo(nombreDe(elegida), 40 + dx * 0.4, 614, 4, { w: 600, c }); text(`«${f.frase}»`, 44, 680, 1);
       fichas(elegida, 694, 566); [['Vida', 'hp'], ['Velocidad', 'speed'], ['De cerca', 'melee_damage'], ['Alcance', 'shot_range']].forEach(([n, q], i) => { const x = 694 + i * 122, m = Math.max(...HEROES.map(h => dato(h, q))); text(n, x, 635, 0, { c: LILA }); caja(x, 648, 106, 6, NOCHE); caja(x, 648, 106 * dato(elegida, q) / m, 6, c); }); // each bar against the best of the four
       tecla('A', 694, 684, 0); tecla('D', 720, 684, 0); text('Otro', 748, 684, 0, { c: LILA }); tecla('W', 806, 684, 0); tecla('S', 834, 684, 0); text('Jornada', 862, 684, 0, { c: LILA }); boton(BAJAR, 'Enter', 'Que baje');
@@ -136,9 +138,10 @@ const all = {
   cadena,
   play: {
     update(dt) {
-      const h = horde; if (!h.did.oye) preparar(); if (pulsa('KeyP', 'Escape')) { scene = 'pause'; return; } el.sale = Math.max(0, el.sale - dt / 0.85); hudStep(dt); pistasStep(dt);
+      const h = horde; if (!h.did.oye) preparar(); const espera = charlaStep(dt); if (pulsa('KeyP', 'Escape')) { scene = 'pause'; return; } el.sale = Math.max(0, el.sale - dt / 0.85); hudStep(dt); pistasStep(dt);
       if (!h.dying && !state.won) orders();
       me.px = me.x; me.pz = me.z; for (const f of foes) { f.px = f.x; f.pz = f.z; }
+      if (espera) { fxs.time += dt; return; } // somebody is talking to him: the world waits
       if (h.stop > 0) { h.stop -= dt; return; } // the blow lands: the world holds its breath
       if (h.dying || state.won) { cool(dt); me.wind = me.dash = me.mv = 0; me.aim = false; me.hover = 0; }
       if (h.dying) { dt *= 0.4; h.dying += dt; me.down += dt; me.x += me.kx * dt; me.z += me.kz * dt; me.kx *= 0.9; me.kz *= 0.9; if (h.dying > 0.75) { if (!puedeLevantarse()) return finish('over'); el.duda = 0; scene = 'levantar'; return; } }
@@ -150,7 +153,7 @@ const all = {
       drums(dt, clamp(state.alive / 130, 0, 1)); state.x = Math.round(me.x * 100) / 100; state.z = Math.round(me.z * 100) / 100;
     },
     draw() {
-      cursor(me.aim ? 'aim' : me.hover ? 'hit' : 'move'); const k = suaviza(el.sale), b = LENTE.elegir; if (k > 0) { inclina(lerp(ELEV, b.e * RAD, k)); draw3D({ view: lerp(tune.view_height, b.view, k), right: b.right * k, up: lerp(-1.1, b.up, k) }); } else draw3D(); // the camera climbs back up as he goes in
+      cursor(me.aim ? 'aim' : me.hover ? 'hit' : 'move'); const k = suaviza(el.sale), b = LENTE.elegir; if (k > 0) { inclina(lerp(ELEV, b.e * RAD, k)); draw3D({ view: lerp(tune.view_height, b.view, k), right: (b.right - LLAMADO) * k, up: lerp(-1.1, SALE_UP, k) }); } else draw3D(); // the camera climbs back up as he goes in
       ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1 - k; drawHUD(); dibujarPistas(); ctx.globalAlpha = 1; if (k > 0) inclina();
     },
   },
@@ -173,9 +176,9 @@ const all = {
   pause: {
     update(dt) { fxs.time += dt; if (pulsa('KeyP', 'Escape') || (mouse.lhit && encima(...SIGUE))) scene = 'play'; else if (pressed('KeyC') || (mouse.lhit && encima(...CAMBIA))) { run++; entraElegir(); } },
     draw() {
-      const f = FICHAS[me.cls], c = tono(me.cls); cartel(me.cls); zonas.length = 0; rotulo('Pausa', 64, 84, 3); text(`${nombreDe(me.cls)}. ${nivelActual.nombre}, ronda ${ronda.n} de ${ronda.de}.`, 66, 128, 1, { c: LILA });
+      const f = FICHAS[me.cls], c = tono(me.cls); cartel(me.cls); zonas.length = 0; rotulo('Pausa', 64, 84, 3); text(`${nombreDe(me.cls)}. ${nivelActual.nombre}, ${historia() ? 'sala' : 'ronda'} ${ronda.n} de ${ronda.de}.`, 66, 128, 1, { c: LILA });
       fichas(me.cls, 66, 164, 66); if (!ayuda(me.cls, 0, [66, 254])) text('Señala una para ver qué hace.', 66, 254, 1, { c: LILA }); [['Nivel', me.nivel || 1], ['Almas', state.kills], ['Racha', `×${state.best}`]].forEach(([n, v], i) => { rotulo(String(v), 66 + i * 150, 412, 3); text(n, 66 + i * 150, 444, 0, { c: LILA }); });
-      if (objetos()) { ctx.save(); dibujarObjetos(66, 476, 560); ctx.restore(); } [['A', 'y clic: avanza pegando'], ['S', 'para'], ['H', 'aros de daño'], ['M', muted ? 'poner sonido' : 'quitar sonido']].reduce((x, [t, s]) => { x += tecla(t, x, 588, 0) + 4; return x + text(s, x, 588, 0, { c: LILA }) + 20; }, 66); boton(SIGUE, 'P', 'Seguir'); boton(CAMBIA, 'C', 'Que baje otro', false); 
+      if (objetos()) { ctx.save(); dibujarObjetos(66, 476, 560); ctx.restore(); } [['A', 'y clic: avanza pegando'], ['S', 'para'], ['H', 'aros de daño'], ['M', muted ? 'poner sonido' : 'quitar sonido']].reduce((x, [t, s]) => { x += tecla(t, x, 588, 0) + 4; return x + text(s, x, 588, 0, { c: LILA }) + 20; }, 66); boton(SIGUE, 'P', 'Seguir'); boton(CAMBIA, 'C', historia() ? 'Al colmado' : 'Que baje otro', false);
     },
   },
   bajada: { // down one level: the cane closes over him and opens somewhere else
@@ -190,7 +193,7 @@ const all = {
     update(dt) { fxs.time += dt; el.duda += dt; if (el.duda < 0.45) return; if (pulsa('Enter', 'Space', 'KeyR', 'NumpadEnter') || (mouse.lhit && encima(...LEVANTO))) { levantarse(); scene = 'play'; } else if (pulsa('Escape', 'KeyN') || (mouse.lhit && encima(...QUEDO))) finish('over'); },
     draw() {
       cartel(me.cls, { entra: el.duda / 0.25, noche: 0.6875 }); const [t1, t2] = (typeof VOCES !== 'undefined' && VOCES.derrota && VOCES.derrota[me.cls]) || ['Tú no te me vas debiendo', 'Quien le debe un plato a la Sra. Mechi no puede entrar en la nómina.'];
-      rotulo(t1, 64, 180, 4, { w: 620 }); parrafo(t2, 66, 250, 560, 1); for (let i = 0; i < jornada.revivir; i++) icono(me.cls, 'plato', 62 + i * 84, 330, 72, i < state.vidas ? 1 : 0.18); text(state.vidas === 1 ? 'Queda un plato fiado' : `Quedan ${state.vidas} platos fiados`, 66, 432, 1, { c: ORO }); text(`Vuelves aquí mismo, con el ${LEVANTA.vida * 100} % de la vida.`, 66, 462, 1, { c: LILA }); boton(LEVANTO, 'Enter', 'Levantarse'); boton(QUEDO, 'Esc', 'Quedarse', false);
+      rotulo(t1, 64, 180, 4, { w: 620 }); parrafo(t2, 66, 250, 560, 1); for (let i = 0; i < Math.max(jornada.revivir, state.vidas + (state.levantadas || 0)); i++) icono(me.cls, 'plato', 62 + i * 84, 330, 72, i < state.vidas ? 1 : 0.18); text(state.vidas === 1 ? 'Queda un plato fiado' : `Quedan ${state.vidas} platos fiados`, 66, 432, 1, { c: ORO }); text(`Vuelves aquí mismo, con el ${LEVANTA.vida * 100} % de la vida.`, 66, 462, 1, { c: LILA }); boton(LEVANTO, 'Enter', 'Levantarse'); boton(QUEDO, 'Esc', 'Quedarse', false);
     },
   },
   over: { update: again, draw() { parte('Te suman a la plantilla', 'El turno empieza en cuanto se te enfríen los pies.', true); } },

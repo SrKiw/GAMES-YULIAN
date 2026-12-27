@@ -8,16 +8,18 @@ const INTERFAZ = (() => { // its own scope: only what is handed back at the end 
 
 // ---- Colour: each one means one thing ------------------------------------------------------------------
 const NEGRO = '#0a0714', NOCHE = '#241a54', LILA = '#c9c0ec', CREMA = '#fff3d9', ORO = '#ffc83d', PELIGRO = '#ff2e4d'; // shapes; what is not ready; second voice; first voice; reward; danger
-const BENGALA = { gold: '#ffc83d', green: '#4fe07a', violet: '#b87cff', blue: '#56aeff', bone: CREMA, red: PELIGRO }; // the hero: his keys, his life, his name
-const tono = cls => BENGALA[FICHAS[cls].color] || ORO;
+const BENGALA = { gold: '#ffc83d', green: '#4fe07a', violet: '#b87cff', blue: '#56aeff', bone: CREMA, orange: '#ff9a4d', red: PELIGRO }; // the hero: his keys, his life, his name
+const tono = cls => (cls === 'balaguer' ? '#9fd8ff' : BENGALA[(FICHAS[cls] || {}).color] || CREMA); // a ghost is a paler blue than the Gurú
 const HEROES = Object.keys(FICHAS).filter(k => FICHAS[k].tipo === 'heroe');
-const nombreDe = cls => FICHAS[cls].nombre;
+const nombreDe = cls => (FICHAS[cls] || { nombre: cls }).nombre;
+const historia = () => typeof modo !== 'undefined' && modo === 'historia' && typeof guardado !== 'undefined'; // js/viaje.js is there and in charge
 let acento = ORO; // the hero on the screen
+let habla = null; // what is being said: { l: [[who, line], ...], i, t, fin, espera, dura }
 
 // ---- Dots: the art's own grid -----------------------------------------------------------------------------
 let g = ctx; // where everything here draws: the screen, or a sheet being painted once
 const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16), bayer = (x, y) => B4[(y & 3) * 4 + (x & 3)];
-const grano = () => Math.max(1, Math.round(canvas.height / 360)), punto = () => grano() * W / canvas.width; // a dot, in device pixels and in HUD units
+const grano = () => Math.max(1, Math.round(canvas.height / 360)), punto = () => grano() * W / canvas.width; // a dot of the screens, in device pixels and in HUD units. The squad's art is drawn on this grid; the scene's (js/base.js) is finer and has nothing to do with it
 const guardadas = new Map(); let guardadasW = 0;
 function guarda(key, hace) { // painted once per window size
   if (guardadasW !== canvas.width) { guardadas.clear(); guardadasW = canvas.width; } let s = guardadas.get(key); if (!s) guardadas.set(key, s = hace()); return s;
@@ -67,8 +69,8 @@ function boton([x, y, w, h], letra, s, fuerte = true) { // fuerte: the one to pr
 }
 
 // ---- The squad's art --------------------------------------------------------------------------------------------
-const ARTE = Object.fromEntries([['sword', 'aguesto'], ['archer', 'rudecindo'], ['heavy', 'masa'], ['mage', 'guru']].map(([k, n]) => { const i = new Image(); i.src = `arte/${n}.png`; return [k, i]; }));
-const MIRA = { sword: [150, 26], archer: [147, 24], heavy: [155, 44], mage: [150, 30] }; // on its 324 by 576 dots: the middle of the body, and where the head starts
+const ARTE = Object.fromEntries([['sword', 'aguesto'], ['archer', 'rudecindo'], ['heavy', 'masa'], ['mage', 'guru'], ...['mechi', 'guali', 'trujillo', 'balaguer'].map(k => [k, k])].map(([k, n]) => { const i = new Image(); i.src = `arte/${n}.png`; return [k, i]; }));
+const MIRA = { sword: [150, 26], archer: [147, 24], heavy: [155, 44], mage: [150, 30], mechi: [158, 46], guali: [157, 48], trujillo: [162, 46], balaguer: [143, 34] }; // on its 324 by 576 dots: the middle of the body, and where the head starts
 function lamina(cls, x, y, w, h, { baja = 0, lado = 0, zoom = 1 } = {}) { // dot for dot; whoever calls it cuts the shape with a clip
   const i = ARTE[cls], [cx, cy] = MIRA[cls], u = punto() * zoom, sw = w / u, sh = h / u; if (!i.complete || !i.naturalWidth) return caja(x, y, w, h, NOCHE);
   const q = i.naturalWidth / 324, sx = clamp(cx - sw / 2 - lado, 0, Math.max(0, 324 - sw)), sy = clamp(cy - 14 + baja, 0, Math.max(0, 576 - sh)); g.imageSmoothingEnabled = false; g.drawImage(i, Math.round(sx) * q, Math.round(sy) * q, sw * q, sh * q, x, y, w, h);
@@ -109,6 +111,12 @@ const ART = {
   astral: '.....bbbbb...... ....bbbbbbb...c. ...bbbbbbbbb.... ...bbxbbbxbb.... ...bbxbbbxbb.... .c.bbbbbbbbb.... ...bbbbxbbbb..c. ...bbbbbbbbb.... ..b.bbbbbbb.b... .c.b.b.b.b.b..c. ..c.b.b.b.b.c... .c...c...c...c.. ...c...c...c.... .c...c...c...c.. ...c.......c.... ................',
   iman: '......cccc...... ......cccc...... ......iiii...... ....iiiiiiii.... ...iiwiiiiiii... ...iwiiiiiiii... ...iikkkkkkii... ...ikkiiiikki... ...ikkiiiikki... ...ikkiiiikki... ...ibbiiiibbi... ...iiiiiiiiii... ...iiiiiiiiii... ...iiiiiiiiii... ....iiiiiiii.... ................',
   estrellas: '................ .bbbbbbbbbbbbbb. bbbbbbbbbbbbbbbb bbokbbokbbokbbbb bbbbbbbbbbbbbbbb bbbbbbbbbbbbbbbb bbmmmmmmmmmmmbbb bbbbbbbbbbbbbbbb bbmmmmmmmmbbbbbb bbbbbbbbbbbbbbbb .bbbbbbbbbbbbbb. ...bbb.......... ...bb........... ...b............ ................ ................',
+  // behind a door
+  carta: '................ ..bbbbbbbbb..... ..bccccccccbb... ..bccccccccbcb.. ..bcccbbcccbccb. ..bccbbbbccbccb. ..bcbbxxbbcbccb. ..bccbbbbccbccb. ..bcccbbcccbccb. ..bccccccccbccb. ..bccddddccbccb. ..bccccccccbccb. ..bccddddccbcb.. ..bccccccccbb... ..bbbbbbbbb..... ................',
+  fichas: '......dddd...... ....ddbbbbdd.... ..ddbbbbbcccdd.. ..dbbddccddccd.. .dbbdccccccdccd. .dbdccccccccdcd. dbbdccxxxxccdccd dbbcccxxxxcccccd dbbcccxxxxcccccd dbcdccxxxxccdccd .dcdccccccccdcd. .dccdccccccdccd. ..dccddccddccd.. ..ddccccccccdd.. ....ddccccdd.... ......dddd......',
+  cura: '......b...b..... .....b...b...... ......b...b..... ................ .......cc....... ...cccccccccc... .cccccccccccccc. ................ .bbbbbbbbbbbbbb. .bccccccccccccb. bbccccbbcccccdbb b.ccbbbbbbcccd.b bbccccbbccccddbb ..cccccccccdd... ...ccccccddd.... ....dddddd......',
+  colmado: '................ ......bbbb...... ....bbbbbbbb.... ..bbbbbbbbbbbb.. bbbbbbbbbbbbbbbb bccbbccbbccbbccb bccbbccbbccbbccb .cc..cc..cc..cc. .d............d. .d.cccc..bbbb.d. .d.cccc..bxxb.d. .d.cccc..bxxb.d. .d.cccc..bbxb.d. .d.......bxxb.d. .d.......bxxb.d. dddddddddddddddd',
+  bajar: '................ .....bbbbbb..... .....bccccb..... .....bccccb..... .....bccccb..... .....bccccb..... ..bbbbccccbbbb.. ..bccccccccccb.. ...bccccccccb... ....bccccccb.... .....bccccb..... ......bccb...... .......bb....... ................ .dddddddddddddd. ................',
   // cursors
   move: 'b............... bb.............. bcb............. bccb............ bcccb........... bccccb.......... bcccccb......... bccccccb........ bcccccccb....... bccccbbbbb...... bccbccb......... bcb.bccb........ bb..bccb........ b....bccb....... .....bbb........ ................',
   hit: 'bb.............. brb............. brrb............ .brrb........... ..brrb.......... ...brrb......... ....brrb........ .....brrb..b.... ......brrbbb.... .......brbb..... ........bbdb.... .......bb.ddb... .......b...ddb.. ............ddb. .............bb. ................',
@@ -138,10 +146,10 @@ const CURSORS = {}; let cursorNow = '';
 function cursor(k, cls = me ? me.cls : 'sword') { const key = k + cls; if (key === cursorNow) return; cursorNow = key; stage.style.cursor = CURSORS[key] || (CURSORS[key] = `url(${bitmap(ART[k], 2, true, cls).toDataURL()}) ${k === 'aim' ? '15 15' : '1 1'}, crosshair`); }
 
 const hud = {};
-function hudReset() { Object.assign(hud, { v: 1, fantasma: 1, espera: 0, cd: {}, brillo: {}, tope: {}, veloz: 0, velozT: 0, jumo: 0, jumoT: 0, presion: 0, novena: 0, gratis: false, sube: 0, revienta: 0, avisa: 0, rec: null, fin: null, tiembla: 0 }); }
+function hudReset() { Object.assign(hud, { v: 1, fantasma: 1, espera: 0, cd: {}, brillo: {}, tope: {}, veloz: 0, velozT: 0, jumo: 0, jumoT: 0, presion: 0, novena: 0, gratis: false, sube: 0, revienta: 0, avisa: 0, rec: null, fin: null, tiembla: 0, jefe: null }); callar(); }
 hudReset();
 function hudStep(dt) {
-  ayudaStep(dt);
+  ayudaStep(dt); const J = elJefe(); if (!J) hud.jefe = null; else { const b = hud.jefe && hud.jefe.de === J ? hud.jefe : (hud.jefe = { de: J, t: 0, v: 1, espera: 0, fantasma: 1 }), k = clamp(J.vida / J.max, 0, 1); b.t += dt; if (k < b.v - 0.001) b.espera = 0.5; b.v = k; if ((b.espera -= dt) <= 0) b.fantasma -= dt * 0.4; b.fantasma = Math.max(k, b.fantasma); }
   const m = me, h = hud, v = clamp(state.hp / maxVida(), 0, 1), R = m.recarga || null; for (const k of ['sube', 'revienta', 'avisa', 'tiembla']) h[k] = Math.max(0, h[k] - dt);
   if (v < h.v - 0.001) h.espera = 0.4; h.v = v; h.espera -= dt; if (h.espera <= 0) h.fantasma -= dt * 0.8; h.fantasma = Math.max(v, h.fantasma);
   for (const c in m.cd) { if (h.cd[c] > 0 && m.cd[c] <= 0) h.brillo[c] = 0.4; h.cd[c] = m.cd[c]; h.brillo[c] = Math.max(0, (h.brillo[c] || 0) - dt); }
@@ -206,22 +214,24 @@ function flecha(s, hex, k) { // on the rim of the picture, towards whoever is ou
   const cx = W / 2, cy = H / 2 - 20, a = Math.atan2(s.y - cy, s.x - cx), q = Math.min(Math.abs((cx - 46) / Math.cos(a)), Math.abs((cy - 90) / Math.sin(a)));
   g.save(); g.translate(cx + Math.cos(a) * q, cy + Math.sin(a) * q); g.rotate(a); g.scale(k, k); for (const [c, d, e, z] of [[NEGRO, 26, 20, -15], [hex, 18, 13, -10]]) { g.fillStyle = c; g.beginPath(); g.moveTo(d, 0); g.lineTo(z, -e); g.lineTo(z, e); g.fill(); } g.restore();
 }
-function dibujarRonda() { // where in the night he is, how many are left, how many plates he is still trusted for
-  const R = ronda, r = R.limpia && !state.won; rotulo(`Ronda ${R.n} de ${R.de}`, W / 2, 32, 2, { al: 'center' }); if (!state.won) text(r ? (R.n < R.de ? `Respiro ${Math.ceil(R.pausa)}` : 'Se baja') : `Quedan ${R.faltan}`, W / 2, 60, 1, { al: 'center', borde: true, c: r ? ORO : CREMA });
-  for (let i = 0; i < jornada.revivir; i++) icono(me.cls, 'plato', 28 + i * 34, 74, 30, i < state.vidas ? 1 : 0.2);
+function dibujarRonda(entra) { // where in the night he is, how many are left, how many plates he is still trusted for
+  const R = ronda, r = R.limpia && !state.won, H_ = historia(), J = elJefe(), salidas = H_ && viaje && viaje.puertas ? viaje.puertas.length : 0;
+  if (J) barraJefe(J); else { rotulo(`${H_ ? 'Sala' : 'Ronda'} ${R.n} de ${R.de}`, W / 2, 32, 2, { al: 'center' }); if (!state.won) text(salidas ? (salidas > 1 ? 'Elige una puerta' : 'Camina hacia la luz') : r ? (R.n < R.de ? `Respiro ${Math.ceil(R.pausa)}` : 'Se baja') : `Quedan ${R.faltan}`, W / 2, 60, 1, { al: 'center', borde: true, c: r || salidas ? ORO : CREMA }); }
+  if (H_ && !entra) contador(guardado.fichas, 28, 128); if (!entra) for (let i = 0; i < Math.max(jornada.revivir, state.vidas + (state.levantadas || 0)); i++) icono(me.cls, 'plato', 28 + i * 34, 74, 30, i < state.vidas ? 1 : 0.2);
   if (r && !banner) { corte(W / 2 - 230, 92, 460, 84, { sombra: true, m: 5 }); rotulo('Ronda limpia', W / 2 - 206, 120, 2, { borde: false, c: ORO }); text(`${R.almas} almas en ${mmss(R.dura)}`, W / 2 - 206, 152, 1); }
   const lim = medida(), dx = lim - Math.abs(me.x), dz = lim - Math.abs(me.z), d = Math.min(dx, dz); // the end of the level: said where it is
   if (d < AVISO_LIMITE) { const x = dx < dz ? Math.sign(me.x) : 0, z = x ? 0 : Math.sign(me.z), a = worldToHud(me.x + x * 5, 1, me.z + z * 5), b = worldToHud(me.x, 1, me.z), l = Math.hypot(a.x - b.x, a.y - b.y) || 1, u = (a.x - b.x) / l, v = (a.y - b.y) / l, cx = clamp(b.x + u * 330, 190, W - 190), cy = clamp(b.y + v * 190, 210, H - 200), [f1, f2] = voz('limite', 'Fin del terreno', 'Por aquí no se sale'); g.save(); g.globalAlpha *= clamp((AVISO_LIMITE - d) / 1.5, 0, 1); corte(cx - 180, cy - 22, 360, 66, { m: 8 }); rotulo(f1, cx - 160, cy, 1, { c: PELIGRO, borde: false, w: 320 }); text(f2, cx - 160, cy + 26, 0); g.restore(); }
 }
 function drawHUD() {
-  g = ctx; const c = me.cls, pocos = ronda.cola && !ronda.cola.length && ronda.faltan <= 8; acento = tono(c); zonas.length = 0;
+  g = ctx; const c = me.cls, J = elJefe(), pocos = !J && ronda.cola && !ronda.cola.length && ronda.faltan <= 8; acento = tono(c); zonas.length = 0;
   for (const f of foes) { // life over what is worth watching; an arrow when it is out of the picture, and for the last ones of a round
     if (f.dead) continue; const s = worldToHud(lerp(f.px, f.x, ALPHA), f.k === 'b' ? 3 : 2.75, lerp(f.pz, f.z, ALPHA)), w = f.k === 'b' ? 92 : 58, hex = colorFoe(f), fuera = s.x < 20 || s.x > W - 20 || s.y < 70 || s.y > H - 130;
-    if (fuera && (f.k === 'b' || pocos)) { flecha(s, f.st === 'wind' || f.st === 'charge' ? CREMA : hex, f.k === 'b' ? 1 : 0.85); continue; } if (fuera || f.hid || f.k === 'z' || f.rise > 0) continue; caja(s.x - w / 2 - 3, s.y - 3, w + 6, 12, NEGRO); caja(s.x - w / 2, s.y, w * clamp(f.hp / f.max, 0, 1), 6, hex);
+    if (fuera && (f.k === 'b' || pocos || (J && J.f === f))) { flecha(s, f.st === 'wind' || f.st === 'charge' ? CREMA : hex, f.k === 'b' || J ? 1 : 0.85); continue; } if (fuera || f.hid || f.k === 'z' || f.rise > 0) continue; caja(s.x - w / 2 - 3, s.y - 3, w + 6, 12, NEGRO); caja(s.x - w / 2, s.y, w * clamp(f.hp / f.max, 0, 1), 6, hex);
   }
   for (const p of pops) { const s = worldToHud(p.x, p.y + p.t * 1.3, p.z); g.globalAlpha = clamp((0.95 - p.t) * 3.2, 0, 1); cifra(typeof p.v === 'number' ? n0(p.v) : p.v, s.x, s.y, Math.max(16, p.size) * (1 + 0.4 * Math.max(0, 1 - p.t * 9)), p.tint); g.globalAlpha = 1; }
   const teclas = FICHAS[c].teclas, larga = 'Space' in teclas; if (larga && !horde.dying) dibujarRecarga();
 
+  const entra = !!J && presenta(J, hud.jefe ? hud.jefe.t : 9);
   // the slab: the passive, the keys, the life
   const by = H - 108, x0 = 442, hp = clamp(state.hp / maxVida(), 0, 1), low = hp < 0.3 && !state.won, pulso = Math.floor(fxs.time * 6) % 2; corte(384, by, 492, 104, { m: 2, k: 5 }); pasiva(386, by + 48); const y = by + (larga ? 6 : 11);
   Object.keys(teclas).filter(k => k !== 'Space').forEach((code, i) => ranura(code, x0 + i * 62 + (i > 3 ? 36 : 0), y)); if (me.gratis) rotulo('la siguiente, gratis', x0, by - 34, 1, { c: pulso ? CREMA : acento });
@@ -230,11 +240,74 @@ function drawHUD() {
   if (typeof dibujarNivel === 'function') { g.save(); dibujarNivel(); g.restore(); } if (typeof dibujarObjetos === 'function') { g.save(); dibujarObjetos(24, 640); g.restore(); }
 
   // the edges: souls, the night, the streak
-  dibujarRonda(); const a = rotulo(n0(state.kills), 28, 42, 3); text('almas', 38 + a, 50, 0, { borde: true, c: LILA });
+  dibujarRonda(entra); if (!entra) { const a = rotulo(n0(state.kills), 28, 42, 3); text('almas', 38 + a, 50, 0, { borde: true, c: LILA }); }
   if (state.streak > 4) { rotulo(`Racha ×${state.streak}`, W - 28, 36, 2, { c: ORO, al: 'right' }); caja(W - 178, 56, 150, 8, NEGRO); caja(W - 176, 58, 146 * clamp(horde.streakT / 2.6, 0, 1), 4, ORO); } if (muted) text('Sin sonido', W - 28, 84, 0, { al: 'right', borde: true, c: LILA });
-  if (banner) { const k = clamp(Math.min(banner.t * 7, (banner.life - banner.t) * 3), 0, 1), an2 = Math.max(ancho(banner.big.toUpperCase(), 3, ROTULO), ancho(banner.small, 1)) + 64, e = (1 - k) * 60; g.save(); g.globalAlpha *= k; corte(W / 2 - an2 / 2 - e, 92, an2, 88, { m: banner.big.length, k: 8, sombra: true }); rotulo(banner.big, W / 2 - an2 / 2 + 32 - e, 122, 3, { borde: false, w: 1000 }); text(banner.small, W / 2 - an2 / 2 + 32 + e, 158, 1); g.restore(); }
-  if (scene === 'play') ayuda(c, 0.35);
+  if (banner && J) { const k = clamp(Math.min(banner.t * 7, (banner.life - banner.t) * 3), 0, 1), s = banner.small, a = ancho(banner.big.toUpperCase(), 1, ROTULO), an2 = a + 12 + ancho(s, 1) + 40; g.save(); g.globalAlpha *= k; corte(W / 2 - an2 / 2, 90, an2, 40, { m: 9, k: 4 }); rotulo(banner.big, W / 2 - an2 / 2 + 20, 110, 1, { borde: false }); text(s, W / 2 - an2 / 2 + 32 + a, 110, 1); g.restore(); } // with a boss there, one line: the ground has to be seen
+  else if (banner) { const k = clamp(Math.min(banner.t * 7, (banner.life - banner.t) * 3), 0, 1), an2 = Math.max(ancho(banner.big.toUpperCase(), 3, ROTULO), ancho(banner.small, 1)) + 64, e = (1 - k) * 60; g.save(); g.globalAlpha *= k; corte(W / 2 - an2 / 2 - e, 92, an2, 88, { m: banner.big.length, k: 8, sombra: true }); rotulo(banner.big, W / 2 - an2 / 2 + 32 - e, 122, 3, { borde: false, w: 1000 }); text(banner.small, W / 2 - an2 / 2 + 32 + e, 158, 1); g.restore(); }
+  dibujarCharla(); if (scene === 'play') ayuda(c, 0.35);
 }
+
+// ---- The boss: his name, his life, where the fight changes, and whether it is any use hitting him now ---------------------------
+const elJefe = () => (typeof jefe === 'undefined' ? null : jefe);
+function presenta(J, t) { // his art comes in from the side, says who he is and goes: the fight has not started yet
+  const q = J.id, l = tono(q), e = Math.min(1 - clamp(t / 0.25, 0, 1), 1) ** 2 + clamp((t - 2.5) / 0.25, 0, 1) ** 2, d = -480 * e; if (t > 2.75 || !ARTE[q]) return false; const forma = m => { g.beginPath(); g.moveTo(0, 0); g.lineTo(424 + m, 0); g.lineTo(346 + m, H); g.lineTo(0, H); g.closePath(); };
+  g.save(); g.translate(d, 0); forma(14); g.fillStyle = l; g.fill(); forma(0); g.save(); g.clip(); lamina(q, -30, 0, 460, H); g.restore(); corte(-20, 292, 470, 112, { m: 33, sombra: true }); rotulo(FICHAS[q].nombre, 28, 336, 4, { c: l, borde: false, w: 390 }); text(FICHAS[q].apodo, 30, 382, 1); g.restore(); return true;
+}
+/** The life bar of a boss, top centre. J: { nombre, vida, max, fase, f?, cortes? }; cortes: the shares of life where a new phase starts. */
+function barraJefe(J) {
+  const w = 680, x = (W - w) / 2, y = 44, h = 24, b = hud.jefe || { t: 9, fantasma: 0 }, k = clamp(J.vida / J.max, 0, 1) * clamp(b.t / 0.7, 0, 1), r = J.f && J.f.recibe, tapa = r < 1, abre = r > 1, parp = abre && Math.floor(fxs.time * 7) % 2;
+  corte(x - 18, 4, w + 36, 76, { m: 14, k: 5, sombra: true }); rotulo(J.nombre, x, 24, 2, { borde: false, w: 440 }); if (tapa || abre) text(abre ? 'Descubierto: ahora' : 'La Escolta lo cubre', x + w, 24, 1, { al: 'right', c: abre ? (parp ? CREMA : ORO) : LILA });
+  caja(x, y, w, h, NOCHE); if (b.fantasma > k) caja(x, y, w * b.fantasma, h, CREMA); caja(x, y, w * k, h, abre ? ORO : PELIGRO); if (tapa) caja(x, y, w * k, h, trama(0.5));
+  (J.cortes || [0.5]).forEach((q, i) => { const u = x + w * q, ya = J.fase > i + 1; caja(u - 5, y, 10, h, NEGRO); caja(u - 2, y - 4, 4, h + 8, ya ? '#4a3aa0' : CREMA); });
+}
+
+// ---- Somebody speaks: one box for everybody, in a fight or at the shop ------------------------------------------------------------
+/**
+ * Says some lines, one at a time. lineas: [[quien, texto], ...], as `frase()` of js/dialogos.js gives them; quien: a key of FICHAS.
+ * alTerminar: called once, after the last line or when it is skipped. A new call replaces whatever was being said, without calling its end.
+ * espera: the lines wait for a key and charlaStep() tells the scene to hold still. Without it each one lasts what it takes to read (or `dura` seconds).
+ */
+function charla(lineas, alTerminar, { espera = false, dura = 0 } = {}) { habla = lineas && lineas.length ? { l: lineas, i: 0, t: 0, fin: alTerminar, espera, dura } : null; if (!habla && alTerminar) alTerminar(); return !!habla; }
+const charlando = () => !!habla;
+function callar() { habla = null; } // silence, and nobody is told
+const CAJA = [290, 474, 700, 118];
+/** Call it once a step, before the scene reads its keys: it takes the ones it uses. True while the scene has to hold still. */
+function charlaStep(dt) {
+  const c = habla; if (!c) return false; c.t += dt; const toca = c.t > 0.15, usa = (...t) => t.some(k => pressed(k)), clic = mouse.lhit && (c.espera || sobre(...CAJA)), salta = toca && c.espera && usa('Escape'), sigue = toca && (clic || usa('Enter', 'NumpadEnter') || (c.espera && usa('Space')));
+  if (c.espera) { hit.clear(); mouse.lhit = mouse.rhit = false; } else { if (clic) mouse.lhit = false; if (sigue) { hit.delete('Enter'); hit.delete('NumpadEnter'); } }
+  if (salta || sigue || (!c.espera && c.t > (c.dura || 1.3 + c.l[c.i][1].length * 0.045))) { c.t = 0; if (salta || ++c.i >= c.l.length) { habla = null; if (c.fin) c.fin(); } } return c.espera;
+}
+/** Draws it, in any scene. y: the top of the box; by itself it sits over the keys. */
+function dibujarCharla(y = CAJA[1]) {
+  const c = habla; if (!c) return; CAJA[1] = y; const [de, s] = c.l[c.i], q = de === 'yo' ? me.cls : de, [x, , w, h] = CAJA, l = tono(q), e = (1 - clamp(c.t / 0.12, 0, 1)) * (c.i ? 0 : 24); g.save(); g.translate(0, e); corte(x, y, w, h, { m: 21, k: 6, sombra: true });
+  g.save(); g.beginPath(); g.moveTo(x - 6, y - 52); g.lineTo(x + 146, y - 44); g.lineTo(x + 124, y + h + 5); g.lineTo(x - 12, y + h - 3); g.closePath(); g.fillStyle = l; g.fill(); g.clip(); busto(q, x - 16, y - 52, 176, 176); g.restore();
+  rotulo(nombreDe(q), x + 158, y + 26, 1, { c: l, borde: false }); { const t = c.espera && renglones(s, w - 178, 2).length < 3 ? 2 : 1; parrafo(s, x + 158, y + 56 + t * 3, w - 178, t); } let u = x + w - 18; const pon = (k, t) => { u -= ancho(t, 0); text(t, u, y + 24, 0, { c: LILA }); u -= Math.max(21, ancho(k.toUpperCase(), 0, ROTULO) + 12) + 6; tecla(k, u, y + 24, 0); u -= 16; }; if (c.espera && c.i < c.l.length - 1) pon('Esc', 'Saltar'); pon('Enter', 'Sigue'); g.restore();
+}
+const CARA = { sword: [22, -14], trujillo: [34, 0] }; // how much lower and further right than usual the face is
+/** His head and shoulders in a box, cut by whoever calls it. False when there is no picture: only his colour. */
+function busto(q, x, y, w, h) { if (q === 'gobierno') { g.imageSmoothingEnabled = false; g.drawImage(vozPintada(Math.floor(fxs.time * 9) % 3, 1, 0), x, y, w, h); } else if (ARTE[q]) lamina(q, x, y, w, h, { baja: (CARA[q] || [8])[0], lado: (CARA[q] || [0, 0])[1] }); else return false; return true; }
+
+// ---- What a door gives, seen before it is crossed -----------------------------------------------------------------------------------
+/** Every kind of door: its name, its colour and, in few words, what is behind. dibujo: its mark in ART. */
+const PREMIOS = {
+  carta: { nombre: 'Carta', color: CREMA, dibujo: 'carta', da: () => 'Eliges una de tres' }, fichas: { nombre: 'Fichas', color: ORO, dibujo: 'fichas', da: () => (tune.his_fichas_puerta ? `+${n0(tune.his_fichas_puerta)} para la Sra. Mechi` : 'Para la Sra. Mechi') },
+  cura: { nombre: 'Cura', color: '#8dffa9', dibujo: 'cura', da: () => (tune.his_cura_puerta ? `+${n0(maxVida() * tune.his_cura_puerta)} de vida` : 'Te devuelve vida') }, colmado: { nombre: 'El colmado', color: ORO, dibujo: 'colmado', da: () => 'Allí espera la Sra. Mechi' }, bajar: { nombre: 'Bajar', color: CREMA, dibujo: 'bajar', alto: -1.1, da: () => 'Empieza otra bajada' },
+};
+/** The mark of a prize alone. tinta: another colour for it. */
+function premio(cual, x, y, lado, tinta = PREMIOS[cual].color) {
+  const c = guarda(`p${cual}${tinta}`, () => { const b = document.createElement('canvas'); b.width = b.height = 16; const q = b.getContext('2d'), T = TINTAS_ICONO(tinta, sombraDe(tinta)); if (tinta === NEGRO) Object.assign(T, { b: NEGRO, c: '#5a4a6e' }); else if (tinta === CREMA) T.c = '#8f7fd0'; ART[PREMIOS[cual].dibujo].forEach((f, j) => [...f].forEach((k, i) => { if (T[k]) { q.fillStyle = T[k]; q.fillRect(i, j, 1, 1); } })); return b; }); g.imageSmoothingEnabled = false; g.drawImage(c, x, y, lado, lado);
+}
+/** Over each door, once the picture is painted: what it gives. l: [{ x, z, premio }]. The one he is next to lights up; one out of the picture is pointed at from the edge. */
+function puertas(l) {
+  const cerca = l.map(p => Math.hypot(p.x - me.x, p.z - me.z)), m = Math.min(...cerca);
+  l.forEach((p, i) => { const A = PREMIOS[p.premio], nombre = (typeof DIALOGOS !== 'undefined' && DIALOGOS.premios[p.premio] || A).nombre, da = A.da(), on = cerca[i] === m && m < 5, w = 84 + Math.max(ancho(nombre.toUpperCase(), 2, ROTULO), ancho(da, 0)), h = 66, s = worldToHud(p.x, A.alto || 4.1, p.z); let x = s.x, y = s.y;
+    if (x < w / 2 + 16 || x > W - w / 2 - 16 || y < 130 || y > H - 170) { const cx = W / 2, cy = H / 2 - 20, a = Math.atan2(y - cy, x - cx), q = Math.min(Math.abs((cx - w / 2 - 84) / Math.cos(a)), Math.abs((cy - 176) / Math.sin(a))); flecha(s, A.color, 1); x = cx + Math.cos(a) * q; y = cy + Math.sin(a) * q; }
+    corte(x - w / 2, y - h / 2, w, h, { c: on ? A.color : NEGRO, m: 60 + i, k: 5, sombra: true }); premio(p.premio, x - w / 2 + 10, y - 24, 48, on ? NEGRO : A.color); rotulo(nombre, x - w / 2 + 68, y - 12, 2, { c: on ? NEGRO : A.color, borde: false }); text(da, x - w / 2 + 68, y + 16, 0, { c: on ? NEGRO : CREMA }); });
+}
+let laton = null, latonEn = -9;
+/** The brass he carries. It jumps when more comes in. x: its left edge, y: its middle. */
+function contador(n, x, y) { if (laton !== null && n > laton) latonEn = fxs.time; laton = n; const k = clamp(1 - Math.abs(fxs.time - latonEn) / 0.5, 0, 1), s = k * 12; premio('fichas', x - s / 2, y - 16 - s / 2, 32 + s); return 40 + rotulo(n0(n), x + 40, y, 2, { c: k > 0.6 ? CREMA : ORO }); }
+
 
 const CADENA = { // stands in for js/voces.js while it is not there
   intro: ['Pueblo dominicano: les habla el Doctor Leoncio Fernán, vocero de un Gobierno que, en rigor, ya no existe.', 'El mundo dejó de contestar hace once días. Nosotros, por prudencia, tampoco contestamos.', 'Hay algo debajo de la caña. Lo dicen los informes; los que bajaron a escribirlos no han vuelto a firmar.', 'Por eso les encomiendo la Encomienda: bajar, averiguar qué le pasa al mundo y, si se puede, subir.', 'Tres niveles, cuatro rondas en cada uno. El Estado, desde aquí, los acompaña con la palabra.'],
@@ -304,7 +377,7 @@ const LECCION = { sword: ['mover', 'melee', 'tajo', 'cartas', 'escopeta', 'combo
 
 const con = (c, f) => { const old = g; g = c; try { return f(); } finally { g = old; } }; // paint with these hands on another canvas
 document.fonts.ready.then(() => { guardadas.clear(); }); 
-return { NEGRO, NOCHE, LILA, CREMA, ORO, PELIGRO, HEROES, TAM, tono, nombreDe, INKS, ART, bitmap, icono, cursor, text, rotulo, parrafo, renglones, ancho, tecla, boton, sobre, corte, plate, silueta, trama, veil, caja, lamina, cifra, mmss, con, drawHUD, hudReset, hudStep, ayuda, ayudaStep, zona, zonas, n1,
+return { charla, charlaStep, charlando, callar, dibujarCharla, barraJefe, PREMIOS, premio, puertas, contador, busto, historia, NEGRO, NOCHE, LILA, CREMA, ORO, PELIGRO, HEROES, TAM, tono, nombreDe, INKS, ART, bitmap, icono, cursor, text, rotulo, parrafo, renglones, ancho, tecla, boton, sobre, corte, plate, silueta, trama, veil, caja, lamina, cifra, mmss, con, drawHUD, hudReset, hudStep, ayuda, ayudaStep, zona, zonas, n1,
   retrato: vozPintada, tele, teleDi, teleStep, hablando, pantalla, recuadro, vocero, diceDe, uno, PISTAS, LECCION, dato: (cls, k) => tune[`${CLASES[cls]}_${k}`], colorea(c) { acento = c; } };
 })();
 const { bitmap, cursor, text, rotulo, plate, veil, mmss, icono, INKS, ART, drawHUD } = INTERFAZ; // what the other files may call by name
