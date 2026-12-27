@@ -39,7 +39,9 @@ function solidosDe(s) { // the circles that stop whoever walks into a room's pie
   return (s.piezas || []).flatMap(p => p.tipo === 'palma' ? [{ x: p.x, z: p.z, r: 0.42 }] : p.tipo === 'piedra' ? [{ x: p.x, z: p.z, r: p.r || 1 }] : p.tipo === 'fuego' ? [{ x: p.x, z: p.z, r: 0.6 }]
     : p.tipo === 'cerca' ? Array.from({ length: Math.ceil((p.r || 3) * 2 / 0.7) + 1 }, (_, i, a) => i / Math.ceil((p.r || 3) * 2 / 0.7) * 2 - 1).map(u => ({ x: p.x + Math.cos(p.giro || 0) * u * (p.r || 3), z: p.z - Math.sin(p.giro || 0) * u * (p.r || 3), r: 0.42 })) : []);
 }
-function validarSala(s) {
+function validarSala(s) { try { return revisar(s); } catch { return ['el texto no tiene forma de sala']; } }
+const CABEN = { palma: 24, piedra: 24, fuego: 8 }, TRAMOS = 80; // what mundo.js can draw of each; fences by stretches of 1.6
+function revisar(s) {
   const mal = [], num = v => typeof v === 'number' && Number.isFinite(v), par = v => Array.isArray(v) && v.length === 2 && v.every(num);
   if (!s || typeof s !== 'object') return ['no es una sala']; if (typeof s.id !== 'string' || !s.id) mal.push('le falta el id'); if (typeof s.nombre !== 'string' || !s.nombre) mal.push('le falta el nombre'); if (!Number.isInteger(s.zona)) mal.push('la zona tiene que ser un número entero');
   for (const k of ['ancho', 'alto']) if (!num(s[k]) || s[k] < 24 || s[k] > 60) mal.push(`${k}: tiene que ir de 24 a 60`); if (mal.length) return mal;
@@ -48,7 +50,8 @@ function validarSala(s) {
   const entra = sitio(s.entrada, 'la entrada', 1); if (!Array.isArray(s.puertas)) mal.push('le faltan las puertas'); else { const pide = s.jefe ? 0 : s.zona ? 2 : 1; if (s.puertas.length < pide) mal.push(`necesita ${pide} puertas y tiene ${s.puertas.length}`); }
   const buenas = (s.puertas || []).filter((p, i) => sitio(p, `la puerta ${i + 1}`, 1)); for (const p of buenas) if (entra && Math.hypot(p[0] - s.entrada[0], p[1] - s.entrada[1]) < 8) mal.push('hay una puerta a menos de 8 de la entrada');
   if (!Array.isArray(s.piezas)) mal.push('le faltan las piezas'); else s.piezas.forEach((p, i) => { if (!PIEZAS.includes(p.tipo)) mal.push(`pieza ${i + 1}: no conozco «${p.tipo}»`); else if (!num(p.x) || !num(p.z) || !cabe([p.x, p.z], 0)) mal.push(`pieza ${i + 1} (${p.tipo}): está fuera`); for (const k of ['r', 'giro']) if (p[k] !== undefined && (!num(p[k]) || (k === 'r' && p[k] <= 0))) mal.push(`pieza ${i + 1}: ${k} no es un número que valga`); });
-  if (!Array.isArray(s.oleadas) || !s.oleadas.length) mal.push('no tiene oleadas'); else s.oleadas.forEach((o, i) => { const g = Object.entries(o.gente || {}); if (!g.length) mal.push(`oleada ${i + 1}: no viene nadie`); for (const [k, n] of g) if (!GENTES.includes(k) || !Number.isInteger(n) || n < 1) mal.push(`oleada ${i + 1}: «${k}: ${n}» no vale`); if (!Array.isArray(o.en) || !o.en.length) mal.push(`oleada ${i + 1}: no dice por dónde`); else o.en.forEach((p, j) => sitio(p, `oleada ${i + 1}, punto ${j + 1}`, 1)); });
+  for (const k in CABEN) { const n = (s.piezas || []).filter(p => p.tipo === k).length; if (n > CABEN[k]) mal.push(`tiene ${n} piezas de ${k} y caben ${CABEN[k]}`); } if ((s.piezas || []).reduce((n, p) => n + (p.tipo === 'cerca' ? Math.max(1, Math.round((p.r || 3) / 0.8)) : 0), 0) > TRAMOS) mal.push('tiene demasiada cerca');
+  if (!Array.isArray(s.oleadas) || !s.oleadas.length) mal.push('no tiene oleadas'); else s.oleadas.forEach((o, i) => { const g = Object.entries(o.gente || {}); if (!g.length) mal.push(`oleada ${i + 1}: no viene nadie`); for (const [k, n] of g) if (!GENTES.includes(k) || !Number.isInteger(n) || n < 1) mal.push(`oleada ${i + 1}: «${k}: ${n}» no vale`); { const n = g.reduce((a, [, v]) => a + v, 0) * ((o.en || []).length || 1); if (n > 60) mal.push(`oleada ${i + 1}: salen ${n} a la vez y caben 60`); } if (!Array.isArray(o.en) || !o.en.length) mal.push(`oleada ${i + 1}: no dice por dónde`); else o.en.forEach((p, j) => sitio(p, `oleada ${i + 1}, punto ${j + 1}`, 1)); });
   if (!mal.length) { // can he walk to every way out, and can they walk to him?
     const visto = new Set(), cola = [[Math.round(s.entrada[0]), Math.round(s.entrada[1])]], clave = p => p[0] * 1000 + p[1]; visto.add(clave(cola[0]));
     for (let i = 0; i < cola.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const p = [cola[i][0] + a, cola[i][1] + b]; if (!visto.has(clave(p)) && cabe(p, 0.4) && libre(p, 0.4)) { visto.add(clave(p)); cola.push(p); } }
@@ -58,7 +61,9 @@ function validarSala(s) {
 }
 const salasMal = {}; // id: what is wrong. A bad room is said aloud and left out of the draw
 { const vistos = new Set(); SALAS.forEach((s, i) => { const mal = validarSala(s), id = (s && s.id) || `la número ${i + 1}`; if (vistos.has(id)) mal.push('repite el id de otra'); vistos.add(id); if (mal.length) { salasMal[id] = mal; console.warn(`Sala «${id}» fuera del sorteo: ${mal.join('; ')}`); } }); }
-const salaPor = id => SALAS.find(s => s.id === id), salasBuenas = f => SALAS.filter((s, i) => s && !salasMal[s.id || `la número ${i + 1}`] && f(s));
+const salaPor = id => SALAS.find(s => s.id === id), ponerSala = (s, fuera) => { const i = SALAS.findIndex(v => v.id === s.id); delete salasMal[s.id]; if (fuera) { if (i >= 0) SALAS.splice(i, 1); return; } if (i < 0) SALAS.push(s); else SALAS[i] = s; const mal = validarSala(s); if (mal.length) salasMal[s.id] = mal; }, salasBuenas = f => SALAS.filter((s, i) => s && !salasMal[s.id || `la número ${i + 1}`] && f(s));
+
+// ponerSala: the editor puts one in, changes it or takes it out; the draw sees it at once
 
 // ---- One way down: the same seed, the same way ------------------------------------------------------------------------------
 function generarBajada(semilla, zona, cuantas = 5) {

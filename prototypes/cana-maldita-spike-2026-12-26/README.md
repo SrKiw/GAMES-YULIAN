@@ -25,6 +25,7 @@ sin instalar nada. No hay pasos de compilación: el código que lees es el que s
 | Modo historia: caída, salas, puertas | `js/viaje.js` |
 | El lobby y la libreta de Mechi | `js/lobby.js` |
 | Las salas, una por una (se editan como datos) | `js/salas.js` |
+| El diseñador de niveles | `js/editor.js` (tecla N en el título) |
 | Trujillo y su Escolta | `js/trujillo.js` |
 | Historia y personajes | `historia.md`, `personajes/` |
 | Láminas | `arte/` |

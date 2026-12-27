@@ -71,8 +71,8 @@ const vidaDeMas = () => mejora('vida') * tune.his_mechi_vida + (viaje ? viaje.ni
 const CAMPO_VIEJO = { cosas: world.children.filter(m => m !== caneMesh && m !== posteMesh && !vallas.includes(m)), canas: null };
 const palmasViejas = world.children.find(m => m.isInstancedMesh && m.material === lamD), decorado = new THREE.Group(); decorado.visible = false; scene3.add(decorado);
 const obra = { palma: palmasViejas && instanced(palmasViejas.geometry, lamD, 24, true), fuego: [], // braziers of this room: the first one carries the light
-  piedra: instanced(geo([P('ball', [2, 1.5, 1.8], [0, 0.45, 0], '#6a5aa6', [0.2, 0.4, 0]), P('ball', [1.2, 1, 1.3], [0.45, 0.95, 0.1], '#8674c4', [0.5, 0, 0.3]), P('ball', [0.9, 0.7, 0.9], [-0.7, 0.3, 0.6], '#574992')]), lam, 24, true),
-  cerca: instanced(geo([P('box', [0.18, 1.5, 0.18], [0, 0.75, 0], '#8f7fd0'), P('box', [1, 0.14, 0.09], [0.5, 1.2, 0], '#7a68b8'), P('box', [1, 0.14, 0.09], [0.5, 0.7, 0.02], '#6a5aa6'), P('box', [0.24, 0.12, 0.24], [0, 1.52, 0], '#d8cfff')]), lam, 160, true),
+  piedra: instanced(geo([P('ball', [2, 1.5, 1.8], [0, 0.45, 0], '#a08fe0', [0.2, 0.4, 0]), P('ball', [1.2, 1, 1.3], [0.45, 0.95, 0.1], '#d6c8ff', [0.5, 0, 0.3]), P('ball', [0.9, 0.7, 0.9], [-0.7, 0.3, 0.6], '#8674c4')]), lam, 24, true),
+  cerca: instanced(geo([P('box', [0.18, 1.5, 0.18], [0, 0.75, 0], '#8f7fd0'), P('box', [1, 0.14, 0.09], [0.5, 1.2, 0], '#7a68b8'), P('box', [1, 0.14, 0.09], [0.5, 0.7, 0.02], '#b9a8ec'), P('box', [0.24, 0.12, 0.24], [0, 1.52, 0], '#d8cfff')]), lam, 160, true),
   brasero: instanced(geo([P('cyl', [1.1, 0.7, 1.1], [0, 0.55, 0], '#4a3e80'), P('cyl', [0.9, 0.12, 0.9], [0, 0.93, 0], '#ff7a1f'), P('box', [0.14, 0.5, 0.14], [0.35, 0.2, 0.3], '#2c2356'), P('box', [0.14, 0.5, 0.14], [-0.35, 0.2, 0.3], '#2c2356'), P('box', [0.14, 0.5, 0.14], [0, 0.2, -0.42], '#2c2356')]), lam, 8, true) };
 for (const k of ['palma', 'piedra', 'cerca', 'brasero']) if (obra[k]) decorado.add(obra[k]);
 function plantar(l) { // l: [x, z] for each stool of cane; what is left over goes out of sight
@@ -85,7 +85,7 @@ function montarSala(s) {
     if (falta) continue; if (ex) fuera.push([cx, cz]); else if (matas.some(p => Math.hypot(p.x - cx, p.z - cz) < (p.r || 4)) && Math.abs(cx) < s.ancho / 2 - 0.9 && Math.abs(cz) < s.alto / 2 - 0.9 && ![s.entrada, ...s.puertas].some(p => Math.hypot(p[0] - cx, p[1] - cz) < 3) && macizos.every(q => Math.hypot(q.x - cx, q.z - cz) > q.r + 0.5)) dentro.push([cx, cz]); }
   fuera.sort((a, b) => Math.max(Math.abs(a[0]) - s.ancho / 2, Math.abs(a[1]) - s.alto / 2) - Math.max(Math.abs(b[0]) - s.ancho / 2, Math.abs(b[1]) - s.alto / 2)); plantar([...dentro, ...fuera].slice(0, canes.length)); ponerLimite(lim);
   for (const c of canes) if (Math.abs(c.x) > s.ancho / 2 + 0.4 || Math.abs(c.z) > s.alto / 2 + 0.4) { c.edge = true; if (c.x < 800) c.fuera = false; } growCane();
-  for (const m of CAMPO_VIEJO.cosas) m.visible = false; SOLIDS.length = 0; SOLIDS.push(...macizos); const pon = (k, l) => { const m = obra[k]; if (!m) return; m.count = 0; l.slice(0, m.instanceMatrix.count).forEach(([x, z, giro, e, ex = e]) => m.setMatrixAt(m.count++, _m.compose(_p.set(x, 0, z), _q.setFromEuler(_e.set(0, giro, 0)), _s.set(ex, e, e)))); m.instanceMatrix.needsUpdate = true; }, de = t => s.piezas.filter(p => p.tipo === t);
+  malla.sala = null; for (const m of CAMPO_VIEJO.cosas) m.visible = false; SOLIDS.length = 0; SOLIDS.push(...macizos); const pon = (k, l) => { const m = obra[k]; if (!m) return; m.count = 0; l.slice(0, m.instanceMatrix.count).forEach(([x, z, giro, e, ex = e]) => m.setMatrixAt(m.count++, _m.compose(_p.set(x, 0, z), _q.setFromEuler(_e.set(0, giro, 0)), _s.set(ex, e, e)))); m.instanceMatrix.needsUpdate = true; }, de = t => s.piezas.filter(p => p.tipo === t);
   pon('palma', de('palma').map(p => [p.x, p.z, p.giro ?? dado() * TAU, 0.95 + dado() * 0.2])); pon('piedra', de('piedra').map(p => [p.x, p.z, p.giro ?? dado() * TAU, p.r || 1])); obra.fuego = de('fuego'); pon('brasero', obra.fuego.map(p => [p.x, p.z, dado(), 1]));
   const tramos = []; const tira = (x, z, giro, r) => { const n = Math.max(1, Math.round(r * 2 / 1.6)), L = r * 2 / n; for (let i = 0; i < n; i++) { const u = -r + i * L; tramos.push([x + Math.cos(giro) * u, z - Math.sin(giro) * u, giro, 1, L]); } };
   for (const p of de('cerca')) tira(p.x, p.z, p.giro || 0, p.r || 3); if (s.ancho < s.alto) for (const l of [-1, 1]) tira(l * s.ancho / 2, 0, Math.PI / 2, s.alto / 2); if (s.alto < s.ancho) for (const l of [-1, 1]) tira(0, l * s.alto / 2, 0, s.ancho / 2); pon('cerca', tramos); // the square fence is the field's; a long room closes its short way with its own
@@ -120,16 +120,27 @@ function sale(o) { // one wave: a group at each of its points. If he is standing
     if (Object.keys(gente).length) llamarGrupo({ x, z, gente }); for (const k in gente) if (gente[k] && VOCES.oficios[k] && !sabe('vio_' + k)) { hecho('vio_' + k); say(...VOCES.oficios[k], 3.6); break; } // who is new is presented once, ever
     for (const [k, n] of solos) { const que = k === 'c' ? 'ciguapa' : 'baca'; for (let i = 0; i < n; i++) foe(k, x + (rng() - 0.5) * 3, z + (rng() - 0.5) * 3, k === 'c' ? { cd: 2.6, rise: 0.4 } : {}); if (!sabe('vio_' + que)) { hecho('vio_' + que); say(...VOCES[que], 3.6); } } }
 }
-// ---- Round the fences: a straight line into one is where the horde and an order to walk used to die ----------------------------------
-function rodea(x, z, tx, tz) { // the corner to walk to first, or null when nothing is in between
-  let mejor = null, cerca = 1e9; if (!viaje || !viaje.sala) return null; const s = viaje.sala;
-  for (const p of s.piezas) { if (p.tipo !== 'cerca') continue; const g = p.giro || 0, r = p.r || 3, ux = Math.cos(g), uz = -Math.sin(g), a = (x - p.x) * ux + (z - p.z) * uz, b = (z - p.z) * ux - (x - p.x) * uz, ta = (tx - p.x) * ux + (tz - p.z) * uz, tb = (tz - p.z) * ux - (tx - p.x) * uz;
-    if (b * tb >= 0 || Math.abs(b) >= cerca) continue; const c = a + (ta - a) * b / (b - tb); if (Math.abs(c) > r + 0.8) continue; let e = 0, m = 1e9;
-    for (const q of [r + 1.4, -r - 1.4]) { const X = p.x + ux * q, Z = p.z + uz * q, l = Math.abs(q - a) + Math.abs(q - ta); if (Math.abs(X) < s.ancho / 2 - 0.6 && Math.abs(Z) < s.alto / 2 - 0.6 && l < m) { m = l; e = q; } }
-    if (!e) continue; cerca = Math.abs(b); const v = Math.sign(tb) * 1.6, ya = Math.abs(a - e) < 0.9 || Math.abs(a) > r + 0.9 && a * e > 0; mejor = [p.x + ux * e - uz * (ya ? v : -v * 0.4), p.z + uz * e + ux * (ya ? v : -v * 0.4)]; } // first to its end, then past it
+// ---- Round what is in the way: a straight line into a fence is where the horde and an order to walk used to die ---------------------
+const malla = { sala: null, muros: [], libre: null, n: 0, campos: new Map() }; // one point each unit, as validarSala() sees the room; campos: steps to a place from everywhere, by its point
+const PUNTO = 63, enMalla = (a, b) => (a + 31) * PUNTO + b + 31;
+function mallaDe(s) {
+  const X = s.ancho / 2 - 0.4, Z = s.alto / 2 - 0.4, S = solidosDe(s); Object.assign(malla, { sala: s, muros: solidosDe({ piezas: s.piezas.filter(p => p.tipo === 'cerca' || p.tipo === 'piedra') }), libre: new Uint8Array(PUNTO * PUNTO) }); malla.campos.clear();
+  for (let a = -30; a <= 30; a++) for (let b = -30; b <= 30; b++) if (Math.abs(a) <= X && Math.abs(b) <= Z && S.every(q => Math.hypot(q.x - a, q.z - b) > q.r + 0.45)) malla.libre[enMalla(a, b)] = 1;
+}
+const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function campoHacia(x, z) { // how many steps away everything is from there
+  const a0 = Math.round(x), b0 = Math.round(z), k = `${Math.round(x * 2)},${Math.round(z * 2)}`, ya = malla.campos.get(k); if (ya) return ya; if (malla.campos.size > 40) malla.campos.delete(malla.campos.keys().next().value);
+  const d = new Uint16Array(PUNTO * PUNTO).fill(65535), cola = []; for (const [a, b] of [[0, 0], ...VECINOS]) { const q = enMalla(a0 + a, b0 + b); if (malla.libre[q] && !tapado(a0 + a, b0 + b, x, z)) { d[q] = 0; cola.push(q); if (!a && !b) break; } } // leaning on a fence he is between two points
+  for (let i = 0; i < cola.length; i++) { const q = cola[i]; for (const v of [PUNTO, -PUNTO, 1, -1]) if (malla.libre[q + v] && d[q + v] === 65535) { d[q + v] = d[q] + 1; cola.push(q + v); } } malla.campos.set(k, d); return d;
+}
+function tapado(x, z, tx, tz) { const dx = tx - x, dz = tz - z, L = dx * dx + dz * dz || 1; return malla.muros.some(q => { const u = clamp(((q.x - x) * dx + (q.z - z) * dz) / L, 0, 1), a = x + dx * u - q.x, b = z + dz * u - q.z, R = q.r + 0.4; return u > 0 && u < 1 && a * a + b * b < R * R && (q.x - x) * dx + (q.z - z) * dz > 0; }); }
+function rodea(x, z, tx, tz) { // where to walk first, or null when nothing is in between
+  if (!viaje || !viaje.sala) return null; if (malla.sala !== viaje.sala) mallaDe(viaje.sala); if (!malla.muros.length || !tapado(x, z, tx, tz)) return null;
+  const d = campoHacia(tx, tz); let a = Math.round(x), b = Math.round(z), mejor = null, m = 65535; for (const [i, j] of [[0, 0], ...VECINOS]) { const v = d[enMalla(a + i, b + j)]; if (v < m && !tapado(x, z, a + i, b + j)) { m = v; mejor = [a + i, b + j]; } } if (!mejor) return null;
+  for (let n = 0, q = mejor; n < 7 && m > 0; n++) { let s = null; for (const [i, j] of VECINOS) { const v = d[enMalla(q[0] + i, q[1] + j)]; if (v < m && (!i || !j || (malla.libre[enMalla(q[0] + i, q[1])] && malla.libre[enMalla(q[0], q[1] + j)]))) { m = v; s = [q[0] + i, q[1] + j]; } } if (!s || tapado(x, z, s[0], s[1])) break; mejor = q = s; } // as far along the way as he can see
   return mejor;
 }
-{ const base = rumbo; rumbo = (f, dx, dz, d, dt) => { base(f, dx, dz, d, dt); if (modo !== 'historia') return; const w = rodea(f.x, f.z, me.x, me.z); if (!w) return; const a = w[0] - f.x, b = w[1] - f.z, l = Math.hypot(a, b) || 1; _wx = f.ux = a / l; _wz = f.uz = b / l; _sp = Math.max(_sp, pasoZombi() * f.sp); }; }
+{ const base = rumbo; rumbo = (f, dx, dz, d, dt) => { base(f, dx, dz, d, dt); if (modo !== 'historia') return; if ((tickN + f.id) % 6 === 0 || f.via === undefined) f.via = rodea(f.x, f.z, me.x, me.z); const w = f.via; if (!w) return; const a = w[0] - f.x, b = w[1] - f.z, l = Math.hypot(a, b) || 1; _wx = f.ux = a / l; _wz = f.uz = b / l; _sp = Math.max(_sp, pasoZombi() * f.sp); }; }
 { const base = heroStep; heroStep = dt => { const o = me.order; if (modo !== 'historia' || !o) return base(dt); const q = o.type === 'attack' ? foes.find(f => f.id === o.id && !f.dead && !f.hid) : o, w = q && (o.type !== 'attack' || near(q) > 2.5) && rodea(me.x, me.z, q.x, q.z); if (!w) return base(dt);
     const paso = me.order = { type: o.type === 'amove' ? 'amove' : 'move', x: w[0], z: w[1] }; base(dt); if (me.order === paso || !me.order) me.order = o; }; }
 function rezagados(dt, vivos) { // the last one or two, lost somewhere for a while: the ground brings them to him
