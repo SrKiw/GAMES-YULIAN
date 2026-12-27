@@ -138,7 +138,7 @@ const all = {
   cadena,
   play: {
     update(dt) {
-      const h = horde; if (!h.did.oye) preparar(); const espera = charlaStep(dt); if (pulsa('KeyP', 'Escape')) { scene = 'pause'; return; } el.sale = Math.max(0, el.sale - dt / 0.85); hudStep(dt); pistasStep(dt);
+      const h = horde; if (!h.did.oye) preparar(); plano += ((typeof jefe !== 'undefined' && jefe ? 1 : 0) - plano) * Math.min(1, dt * 2); const espera = charlaStep(dt); if (pulsa('KeyP', 'Escape')) { scene = 'pause'; return; } el.sale = Math.max(0, el.sale - dt / 0.85); hudStep(dt); pistasStep(dt);
       if (!h.dying && !state.won) orders();
       me.px = me.x; me.pz = me.z; for (const f of foes) { f.px = f.x; f.pz = f.z; }
       if (espera) { fxs.time += dt; return; } // somebody is talking to him: the world waits

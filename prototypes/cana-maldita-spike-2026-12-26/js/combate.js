@@ -30,7 +30,7 @@ function reset() {
   empezarMejoras(); state.hp = maxVida();
   foes = []; shots = []; zones = []; blades = []; tiros = []; barridos = []; ondas = []; campos = []; cadenas = []; grupos = []; tirosEnemigos = []; charcos = []; muertes.length = 0; muerteT = muerteC = 0;
   horde = { owed: 0, front: rng() * TAU, frontT: 10, cuad: Math.floor(rng() * 3), surge: tune.surge_every, toca: 8, cig: tune.cig_first, baca: tune.baca_first, stop: 0, aire: 0.14, streakT: 0, said: 0, seen: {}, end: 0, dying: 0, hint: 0, hintT: 0, did: {}, ghost: 0 };
-  limpiarEfectos(); growCane(); placeCamera(me.x, me.z, tune.view_height);
+  plano = 0; limpiarEfectos(); growCane(); placeCamera(me.x, me.z, tune.view_height);
 }
 function foe(k, x, z, o = {}) { // cuad: the crew it came with, one of three. talla: chico, normal or grande, and esc its size as a number. oficio: how it kills from afar, if it does. xp: what it is worth
   const K = KIND[k], z0 = k === 'z', talla = o.talla || 'normal', chico = z0 && talla === 'chico', grande = z0 && talla === 'grande', varia = () => (z0 ? 1 + (rng() * 2 - 1) * tune.size_vary : 1), esc = o.esc ?? (chico ? tune.small_size : grande ? tune.big_size : varia());
@@ -206,7 +206,7 @@ function elegirBlanco() { // the whole figure answers, feet to head, and a littl
 }
 function romperGolpe() { const m = me; if (m.wind > 0 && m.golpe) { if (m.golpe.melee) m.aa = 0; else m.tt = 0; } m.wind = 0; m.golpe = null; } // called off before it left: it costs nothing
 function orders() {
-  placeCamera(me.x, me.z, tune.view_height);
+  placeCamera(me.x, me.z, vista(), 0, subida());
   const p = hudToWorld(mouse.x, mouse.y); me.hover = elegirBlanco();
   const go = o => { romperGolpe(); me.rec = 0; me.order = o; }; // an order cuts the tail of the last blow, never the blow
   const mark = (x, z, tint) => { markers.push({ x, z, t: 0.32, tint }); };

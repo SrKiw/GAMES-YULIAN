@@ -168,6 +168,8 @@ const mundano = (mat, antes) => { mat.onBeforeCompile = s => {
 
 // ---- Camera and picking --------------------------------------------------------------------
 let viewH = 19, ALPHA = 1; // ALPHA: how far the frame is between the last two steps
+let plano = 0; // 0 the usual picture, 1 the one for a boss: further away and higher, so his head clears his own life bar
+const vista = () => tune.view_height * (1 + 0.14 * plano), subida = () => -1.1 + 2.3 * plano;
 function placeCamera(x, z, view, right = 0, up = -1.1, shaken = false) { // moves in whole dots, so the picture never crawls
   viewH = view; const hh = view / 2 * viewScaleY, hw = view / 2 * W / H * viewScaleX;
   if (hh !== halfH || hw !== halfW || camera.top !== hh) { halfH = hh; halfW = hw; Object.assign(camera, { left: -hw, right: hw, top: hh, bottom: -hh }); camera.updateProjectionMatrix(); }
@@ -194,7 +196,7 @@ function pickFoe() {
 
 function draw3D(o = {}) {
   const a = ALPHA, hx = lerp(me.px, me.x, a), hz = lerp(me.pz, me.z, a), t = fxs.time, u = finalPass.uniforms;
-  placeCamera(o.x ?? hx, o.z ?? hz, o.view || tune.view_height, o.right || 0, o.up ?? -1.1, true);
+  placeCamera(o.x ?? hx, o.z ?? hz, o.view || vista(), o.right || 0, o.up ?? subida(), true);
   const T = tune.run_length, dawn = state.won ? 1 : clamp((state.t - (T - 25)) / 25, 0, 1);
   sky.intensity = 0.6 + dawn * 1.2; moon.intensity = 1.7 + dawn * 1.1; moon.color.setRGB(0.5 + dawn * 0.5, 0.92 - dawn * 0.34, 1 - dawn * 0.35);
   moon.target.position.set(Math.round(camT.x), 0, Math.round(camT.z)); moon.position.copy(moon.target.position).addScaledVector(MOON, 45);
